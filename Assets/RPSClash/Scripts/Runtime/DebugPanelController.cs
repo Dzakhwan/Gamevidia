@@ -1,0 +1,107 @@
+using RPSClash.Domain.Logic;
+using RPSClash.Domain.Models;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace RPSClash.Runtime
+{
+    /// <summary>
+    /// Toggleable dev overlay (F1) for inspecting live state, forcing Clashes, and testing upgrades.
+    /// </summary>
+    public sealed class DebugPanelController : MonoBehaviour
+    {
+        [SerializeField] private GameFlowController flowController;
+        [SerializeField] private GameObject panelRoot;
+        [SerializeField] private Text debugInfoText;
+        [SerializeField] private Button forceClashButton;
+        [SerializeField] private Button winRoundButton;
+        [SerializeField] private Button loseRoundButton;
+        [SerializeField] private Button winStageButton;
+        [SerializeField] private Button addUpgradeButton;
+
+        public void BindReferences(
+            GameFlowController flow,
+            GameObject root,
+            Text infoText,
+            Button forceClashBtn,
+            Button winRoundBtn,
+            Button loseRoundBtn,
+            Button winStageBtn,
+            Button addUpgradeBtn)
+        {
+            flowController = flow;
+            panelRoot = root;
+            debugInfoText = infoText;
+            forceClashButton = forceClashBtn;
+            winRoundButton = winRoundBtn;
+            loseRoundButton = loseRoundBtn;
+            winStageButton = winStageBtn;
+            addUpgradeButton = addUpgradeBtn;
+            WireButtons();
+        }
+
+        private void Awake()
+        {
+            WireButtons();
+            if (panelRoot != null) panelRoot.SetActive(false);
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.f1Key.wasPressedThisFrame && panelRoot != null)
+            {
+                panelRoot.SetActive(!panelRoot.activeSelf);
+            }
+
+            if (panelRoot != null && panelRoot.activeSelf && debugInfoText != null && flowController != null)
+            {
+                TournamentSession s = flowController.Session;
+                string actions = s != null ? s.PlayerActions.FormatCompact() : "-";
+                string mods = s != null
+                    ? $"x{s.PlayerClashModifiers.InputMultiplier} +{s.PlayerClashModifiers.FlatBonus} +{s.PlayerClashModifiers.CritBonus}c cap:{s.PlayerClashModifiers.MaxValidInputs}"
+                    : "-";
+
+                debugInfoText.text =
+                    $"State: {flowController.CurrentState}\n" +
+                    $"Stage: {(s != null ? s.CurrentStageIndex + 1 : 0)} | Actions: {actions}\n" +
+                    $"Clash Mods: {mods}\n" +
+                    $"Log: {flowController.LastDebugResolutionLog}";
+            }
+        }
+
+        private void WireButtons()
+        {
+            if (forceClashButton != null)
+            {
+                forceClashButton.onClick.RemoveAllListeners();
+                forceClashButton.onClick.AddListener(() => flowController?.ForceClashNextRound());
+            }
+
+            if (winRoundButton != null)
+            {
+                winRoundButton.onClick.RemoveAllListeners();
+                winRoundButton.onClick.AddListener(() => flowController?.DebugResolveInstantRound(MatchOutcome.PlayerWin));
+            }
+
+            if (loseRoundButton != null)
+            {
+                loseRoundButton.onClick.RemoveAllListeners();
+                loseRoundButton.onClick.AddListener(() => flowController?.DebugResolveInstantRound(MatchOutcome.AIWin));
+            }
+
+            if (winStageButton != null)
+            {
+                winStageButton.onClick.RemoveAllListeners();
+                winStageButton.onClick.AddListener(() => flowController?.DebugWinCurrentStage());
+            }
+
+            if (addUpgradeButton != null)
+            {
+                addUpgradeButton.onClick.RemoveAllListeners();
+                addUpgradeButton.onClick.AddListener(() => flowController?.DebugGrantRandomUpgrade());
+            }
+        }
+    }
+}

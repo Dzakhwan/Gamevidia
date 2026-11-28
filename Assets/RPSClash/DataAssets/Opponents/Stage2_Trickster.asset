@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Trickster
+  stageTitle: Stage 2
+  difficulty: 1
+  themeColor: {r: 0.58, g: 0.4, b: 0.9, a: 1}
+  targetWins: 5
+  eliminationLosses: 4
+  rockLevel: 1
+  paperLevel: 2
+  scissorsLevel: 1
+  rawClashInputsMin: 9
+  rawClashInputsMax: 12
+  startingUpgrades:
+  - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
+  introDialogue: You think you can read me? Let's make things interesting.
+  winRoundDialogue: Predicted! Never repeat yourself twice.
+  loseRoundDialogue: Tch... clever mix-up!
+  clashStartDialogue: Mirror match! My Quick Reflex won't lose!
+  defeatDialogue: Hmph... not bad. Let's see how you handle the Champion.
+  idleSprite: {fileID: 0}
+  confidentSprite: {fileID: 0}
+  surprisedSprite: {fileID: 0}
+  happySprite: {fileID: 0}
+  angrySprite: {fileID: 0}
+  defeatedSprite: {fileID: 0}
