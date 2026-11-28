@@ -1,13 +1,17 @@
-using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
     public sealed class ResultScreenView : MonoBehaviour
     {
-        public event Action OnPrimaryActionClicked;
-        public event Action OnMainMenuClicked;
+        [Header("Events")]
+        [SerializeField] private UnityEvent onPrimaryActionClicked = new UnityEvent();
+        [SerializeField] private UnityEvent onMainMenuClicked = new UnityEvent();
+
+        public UnityEvent OnPrimaryActionClicked => onPrimaryActionClicked;
+        public UnityEvent OnMainMenuClicked => onMainMenuClicked;
 
         [SerializeField] private Text titleText;
         [SerializeField] private Text summaryText;
@@ -63,13 +67,13 @@ namespace RPSClash.UI
             if (primaryButton != null)
             {
                 primaryButton.onClick.RemoveAllListeners();
-                primaryButton.onClick.AddListener(() => OnPrimaryActionClicked?.Invoke());
+                primaryButton.onClick.AddListener(() => onPrimaryActionClicked?.Invoke());
             }
 
             if (mainMenuButton != null)
             {
                 mainMenuButton.onClick.RemoveAllListeners();
-                mainMenuButton.onClick.AddListener(() => OnMainMenuClicked?.Invoke());
+                mainMenuButton.onClick.AddListener(() => onMainMenuClicked?.Invoke());
             }
         }
     }

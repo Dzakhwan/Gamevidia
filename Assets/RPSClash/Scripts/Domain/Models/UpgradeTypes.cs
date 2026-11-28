@@ -34,20 +34,21 @@ namespace RPSClash.Domain.Models
     }
 
     /// <summary>
-    /// Pure C# upgrade specification used by domain logic and tests.
+    /// Immutable C# 9 record describing an upgrade in the Pure C# domain layer.
+    /// Supports value equality and non-destructive mutation via `with` expressions.
     /// </summary>
-    public sealed class UpgradeSpec
+    public sealed record UpgradeSpec
     {
-        public string Id { get; }
-        public string DisplayName { get; }
-        public string Description { get; }
-        public UpgradeCategory Category { get; }
-        public UpgradeRarity Rarity { get; }
-        public UpgradeEffectType EffectType { get; }
-        public float Value { get; }
-        public float SecondaryValue { get; }
-        public UpgradeStackRule StackRule { get; }
-        public int MaxStacks { get; }
+        public string Id { get; init; }
+        public string DisplayName { get; init; }
+        public string Description { get; init; }
+        public UpgradeCategory Category { get; init; }
+        public UpgradeRarity Rarity { get; init; }
+        public UpgradeEffectType EffectType { get; init; }
+        public float Value { get; init; }
+        public float SecondaryValue { get; init; }
+        public UpgradeStackRule StackRule { get; init; }
+        public int MaxStacks { get; init; }
 
         public UpgradeSpec(
             string id,

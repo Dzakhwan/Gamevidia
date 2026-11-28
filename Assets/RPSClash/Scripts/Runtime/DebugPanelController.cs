@@ -1,4 +1,4 @@
-using RPSClash.Domain.Logic;
+using RPSClash.Data;
 using RPSClash.Domain.Models;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -57,7 +57,7 @@ namespace RPSClash.Runtime
 
             if (panelRoot != null && panelRoot.activeSelf && debugInfoText != null && flowController != null)
             {
-                TournamentSession s = flowController.Session;
+                TournamentStateSO s = flowController.TournamentState;
                 string actions = s != null ? s.PlayerActions.FormatCompact() : "-";
                 string mods = s != null
                     ? $"x{s.PlayerClashModifiers.InputMultiplier} +{s.PlayerClashModifiers.FlatBonus} +{s.PlayerClashModifiers.CritBonus}c cap:{s.PlayerClashModifiers.MaxValidInputs}"

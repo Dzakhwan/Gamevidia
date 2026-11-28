@@ -1,14 +1,19 @@
-using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
     public sealed class MainMenuView : MonoBehaviour
     {
-        public event Action OnPlayClicked;
-        public event Action OnMuteToggled;
-        public event Action OnExitClicked;
+        [Header("Events")]
+        [SerializeField] private UnityEvent onPlayClicked = new UnityEvent();
+        [SerializeField] private UnityEvent onMuteToggled = new UnityEvent();
+        [SerializeField] private UnityEvent onExitClicked = new UnityEvent();
+
+        public UnityEvent OnPlayClicked => onPlayClicked;
+        public UnityEvent OnMuteToggled => onMuteToggled;
+        public UnityEvent OnExitClicked => onExitClicked;
 
         [SerializeField] private Button playButton;
         [SerializeField] private Button muteButton;
@@ -53,19 +58,19 @@ namespace RPSClash.UI
             if (playButton != null)
             {
                 playButton.onClick.RemoveAllListeners();
-                playButton.onClick.AddListener(() => OnPlayClicked?.Invoke());
+                playButton.onClick.AddListener(() => onPlayClicked?.Invoke());
             }
 
             if (muteButton != null)
             {
                 muteButton.onClick.RemoveAllListeners();
-                muteButton.onClick.AddListener(() => OnMuteToggled?.Invoke());
+                muteButton.onClick.AddListener(() => onMuteToggled?.Invoke());
             }
 
             if (exitButton != null)
             {
                 exitButton.onClick.RemoveAllListeners();
-                exitButton.onClick.AddListener(() => OnExitClicked?.Invoke());
+                exitButton.onClick.AddListener(() => onExitClicked?.Invoke());
             }
         }
     }

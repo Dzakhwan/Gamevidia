@@ -3,18 +3,25 @@ using System.Collections;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
+    [Serializable]
+    public sealed class ActionChosenEvent : UnityEvent<ActionType> { }
+
     /// <summary>
     /// Bottom Pokemon-style Command & Dialogue Dock:
     /// Left: RPG dialogue/battle log box; Right: 3 evolving Action Cards (Rock/Paper/Scissors) + hotkeys 1/2/3.
     /// </summary>
     public sealed class ActionCommandDock : MonoBehaviour
     {
-        public event Action<ActionType> OnActionChosen;
+        [Header("Events")]
+        [SerializeField] private ActionChosenEvent onActionChosen = new ActionChosenEvent();
+
+        public ActionChosenEvent OnActionChosen => onActionChosen;
 
         [Header("Dialogue Box")]
         [SerializeField] private Text dialogueSpeakerText;
@@ -172,7 +179,7 @@ namespace RPSClash.UI
         private void Choose(ActionType action)
         {
             if (!_inputEnabled) return;
-            OnActionChosen?.Invoke(action);
+            onActionChosen?.Invoke(action);
         }
 
         private static void ApplyCardVisual(

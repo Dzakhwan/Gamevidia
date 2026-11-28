@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
+    [Serializable]
+    public sealed class UpgradeSelectedEvent : UnityEvent<UpgradeDefinitionSO> { }
+
     /// <summary>
     /// Presents 3 randomized upgrade cards after Stage 1 and Stage 2.
     /// </summary>
@@ -23,7 +27,10 @@ namespace RPSClash.UI
             public Text descriptionText;
         }
 
-        public event Action<UpgradeDefinitionSO> OnUpgradeSelected;
+        [Header("Events")]
+        [SerializeField] private UpgradeSelectedEvent onUpgradeSelected = new UpgradeSelectedEvent();
+
+        public UpgradeSelectedEvent OnUpgradeSelected => onUpgradeSelected;
 
         [SerializeField] private Text headerText;
         [SerializeField] private List<UpgradeCardSlot> cardSlots = new List<UpgradeCardSlot>();
@@ -52,7 +59,7 @@ namespace RPSClash.UI
                     UpgradeDefinitionSO choice = choices[i];
                     slot.button.gameObject.SetActive(true);
                     slot.button.onClick.RemoveAllListeners();
-                    slot.button.onClick.AddListener(() => OnUpgradeSelected?.Invoke(choice));
+                    slot.button.onClick.AddListener(() => onUpgradeSelected?.Invoke(choice));
 
                     if (slot.titleText != null) slot.titleText.text = choice.displayName;
                     if (slot.descriptionText != null) slot.descriptionText.text = choice.description;

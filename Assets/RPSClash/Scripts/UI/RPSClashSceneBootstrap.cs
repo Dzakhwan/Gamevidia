@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RPSClash.Data;
+using RPSClash.Events;
 using RPSClash.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -44,7 +45,10 @@ namespace RPSClash.UI
             GameBalanceConfigSO balanceConfig,
             ActionVisualSetSO visualSet,
             List<OpponentProfileSO> opponents,
-            List<UpgradeDefinitionSO> upgrades)
+            List<UpgradeDefinitionSO> upgrades,
+            TournamentStateSO tournamentState = null,
+            AttackResolvedEventChannelSO attackChannel = null,
+            GameEventChannelSO clashChannel = null)
         {
             EnsureCameraAndEventSystem();
 
@@ -81,6 +85,9 @@ namespace RPSClash.UI
             flow.BindDependencies(
                 balanceConfig,
                 visualSet,
+                tournamentState,
+                attackChannel,
+                clashChannel,
                 opponents,
                 upgrades,
                 clash,

@@ -35,13 +35,13 @@ namespace RPSClash.Runtime
         {
             if (mainMenuView != null)
             {
-                mainMenuView.OnPlayClicked -= HandlePlayClicked;
-                mainMenuView.OnMuteToggled -= HandleMuteToggled;
-                mainMenuView.OnExitClicked -= HandleExitClicked;
+                mainMenuView.OnPlayClicked.RemoveListener(HandlePlayClicked);
+                mainMenuView.OnMuteToggled.RemoveListener(HandleMuteToggled);
+                mainMenuView.OnExitClicked.RemoveListener(HandleExitClicked);
 
-                mainMenuView.OnPlayClicked += HandlePlayClicked;
-                mainMenuView.OnMuteToggled += HandleMuteToggled;
-                mainMenuView.OnExitClicked += HandleExitClicked;
+                mainMenuView.OnPlayClicked.AddListener(HandlePlayClicked);
+                mainMenuView.OnMuteToggled.AddListener(HandleMuteToggled);
+                mainMenuView.OnExitClicked.AddListener(HandleExitClicked);
 
                 mainMenuView.Show(audioManager != null && audioManager.IsMuted);
             }

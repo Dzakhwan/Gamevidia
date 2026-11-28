@@ -1,60 +1,48 @@
 using System;
-using System.Collections.Generic;
 using RPSClash.Domain.Models;
 
 namespace RPSClash.Domain.Logic
 {
     /// <summary>
-    /// Selects AI RPS actions based on difficulty and simulates AI Clash input counts.
+    /// Zero-allocation AI RPS decision engine using a fixed ring buffer and stackalloc Span&lt;int&gt;.
     /// </summary>
     public sealed class AIDecisionEngine
     {
         private const int HistoryWindowSize = 6;
-        private readonly Queue<ActionType> _recentPlayerActions = new Queue<ActionType>();
+        private readonly ActionType[] _ringBuffer = new ActionType[HistoryWindowSize];
+        private int _head;
+        private int _count;
 
         public void ResetHistory()
         {
-            _recentPlayerActions.Clear();
+            _head = 0;
+            _count = 0;
         }
 
         public void ObservePlayerAction(ActionType playerAction)
         {
-            if (_recentPlayerActions.Count >= HistoryWindowSize)
+            _ringBuffer[_head] = playerAction;
+            _head = (_head + 1) % HistoryWindowSize;
+            if (_count < HistoryWindowSize)
             {
-                _recentPlayerActions.Dequeue();
+                _count++;
             }
-
-            _recentPlayerActions.Enqueue(playerAction);
         }
 
         public ActionType ChooseAction(AIDifficulty difficulty, IRandomProvider rng)
         {
             if (rng == null) throw new ArgumentNullException(nameof(rng));
 
-            switch (difficulty)
+            return difficulty switch
             {
-                case AIDifficulty.Easy:
-                    return PickRandomAction(rng);
+                AIDifficulty.Medium when TryPredictPlayerNextAction(out ActionType medPredicted, requireStreakOrDominance: true)
+                    && rng.NextDouble() < 0.45 => RPSResolver.GetCounterTo(medPredicted),
 
-                case AIDifficulty.Medium:
-                    if (TryPredictPlayerNextAction(out ActionType medPredicted, requireStreakOrDominance: true)
-                        && rng.NextDouble() < 0.45)
-                    {
-                        return RPSResolver.GetCounterTo(medPredicted);
-                    }
-                    return PickRandomAction(rng);
+                AIDifficulty.Hard when TryPredictPlayerNextAction(out ActionType hardPredicted, requireStreakOrDominance: false)
+                    && rng.NextDouble() < 0.60 => RPSResolver.GetCounterTo(hardPredicted),
 
-                case AIDifficulty.Hard:
-                    if (TryPredictPlayerNextAction(out ActionType hardPredicted, requireStreakOrDominance: false)
-                        && rng.NextDouble() < 0.60)
-                    {
-                        return RPSResolver.GetCounterTo(hardPredicted);
-                    }
-                    return PickRandomAction(rng);
-
-                default:
-                    return PickRandomAction(rng);
-            }
+                _ => PickRandomAction(rng)
+            };
         }
 
         public int GenerateSimulatedRawInputs(int minInclusive, int maxInclusive, IRandomProvider rng)
@@ -65,33 +53,30 @@ namespace RPSClash.Domain.Logic
             return rng.NextInt(low, high + 1);
         }
 
-        private ActionType PickRandomAction(IRandomProvider rng)
-        {
-            return (ActionType)rng.NextInt(0, 3);
-        }
+        private static ActionType PickRandomAction(IRandomProvider rng) =>
+            (ActionType)rng.NextInt(0, 3);
 
         private bool TryPredictPlayerNextAction(out ActionType predicted, bool requireStreakOrDominance)
         {
             predicted = ActionType.Rock;
-            if (_recentPlayerActions.Count < 2)
+            if (_count < 2)
             {
                 return false;
             }
 
-            ActionType[] history = _recentPlayerActions.ToArray();
-            int len = history.Length;
-
-            // Check immediate 2-streak first.
-            if (history[len - 1] == history[len - 2])
+            ActionType latest = GetHistoryFromLatest(0);
+            ActionType previous = GetHistoryFromLatest(1);
+            if (latest == previous)
             {
-                predicted = history[len - 1];
+                predicted = latest;
                 return true;
             }
 
-            int[] counts = new int[3];
-            foreach (ActionType action in history)
+            // Zero-allocation frequency count on the stack via Span<int>.
+            Span<int> counts = stackalloc int[3];
+            for (int i = 0; i < _count; i++)
             {
-                counts[(int)action]++;
+                counts[(int)GetHistoryFromLatest(i)]++;
             }
 
             int bestIdx = 0;
@@ -109,18 +94,19 @@ namespace RPSClash.Domain.Logic
                 }
             }
 
-            if (tie)
-            {
-                return false;
-            }
-
-            if (requireStreakOrDominance && counts[bestIdx] < 3)
+            if (tie || (requireStreakOrDominance && counts[bestIdx] < 3))
             {
                 return false;
             }
 
             predicted = (ActionType)bestIdx;
             return true;
+        }
+
+        private ActionType GetHistoryFromLatest(int offsetFromLatest)
+        {
+            int idx = (_head - 1 - offsetFromLatest + HistoryWindowSize * 2) % HistoryWindowSize;
+            return _ringBuffer[idx];
         }
     }
 }
