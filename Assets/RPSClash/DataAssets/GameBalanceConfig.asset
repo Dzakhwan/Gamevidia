@@ -21,7 +21,7 @@ MonoBehaviour:
   roundResultDuration: 1.35
   stageResultDuration: 1.6
   semanticActionReactionDuration: 0.75
-  outcomeReactionDuration: 0.75
+  outcomeReactionDuration: 0.95
   winnerZoomInDuration: 1.05
   hudFadeDuration: 0.35
   clashIntroCinematicDuration: 1.35

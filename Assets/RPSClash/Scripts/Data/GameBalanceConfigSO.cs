@@ -25,7 +25,7 @@ namespace RPSClash.Data
 
         [Header("Cinematic & Reaction Pacing (Seconds)")]
         [Min(0.2f)] public float semanticActionReactionDuration = 0.75f;
-        [Min(0.2f)] public float outcomeReactionDuration = 0.75f;
+        [Min(0.2f)] public float outcomeReactionDuration = 0.95f;
         [Min(0.3f)] public float winnerZoomInDuration = 1.05f;
         [Min(0.1f)] public float hudFadeDuration = 0.35f;
         [Min(0.4f)] public float clashIntroCinematicDuration = 1.35f;

@@ -13,6 +13,10 @@ namespace RPSClash.UI
         private static Sprite _roundedRectSprite;
         private static Sprite _solidSprite;
         private static Sprite _circleSprite;
+        private static Sprite _webtoonLeftFillSprite;
+        private static Sprite _webtoonLeftBorderSprite;
+        private static Sprite _webtoonRightFillSprite;
+        private static Sprite _webtoonRightBorderSprite;
 
         public static Font GetDefaultFont()
         {
@@ -138,6 +142,128 @@ namespace RPSClash.UI
             tex.Apply();
             _circleSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
             return _circleSprite;
+        }
+
+        public static Sprite GetWebtoonPanelLeftFillSprite()
+        {
+            EnsureWebtoonLeftSprites();
+            return _webtoonLeftFillSprite;
+        }
+
+        public static Sprite GetWebtoonPanelLeftBorderSprite()
+        {
+            EnsureWebtoonLeftSprites();
+            return _webtoonLeftBorderSprite;
+        }
+
+        public static Sprite GetWebtoonPanelRightFillSprite()
+        {
+            EnsureWebtoonRightSprites();
+            return _webtoonRightFillSprite;
+        }
+
+        public static Sprite GetWebtoonPanelRightBorderSprite()
+        {
+            EnsureWebtoonRightSprites();
+            return _webtoonRightBorderSprite;
+        }
+
+        private static void EnsureWebtoonLeftSprites()
+        {
+            if (_webtoonLeftFillSprite != null && _webtoonLeftBorderSprite != null) return;
+            CreateComicQuadSprites(
+                new Vector2(0.04f, 0.06f),
+                new Vector2(0.94f, 0.17f),
+                new Vector2(0.96f, 0.96f),
+                new Vector2(0.04f, 0.86f),
+                inkThickness: 9f,
+                gutterThickness: 6f,
+                out _webtoonLeftFillSprite,
+                out _webtoonLeftBorderSprite);
+        }
+
+        private static void EnsureWebtoonRightSprites()
+        {
+            if (_webtoonRightFillSprite != null && _webtoonRightBorderSprite != null) return;
+            CreateComicQuadSprites(
+                new Vector2(0.05f, 0.14f),
+                new Vector2(0.96f, 0.04f),
+                new Vector2(0.96f, 0.89f),
+                new Vector2(0.04f, 0.96f),
+                inkThickness: 9f,
+                gutterThickness: 6f,
+                out _webtoonRightFillSprite,
+                out _webtoonRightBorderSprite);
+        }
+
+        private static void CreateComicQuadSprites(
+            Vector2 blNorm,
+            Vector2 brNorm,
+            Vector2 trNorm,
+            Vector2 tlNorm,
+            float inkThickness,
+            float gutterThickness,
+            out Sprite fillSprite,
+            out Sprite borderSprite)
+        {
+            const int w = 256;
+            const int h = 320;
+
+            Vector2[] pts =
+            {
+                new Vector2(blNorm.x * w, blNorm.y * h),
+                new Vector2(brNorm.x * w, brNorm.y * h),
+                new Vector2(trNorm.x * w, trNorm.y * h),
+                new Vector2(tlNorm.x * w, tlNorm.y * h)
+            };
+
+            Vector2[] normals = new Vector2[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 edge = pts[(i + 1) % 4] - pts[i];
+                normals[i] = new Vector2(-edge.y, edge.x).normalized;
+            }
+
+            var fillTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var borderTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color inkColor = new Color(0.05f, 0.06f, 0.09f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    float minDist = float.MaxValue;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float d = Vector2.Dot(p - pts[i], normals[i]);
+                        if (d < minDist) minDist = d;
+                    }
+
+                    if (minDist <= 0f)
+                    {
+                        fillTex.SetPixel(x, y, Color.clear);
+                        borderTex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+
+                    float outerAlpha = Mathf.Clamp01(minDist / 1.5f);
+                    float fillAlpha = Mathf.Clamp01((minDist - (inkThickness + gutterThickness - 1f)) / 1.5f);
+                    fillTex.SetPixel(x, y, new Color(1f, 1f, 1f, fillAlpha));
+
+                    float innerCut = 1f - Mathf.Clamp01((minDist - (inkThickness + gutterThickness)) / 1.5f);
+                    float borderAlpha = Mathf.Min(outerAlpha, innerCut);
+                    float inkToGutter = Mathf.Clamp01((minDist - inkThickness) / 1.2f);
+                    Color borderCol = Color.Lerp(inkColor, Color.white, inkToGutter);
+                    borderCol.a *= borderAlpha;
+                    borderTex.SetPixel(x, y, borderCol);
+                }
+            }
+
+            fillTex.Apply();
+            borderTex.Apply();
+            fillSprite = Sprite.Create(fillTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+            borderSprite = Sprite.Create(borderTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
     }
 }

@@ -49,6 +49,7 @@ namespace RPSClash.Runtime
         [SerializeField] private BattleArenaView battleArenaView;
         [SerializeField] private ActionCommandDock commandDock;
         [SerializeField] private ActionRevealOverlay actionRevealOverlay;
+        [SerializeField] private WebtoonReactionPanelView webtoonReactionPanelView;
         [SerializeField] private ClashCinematicOverlay clashCinematicOverlay;
         [SerializeField] private ClashOverlayView clashOverlayView;
         [SerializeField] private UpgradeSelectionView upgradeSelectionView;
@@ -119,7 +120,8 @@ namespace RPSClash.Runtime
             UpgradeSelectionView upgradeView,
             ResultScreenView resultView,
             GameplayEventChannelBundle channels = null,
-            ClashCinematicOverlay clashCinematic = null)
+            ClashCinematicOverlay clashCinematic = null,
+            WebtoonReactionPanelView webtoonPanels = null)
         {
             UnsubscribeChannelEvents();
 
@@ -139,6 +141,7 @@ namespace RPSClash.Runtime
             commandDock = dock;
             actionRevealOverlay = reveal;
             if (clashCinematic != null) clashCinematicOverlay = clashCinematic;
+            if (webtoonPanels != null) webtoonReactionPanelView = webtoonPanels;
             clashOverlayView = clashView;
             upgradeSelectionView = upgradeView;
             resultScreenView = resultView;
@@ -1293,6 +1296,14 @@ namespace RPSClash.Runtime
             {
                 clashCinematicOverlay.BindEventChannels(
                     eventChannels.onClashCinematicChannel,
+                    eventChannels.onHideOverlaysChannel);
+            }
+
+            if (webtoonReactionPanelView != null)
+            {
+                webtoonReactionPanelView.BindEventChannels(
+                    eventChannels.onReactionCinematicChannel,
+                    eventChannels.onStageSetupChannel,
                     eventChannels.onHideOverlaysChannel);
             }
 

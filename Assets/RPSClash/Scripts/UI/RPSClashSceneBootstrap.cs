@@ -20,6 +20,7 @@ namespace RPSClash.UI
         public PlayerInput PlayerInput;
         public BattleArenaView BattleArena;
         public ActionCommandDock CommandDock;
+        public WebtoonReactionPanelView WebtoonReactionPanels;
         public ActionRevealOverlay RevealOverlay;
         public ClashCinematicOverlay ClashCinematicOverlay;
         public ClashOverlayView ClashOverlay;
@@ -147,6 +148,9 @@ namespace RPSClash.UI
             // 2. Bottom Command & Dialogue Dock
             ActionCommandDock dock = CreateCommandDock(root);
 
+            // 2b. Asymmetric Webtoon Reaction Side Panels
+            WebtoonReactionPanelView webtoonPanels = CreateWebtoonReactionPanelView(root);
+
             // 3. Center Reveal Overlay
             ActionRevealOverlay revealOverlay = CreateRevealOverlay(root);
 
@@ -192,7 +196,8 @@ namespace RPSClash.UI
                 upgradeView,
                 resultView,
                 eventChannels,
-                clashCinematicOverlay);
+                clashCinematicOverlay,
+                webtoonPanels);
 
             // Attach Scene Event Listeners
             var arenaAttackListener = arena.gameObject.AddComponent<AttackResolvedEventListener>();
@@ -251,6 +256,7 @@ namespace RPSClash.UI
                 PlayerInput = playerInput,
                 BattleArena = arena,
                 CommandDock = dock,
+                WebtoonReactionPanels = webtoonPanels,
                 RevealOverlay = revealOverlay,
                 ClashCinematicOverlay = clashCinematicOverlay,
                 ClashOverlay = clashOverlay,
@@ -912,6 +918,132 @@ namespace RPSClash.UI
                 subBannerTxt,
                 flashImg);
             return overlay;
+        }
+
+        private static WebtoonReactionPanelView CreateWebtoonReactionPanelView(RectTransform root)
+        {
+            var rootObj = new GameObject("WebtoonReactionPanelView", typeof(RectTransform));
+            rootObj.transform.SetParent(root, false);
+            StretchFull(rootObj.GetComponent<RectTransform>());
+
+            // Transparent non-blocking visual root so arena & cards remain clearly visible
+            var visualRoot = new GameObject("VisualRoot", typeof(RectTransform));
+            visualRoot.transform.SetParent(rootObj.transform, false);
+            var visualRect = visualRoot.GetComponent<RectTransform>();
+            StretchFull(visualRect);
+
+            // Left Asymmetric Webtoon Panel (Player) - lower-left edge cut-in
+            var leftObj = new GameObject("LeftWebtoonPanel", typeof(RectTransform));
+            leftObj.transform.SetParent(visualRect, false);
+            var leftRect = leftObj.GetComponent<RectTransform>();
+            leftRect.anchorMin = new Vector2(0f, 0.44f);
+            leftRect.anchorMax = new Vector2(0f, 0.44f);
+            leftRect.pivot = new Vector2(0.5f, 0.5f);
+            leftRect.anchoredPosition = new Vector2(182f, 0f);
+            leftRect.sizeDelta = new Vector2(310f, 410f);
+
+            GameObject leftFillObj = CreateImageObj("Fill", leftRect, UiFontHelper.GetWebtoonPanelLeftFillSprite(), new Color(0.12f, 0.60f, 0.36f, 1f));
+            StretchFull(leftFillObj.GetComponent<RectTransform>());
+            leftFillObj.GetComponent<Image>().raycastTarget = false;
+
+            GameObject leftPortraitObj = CreateImageObj("Portrait", leftRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.24f, 0.62f, 0.92f, 1f));
+            SetAnchors(leftPortraitObj.GetComponent<RectTransform>(), 0.14f, 0.43f, 0.84f, 0.83f);
+            leftPortraitObj.GetComponent<Image>().raycastTarget = false;
+            Text leftPortraitFallbackTxt = CreateText("PlayerFaceText", leftPortraitObj.GetComponent<RectTransform>(), "PLAYER\n[WIN!]", 24, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            leftPortraitFallbackTxt.raycastTarget = false;
+            StretchFull(leftPortraitFallbackTxt.GetComponent<RectTransform>());
+
+            Text leftSpeakerTxt = CreateText("Speaker", leftRect, "CHALLENGER", 19, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            leftSpeakerTxt.raycastTarget = false;
+            SetAnchors(leftSpeakerTxt.GetComponent<RectTransform>(), 0.12f, 0.31f, 0.86f, 0.41f);
+
+            Text leftDialogueTxt = CreateText("Dialogue", leftRect, "GOTCHA!", 23, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(1f, 0.94f, 0.40f, 1f));
+            leftDialogueTxt.raycastTarget = false;
+            SetAnchors(leftDialogueTxt.GetComponent<RectTransform>(), 0.12f, 0.19f, 0.86f, 0.31f);
+
+            GameObject leftBorderObj = CreateImageObj("InkBorder", leftRect, UiFontHelper.GetWebtoonPanelLeftBorderSprite(), Color.white);
+            StretchFull(leftBorderObj.GetComponent<RectTransform>());
+            leftBorderObj.GetComponent<Image>().raycastTarget = false;
+
+            GameObject leftSfxObj = CreateImageObj("SfxBadge", leftRect, UiFontHelper.GetRoundedRectSprite(), new Color(1f, 0.85f, 0.20f, 1f));
+            var leftSfxRect = leftSfxObj.GetComponent<RectTransform>();
+            leftSfxRect.anchorMin = new Vector2(0.86f, 0.88f);
+            leftSfxRect.anchorMax = new Vector2(0.86f, 0.88f);
+            leftSfxRect.sizeDelta = new Vector2(148f, 48f);
+            leftSfxRect.localRotation = Quaternion.Euler(0f, 0f, 9f);
+            leftSfxObj.GetComponent<Image>().raycastTarget = false;
+            Text leftSfxTxt = CreateText("Label", leftSfxRect, "BAM!!", 22, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(0.08f, 0.10f, 0.14f, 1f));
+            leftSfxTxt.raycastTarget = false;
+            StretchFull(leftSfxTxt.GetComponent<RectTransform>());
+
+            // Right Asymmetric Webtoon Panel (Opponent) - upper-right staggered cut-in
+            var rightObj = new GameObject("RightWebtoonPanel", typeof(RectTransform));
+            rightObj.transform.SetParent(visualRect, false);
+            var rightRect = rightObj.GetComponent<RectTransform>();
+            rightRect.anchorMin = new Vector2(1f, 0.62f);
+            rightRect.anchorMax = new Vector2(1f, 0.62f);
+            rightRect.pivot = new Vector2(0.5f, 0.5f);
+            rightRect.anchoredPosition = new Vector2(-186f, 0f);
+            rightRect.sizeDelta = new Vector2(328f, 380f);
+
+            GameObject rightFillObj = CreateImageObj("Fill", rightRect, UiFontHelper.GetWebtoonPanelRightFillSprite(), new Color(0.46f, 0.14f, 0.24f, 1f));
+            StretchFull(rightFillObj.GetComponent<RectTransform>());
+            rightFillObj.GetComponent<Image>().raycastTarget = false;
+
+            GameObject rightPortraitObj = CreateImageObj("Portrait", rightRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.82f, 0.28f, 0.28f, 1f));
+            SetAnchors(rightPortraitObj.GetComponent<RectTransform>(), 0.15f, 0.43f, 0.85f, 0.83f);
+            rightPortraitObj.GetComponent<Image>().raycastTarget = false;
+            Text rightPortraitFallbackTxt = CreateText("EnemyFaceText", rightPortraitObj.GetComponent<RectTransform>(), "ROOKIE\n[OUCH!]", 24, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            rightPortraitFallbackTxt.raycastTarget = false;
+            StretchFull(rightPortraitFallbackTxt.GetComponent<RectTransform>());
+
+            Text rightSpeakerTxt = CreateText("Speaker", rightRect, "OPPONENT", 19, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            rightSpeakerTxt.raycastTarget = false;
+            SetAnchors(rightSpeakerTxt.GetComponent<RectTransform>(), 0.12f, 0.31f, 0.86f, 0.41f);
+
+            Text rightDialogueTxt = CreateText("Dialogue", rightRect, "NO WAY!!", 23, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(1f, 0.94f, 0.40f, 1f));
+            rightDialogueTxt.raycastTarget = false;
+            SetAnchors(rightDialogueTxt.GetComponent<RectTransform>(), 0.12f, 0.19f, 0.86f, 0.31f);
+
+            GameObject rightBorderObj = CreateImageObj("InkBorder", rightRect, UiFontHelper.GetWebtoonPanelRightBorderSprite(), Color.white);
+            StretchFull(rightBorderObj.GetComponent<RectTransform>());
+            rightBorderObj.GetComponent<Image>().raycastTarget = false;
+
+            GameObject rightSfxObj = CreateImageObj("SfxBadge", rightRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.95f, 0.30f, 0.24f, 1f));
+            var rightSfxRect = rightSfxObj.GetComponent<RectTransform>();
+            rightSfxRect.anchorMin = new Vector2(0.14f, 0.88f);
+            rightSfxRect.anchorMax = new Vector2(0.14f, 0.88f);
+            rightSfxRect.sizeDelta = new Vector2(148f, 48f);
+            rightSfxRect.localRotation = Quaternion.Euler(0f, 0f, -10f);
+            rightSfxObj.GetComponent<Image>().raycastTarget = false;
+            Text rightSfxTxt = CreateText("Label", rightSfxRect, "GHHK!!", 22, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            rightSfxTxt.raycastTarget = false;
+            StretchFull(rightSfxTxt.GetComponent<RectTransform>());
+
+            var view = rootObj.AddComponent<WebtoonReactionPanelView>();
+            view.BindReferences(
+                visualRoot,
+                leftRect,
+                leftFillObj.GetComponent<Image>(),
+                leftBorderObj.GetComponent<Image>(),
+                leftPortraitObj.GetComponent<Image>(),
+                leftSpeakerTxt,
+                leftDialogueTxt,
+                leftSfxRect,
+                leftSfxObj.GetComponent<Image>(),
+                leftSfxTxt,
+                rightRect,
+                rightFillObj.GetComponent<Image>(),
+                rightBorderObj.GetComponent<Image>(),
+                rightPortraitObj.GetComponent<Image>(),
+                rightSpeakerTxt,
+                rightDialogueTxt,
+                rightSfxRect,
+                rightSfxObj.GetComponent<Image>(),
+                rightSfxTxt,
+                leftPortraitFallbackTxt,
+                rightPortraitFallbackTxt);
+            return view;
         }
 
         private static ClashOverlayView CreateClashOverlay(RectTransform root)

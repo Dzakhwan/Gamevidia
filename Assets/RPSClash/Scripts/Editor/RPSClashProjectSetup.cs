@@ -50,7 +50,7 @@ namespace RPSClash.Editor
             balance.uncommonPowerUpCopies = 2;
             balance.rarePowerUpCopies = 1;
             if (balance.semanticActionReactionDuration <= 0f) balance.semanticActionReactionDuration = 0.75f;
-            if (balance.outcomeReactionDuration <= 0f) balance.outcomeReactionDuration = 0.75f;
+            if (balance.outcomeReactionDuration < 0.90f) balance.outcomeReactionDuration = 0.95f;
             if (balance.winnerZoomInDuration <= 0f) balance.winnerZoomInDuration = 1.05f;
             if (balance.hudFadeDuration <= 0f) balance.hudFadeDuration = 0.35f;
             if (balance.clashIntroCinematicDuration <= 0f) balance.clashIntroCinematicDuration = 1.35f;
