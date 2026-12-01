@@ -42,6 +42,19 @@ namespace RPSClash.Editor
             GameBalanceConfigSO balance = CreateOrLoadAsset<GameBalanceConfigSO>($"{DataRoot}/GameBalanceConfig.asset");
             balance.actionLevelClashFlatBonus = ClashModifiers.DefaultActionLevelFlatBonus;
             balance.enduranceCooldownReduction = 0.05f;
+            balance.handSize = 5;
+            balance.basicCopiesPerType = 6;
+            balance.maxDiscardsPerRound = 2;
+            balance.maxPowerUpsPerRound = 2;
+            balance.commonPowerUpCopies = 2;
+            balance.uncommonPowerUpCopies = 2;
+            balance.rarePowerUpCopies = 1;
+            if (balance.semanticActionReactionDuration <= 0f) balance.semanticActionReactionDuration = 0.75f;
+            if (balance.outcomeReactionDuration <= 0f) balance.outcomeReactionDuration = 0.75f;
+            if (balance.winnerZoomInDuration <= 0f) balance.winnerZoomInDuration = 1.05f;
+            if (balance.hudFadeDuration <= 0f) balance.hudFadeDuration = 0.35f;
+            if (balance.clashIntroCinematicDuration <= 0f) balance.clashIntroCinematicDuration = 1.35f;
+            if (balance.clashWinnerLaughDuration <= 0f) balance.clashWinnerLaughDuration = 1.45f;
             EditorUtility.SetDirty(balance);
             ActionVisualSetSO visuals = CreateOrLoadAsset<ActionVisualSetSO>($"{DataRoot}/ActionVisualSet.asset");
             MainMenuThemeSO mainMenuTheme = CreateOrLoadAsset<MainMenuThemeSO>($"{DataRoot}/MainMenuTheme.asset");
@@ -75,7 +88,12 @@ namespace RPSClash.Editor
                 onClashFinishedChannel = CreateOrLoadAsset<ClashFinishedEventChannelSO>($"{EventsDir}/OnClashFinished.asset"),
                 onDialogueChannel = CreateOrLoadAsset<DialogueEventChannelSO>($"{EventsDir}/OnDialogue.asset"),
                 onStageResultChannel = CreateOrLoadAsset<StageResultEventChannelSO>($"{EventsDir}/OnStageResult.asset"),
-                onAudioCueChannel = CreateOrLoadAsset<AudioCueEventChannelSO>($"{EventsDir}/OnAudioCue.asset")
+                onAudioCueChannel = CreateOrLoadAsset<AudioCueEventChannelSO>($"{EventsDir}/OnAudioCue.asset"),
+                onHandUpdatedChannel = CreateOrLoadAsset<HandUpdatedEventChannelSO>($"{EventsDir}/OnHandUpdated.asset"),
+                onIntelBannerChannel = CreateOrLoadAsset<IntelBannerEventChannelSO>($"{EventsDir}/OnIntelBanner.asset"),
+                onHudVisibilityChannel = CreateOrLoadAsset<HudVisibilityEventChannelSO>($"{EventsDir}/OnHudVisibilityChanged.asset"),
+                onClashCinematicChannel = CreateOrLoadAsset<ClashCinematicEventChannelSO>($"{EventsDir}/OnClashCinematic.asset"),
+                onReactionCinematicChannel = CreateOrLoadAsset<ReactionCinematicEventChannelSO>($"{EventsDir}/OnReactionCinematic.asset")
             };
 
             // Generate ScriptableObject Runtime State & bind its channels
@@ -296,9 +314,11 @@ namespace RPSClash.Editor
                 if (gameplayMap != null)
                 {
                     var actionEvents = new List<PlayerInput.ActionEvent>();
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseRock", refs.CommandDock.OnRockInput);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChoosePaper", refs.CommandDock.OnPaperInput);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseScissors", refs.CommandDock.OnScissorsInput);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard1", refs.CommandDock.OnCard1Input);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard2", refs.CommandDock.OnCard2Input);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard3", refs.CommandDock.OnCard3Input);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard4", refs.CommandDock.OnCard4Input);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard5", refs.CommandDock.OnCard5Input);
                     AddPersistentInputListener(actionEvents, gameplayMap, "ClashTap", refs.ClashController.OnClashTapInput);
                     AddPersistentInputListener(actionEvents, gameplayMap, "ToggleDebug", refs.DebugPanel.OnToggleDebugInput);
                     refs.PlayerInput.actionEvents = actionEvents.ToArray();

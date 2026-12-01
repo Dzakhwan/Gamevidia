@@ -47,20 +47,33 @@ namespace RPSClash.Domain.Logic.AI
     }
 
     /// <summary>
-    /// Context passed to an AI decision policy (supports level-aware utility and future ML/Sentis adapters).
+    /// Context passed to an AI decision policy (supports level-aware utility, hand/lockdown masks, and future ML/Sentis adapters).
     /// </summary>
     public readonly struct AIDecisionContext
     {
+        public const int AllActionsMask = 7;
+
         public AIDifficulty Difficulty { get; }
         public ActionSet PlayerActions { get; }
         public ActionSet AiActions { get; }
+        public int AllowedActionsMask { get; }
+        public bool IsReversed { get; }
 
-        public AIDecisionContext(AIDifficulty difficulty, ActionSet playerActions = null, ActionSet aiActions = null)
+        public AIDecisionContext(
+            AIDifficulty difficulty,
+            ActionSet playerActions = null,
+            ActionSet aiActions = null,
+            int allowedActionsMask = AllActionsMask,
+            bool isReversed = false)
         {
             Difficulty = difficulty;
             PlayerActions = playerActions;
             AiActions = aiActions;
+            AllowedActionsMask = (allowedActionsMask & AllActionsMask) != 0 ? (allowedActionsMask & AllActionsMask) : AllActionsMask;
+            IsReversed = isReversed;
         }
+
+        public bool IsActionAllowed(ActionType action) => (AllowedActionsMask & (1 << (int)action)) != 0;
     }
 
     /// <summary>

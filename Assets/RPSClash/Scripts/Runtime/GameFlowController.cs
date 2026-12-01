@@ -17,9 +17,10 @@ namespace RPSClash.Runtime
     public sealed class AttackResolvedEvent : UnityEvent<ActionType, ActionType, MatchOutcome> { }
 
     /// <summary>
-    /// Top-level 10-state game flow orchestrator powered by ScriptableObject Architecture
+    /// Top-level game flow orchestrator powered by ScriptableObject Architecture
     /// (<see cref="TournamentStateSO"/> + SO Event Channels) and Unity 6 native <see cref="Awaitable"/>.
-    /// Communicates with arena, overlays, command dock, and audio strictly via UnityEvents and Event Channels.
+    /// Manages the 5-card randomized hand/deck system, 9 Power-Up cards, Discard &amp; Redraw,
+    /// and communicates with arena, overlays, command dock, and audio strictly via UnityEvents and Event Channels.
     /// </summary>
     public sealed class GameFlowController : MonoBehaviour
     {
@@ -48,6 +49,7 @@ namespace RPSClash.Runtime
         [SerializeField] private BattleArenaView battleArenaView;
         [SerializeField] private ActionCommandDock commandDock;
         [SerializeField] private ActionRevealOverlay actionRevealOverlay;
+        [SerializeField] private ClashCinematicOverlay clashCinematicOverlay;
         [SerializeField] private ClashOverlayView clashOverlayView;
         [SerializeField] private UpgradeSelectionView upgradeSelectionView;
         [SerializeField] private ResultScreenView resultScreenView;
@@ -68,6 +70,16 @@ namespace RPSClash.Runtime
 
         private readonly AIDecisionEngine _aiDecisionEngine = new AIDecisionEngine();
         private readonly IRandomProvider _rng = new SystemRandomProvider();
+        private readonly RoundCardEffects _roundEffects = new RoundCardEffects();
+
+        private CardDeckModel _playerDeck;
+        private CardDeckModel _enemyDeck;
+        private ActionType _committedAiAction = ActionType.Rock;
+
+        private int _discardsUsedThisRound;
+        private int _powerUpsUsedThisRound;
+        private int _pendingChoiceHandIndex = -1;
+        private PowerUpType _pendingChoicePowerUp = PowerUpType.None;
 
         private OpponentProfileSO _currentOpponent;
         private ActionSet _currentEnemyActions;
@@ -106,7 +118,8 @@ namespace RPSClash.Runtime
             ClashOverlayView clashView,
             UpgradeSelectionView upgradeView,
             ResultScreenView resultView,
-            GameplayEventChannelBundle channels = null)
+            GameplayEventChannelBundle channels = null,
+            ClashCinematicOverlay clashCinematic = null)
         {
             UnsubscribeChannelEvents();
 
@@ -125,6 +138,7 @@ namespace RPSClash.Runtime
             battleArenaView = arena;
             commandDock = dock;
             actionRevealOverlay = reveal;
+            if (clashCinematic != null) clashCinematicOverlay = clashCinematic;
             clashOverlayView = clashView;
             upgradeSelectionView = upgradeView;
             resultScreenView = resultView;
@@ -232,6 +246,7 @@ namespace RPSClash.Runtime
         public void DebugResolveInstantRound(MatchOutcome forcedOutcome)
         {
             if (CurrentState != GameState.PlayerSelecting || tournamentState?.CurrentMatch == null) return;
+            PublishHandState(inputEnabled: false);
             CancellationToken ct = ResetFlowCancellationToken();
             _ = HandleRoundEndAsync(
                 forcedOutcome,
@@ -243,6 +258,7 @@ namespace RPSClash.Runtime
         public void DebugWinCurrentStage()
         {
             if (tournamentState?.CurrentMatch == null) return;
+            PublishHandState(inputEnabled: false);
             CancellationToken ct = ResetFlowCancellationToken();
             while (!tournamentState.CurrentMatch.IsPlayerStageWinner)
             {
@@ -262,6 +278,29 @@ namespace RPSClash.Runtime
             _currentEnemyActions = _currentOpponent.BuildActionSet();
             _currentEnemyModifiers = _currentOpponent.BuildClashModifiers(balanceConfig);
             _aiDecisionEngine.ResetHistory();
+            _hasPendingRoundForAI = false;
+
+            _playerDeck = CardDeckModel.CreateDeck(
+                balanceConfig.basicCopiesPerType,
+                includePowerUps: true,
+                balanceConfig.commonPowerUpCopies,
+                balanceConfig.uncommonPowerUpCopies,
+                balanceConfig.rarePowerUpCopies,
+                _rng);
+            _playerDeck.DrawToHandSize(balanceConfig.handSize, _rng, ensurePlayableAttackCard: true);
+
+            _enemyDeck = CardDeckModel.CreateDeck(
+                balanceConfig.basicCopiesPerType,
+                includePowerUps: false,
+                0, 0, 0,
+                _rng);
+            _enemyDeck.DrawToHandSize(balanceConfig.handSize, _rng, ensurePlayableAttackCard: true);
+
+            _roundEffects.Reset();
+            _discardsUsedThisRound = 0;
+            _powerUpsUsedThisRound = 0;
+            _pendingChoiceHandIndex = -1;
+            _pendingChoicePowerUp = PowerUpType.None;
 
             HideAllOverlays();
             if (battleArenaView != null && !battleArenaView.gameObject.activeSelf)
@@ -293,6 +332,18 @@ namespace RPSClash.Runtime
                 match.TargetWins,
                 actionVisualSet));
 
+            PublishHandState(inputEnabled: false);
+            PublishIntelBanner();
+            eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                ReactionCinematicPhase.Reset,
+                ActionType.Rock,
+                ActionType.Rock,
+                MatchOutcome.Draw,
+                false,
+                false,
+                0f));
+            eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, 0f));
+
             _ = PrepareMatchAsync(ct);
         }
 
@@ -312,30 +363,259 @@ namespace RPSClash.Runtime
             clashController.StopAndReset();
             HideAllOverlays();
 
+            _roundEffects.Reset();
+            _discardsUsedThisRound = 0;
+            _powerUpsUsedThisRound = 0;
+            _pendingChoiceHandIndex = -1;
+            _pendingChoicePowerUp = PowerUpType.None;
+
+            _playerDeck?.DrawToHandSize(balanceConfig.handSize, _rng, ensurePlayableAttackCard: true);
+            _enemyDeck?.DrawToHandSize(balanceConfig.handSize, _rng, ensurePlayableAttackCard: true);
+            CommitEnemyActionForRound();
+
             RefreshArenaAndDock();
             eventChannels.onPlayerSelectingChannel?.Raise();
-            RaiseDialogue("YOUR TURN", "Choose ROCK [1], PAPER [2], or SCISSORS [3]!", typewriter: false);
+            PublishHandState(inputEnabled: true);
+            PublishIntelBanner();
         }
 
-        private void HandlePlayerActionSelected(ActionType playerAction)
+        private void CommitEnemyActionForRound()
         {
-            if (CurrentState != GameState.PlayerSelecting)
-            {
-                return;
-            }
+            int allowedMask = _enemyDeck != null
+                ? _enemyDeck.GetAvailableBasicActionsMask(_roundEffects.LockedEnemyAction)
+                : AIDecisionContext.AllActionsMask;
 
             var aiContext = new AIDecisionContext(
                 _currentOpponent.difficulty,
                 tournamentState.PlayerActions,
-                _currentEnemyActions);
+                _currentEnemyActions,
+                allowedMask,
+                _roundEffects.IsReversed);
 
-            ActionType aiAction = _forceClashNextRound
-                ? playerAction
-                : _aiDecisionEngine.ChooseAction(in aiContext, _rng);
+            _committedAiAction = _aiDecisionEngine.ChooseAction(in aiContext, _rng);
+        }
+
+        private void RevalidateCommittedEnemyActionIfNeeded()
+        {
+            if (_enemyDeck == null) return;
+
+            int allowedMask = _enemyDeck.GetAvailableBasicActionsMask(_roundEffects.LockedEnemyAction);
+            if ((allowedMask & (1 << (int)_committedAiAction)) == 0)
+            {
+                CommitEnemyActionForRound();
+            }
+
+            if (_roundEffects.MindReadEnemyAction.HasValue)
+            {
+                _roundEffects.MindReadEnemyAction = _committedAiAction;
+            }
+        }
+
+        private void HandleCardSlotClicked(int slotIndex)
+        {
+            if (CurrentState != GameState.PlayerSelecting || _playerDeck == null)
+            {
+                return;
+            }
+
+            if (slotIndex < 0 || slotIndex >= _playerDeck.Hand.Count)
+            {
+                return;
+            }
+
+            CardInstance card = _playerDeck.Hand[slotIndex];
+            if (card == null) return;
+
+            if (card.IsBasic)
+            {
+                _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                eventChannels.onActionSelectedChannel?.Raise(card.BasicAction);
+                LockInPlayerAttack(card.BasicAction);
+                return;
+            }
+
+            if (card.IsWildcard)
+            {
+                _pendingChoiceHandIndex = slotIndex;
+                _pendingChoicePowerUp = PowerUpType.Wildcard;
+                if (commandDock != null)
+                {
+                    commandDock.ShowChoiceModal("WILDCARD — CHOOSE YOUR RPS ACTION");
+                }
+                return;
+            }
+
+            if (balanceConfig.maxPowerUpsPerRound > 0 && _powerUpsUsedThisRound >= balanceConfig.maxPowerUpsPerRound)
+            {
+                return;
+            }
+
+            if (card.PowerUp == PowerUpType.Lockdown)
+            {
+                _pendingChoiceHandIndex = slotIndex;
+                _pendingChoicePowerUp = PowerUpType.Lockdown;
+                if (commandDock != null)
+                {
+                    commandDock.ShowChoiceModal("LOCKDOWN — BAN 1 ENEMY ACTION");
+                }
+                return;
+            }
+
+            ExecuteImmediatePowerUp(slotIndex, card.PowerUp);
+        }
+
+        private void ExecuteImmediatePowerUp(int slotIndex, PowerUpType powerUp)
+        {
+            switch (powerUp)
+            {
+                case PowerUpType.Peek:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, balanceConfig.handSize, ensurePlayableAttackCard: true);
+                    _roundEffects.PeekedEnemyCard = _enemyDeck != null ? _enemyDeck.PeekRandomCard(_rng) : null;
+                    break;
+
+                case PowerUpType.MindReader:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, balanceConfig.handSize, ensurePlayableAttackCard: true);
+                    _roundEffects.MindReadEnemyAction = _committedAiAction;
+                    break;
+
+                case PowerUpType.Tracker:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, balanceConfig.handSize, ensurePlayableAttackCard: true);
+                    if (_enemyDeck != null)
+                    {
+                        (int rock, int paper, int scissors) = _enemyDeck.CountRemainingBasicCards();
+                        _roundEffects.HasTrackedEnemyDeck = true;
+                        _roundEffects.TrackedRockCount = rock;
+                        _roundEffects.TrackedPaperCount = paper;
+                        _roundEffects.TrackedScissorsCount = scissors;
+                    }
+                    break;
+
+                case PowerUpType.Pickpocket:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                    CardInstance stolen = _enemyDeck != null ? _enemyDeck.StealRandomBasicCard(_rng, balanceConfig.handSize) : null;
+                    if (stolen != null)
+                    {
+                        _playerDeck.InsertCardIntoHandAt(slotIndex, stolen);
+                        _roundEffects.LastStatusNote = $"STOLE {stolen.Title}!";
+                    }
+                    else
+                    {
+                        _playerDeck.DrawToHandSize(balanceConfig.handSize, _rng, ensurePlayableAttackCard: true);
+                        _roundEffects.LastStatusNote = "NO BASIC TO STEAL";
+                    }
+                    RevalidateCommittedEnemyActionIfNeeded();
+                    break;
+
+                case PowerUpType.Exchange:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                    if (_enemyDeck != null)
+                    {
+                        (CardInstance given, CardInstance received) = _playerDeck.SwapRandomCardWith(_enemyDeck, _rng);
+                        _roundEffects.LastStatusNote = (given != null && received != null)
+                            ? $"SWAPPED {given.Title} ↔ {received.Title}"
+                            : "EXCHANGE FAILED";
+                    }
+                    _playerDeck.DrawToHandSize(balanceConfig.handSize, _rng, ensurePlayableAttackCard: true);
+                    RevalidateCommittedEnemyActionIfNeeded();
+                    break;
+
+                case PowerUpType.Reverse:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, balanceConfig.handSize, ensurePlayableAttackCard: true);
+                    _roundEffects.IsReversed = true;
+                    break;
+
+                case PowerUpType.Guard:
+                    _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, balanceConfig.handSize, ensurePlayableAttackCard: true);
+                    _roundEffects.PlayerGuardActive = true;
+                    break;
+
+                default:
+                    return;
+            }
+
+            _powerUpsUsedThisRound++;
+            RaiseAudioCue(AudioCueType.UiSelect);
+            PublishHandState(inputEnabled: true);
+            PublishIntelBanner();
+        }
+
+        private void HandleModalActionPicked(ActionType chosenAction)
+        {
+            if (CurrentState != GameState.PlayerSelecting || _playerDeck == null || _pendingChoiceHandIndex < 0)
+            {
+                _pendingChoiceHandIndex = -1;
+                _pendingChoicePowerUp = PowerUpType.None;
+                return;
+            }
+
+            int slotIndex = _pendingChoiceHandIndex;
+            PowerUpType powerUp = _pendingChoicePowerUp;
+            _pendingChoiceHandIndex = -1;
+            _pendingChoicePowerUp = PowerUpType.None;
+
+            if (powerUp == PowerUpType.Wildcard)
+            {
+                _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                eventChannels.onActionSelectedChannel?.Raise(chosenAction);
+                LockInPlayerAttack(chosenAction);
+                return;
+            }
+
+            if (powerUp == PowerUpType.Lockdown)
+            {
+                _playerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, balanceConfig.handSize, ensurePlayableAttackCard: true);
+                _roundEffects.LockedEnemyAction = chosenAction;
+                _enemyDeck?.ForceReplaceLockedHandIfNeeded(chosenAction, _rng);
+                RevalidateCommittedEnemyActionIfNeeded();
+
+                _powerUpsUsedThisRound++;
+                RaiseAudioCue(AudioCueType.UiSelect);
+                PublishHandState(inputEnabled: true);
+                PublishIntelBanner();
+            }
+        }
+
+        private void HandleModalCancelled()
+        {
+            _pendingChoiceHandIndex = -1;
+            _pendingChoicePowerUp = PowerUpType.None;
+        }
+
+        private void HandleCardDiscardClicked(int slotIndex)
+        {
+            if (CurrentState != GameState.PlayerSelecting || _playerDeck == null)
+            {
+                return;
+            }
+
+            if (slotIndex < 0 || slotIndex >= _playerDeck.Hand.Count)
+            {
+                return;
+            }
+
+            if (balanceConfig.maxDiscardsPerRound > 0 && _discardsUsedThisRound >= balanceConfig.maxDiscardsPerRound)
+            {
+                return;
+            }
+
+            _playerDeck.DiscardAndRedraw(slotIndex, _rng, balanceConfig.handSize, ensurePlayableAttackCard: true);
+            _discardsUsedThisRound++;
+            RaiseAudioCue(AudioCueType.UiSelect);
+            PublishHandState(inputEnabled: true);
+            PublishIntelBanner();
+        }
+
+        private void LockInPlayerAttack(ActionType playerAction)
+        {
+            PublishHandState(inputEnabled: false);
+
+            ActionType aiAction = _forceClashNextRound ? playerAction : _committedAiAction;
+            _forceClashNextRound = false;
+
+            _enemyDeck?.ConsumeBasicCard(aiAction, _rng, balanceConfig.handSize);
 
             int playerLevel = tournamentState.PlayerActions.GetLevel(playerAction);
             int aiLevel = _currentEnemyActions.GetLevel(aiAction);
-            _forceClashNextRound = false;
 
             _lastPlayerAction = playerAction;
             _lastAiAction = aiAction;
@@ -344,7 +624,7 @@ namespace RPSClash.Runtime
             _hasPendingRoundForAI = true;
 
             CancellationToken ct = ResetFlowCancellationToken();
-            _ = ResolveActionsAsync(playerAction, playerLevel, aiAction, aiLevel, ct);
+            _ = ResolveActionsAsync(playerAction, playerLevel, aiAction, aiLevel, _roundEffects.IsReversed, ct);
         }
 
         private async Awaitable ResolveActionsAsync(
@@ -352,18 +632,19 @@ namespace RPSClash.Runtime
             int playerLevel,
             ActionType aiAction,
             int aiLevel,
+            bool isReversed,
             CancellationToken ct)
         {
             try
             {
                 CurrentState = GameState.ResolvingActions;
-                MatchOutcome outcome = RPSResolver.Resolve(playerAction, playerLevel, aiAction, aiLevel);
+                MatchOutcome outcome = RPSResolver.Resolve(playerAction, playerLevel, aiAction, aiLevel, isReversed);
 
                 onAttackResolved?.Invoke(playerAction, aiAction, outcome);
                 eventChannels.onAttackResolvedChannel?.Raise(playerAction, aiAction, outcome);
 
                 _lastDebugResolutionLog =
-                    $"R{tournamentState.CurrentMatch.RoundNumber}: Player {playerAction} Lv.{playerLevel} vs {_currentOpponent.opponentName} {aiAction} Lv.{aiLevel} -> {outcome}";
+                    $"R{tournamentState.CurrentMatch.RoundNumber}: Player {playerAction} Lv.{playerLevel} vs {_currentOpponent.opponentName} {aiAction} Lv.{aiLevel} {(isReversed ? "[REV] " : string.Empty)}-> {outcome}";
 
                 eventChannels.onAttackRevealChannel?.Raise(new AttackRevealPayload(
                     playerAction,
@@ -371,25 +652,94 @@ namespace RPSClash.Runtime
                     aiAction,
                     aiLevel,
                     outcome,
-                    _currentOpponent.opponentName));
+                    _currentOpponent.opponentName,
+                    isReversed));
 
-                RaiseDialogue(
-                    "REVEAL",
-                    $"You chose {playerAction} Lv.{playerLevel} vs {_currentOpponent.opponentName}'s {aiAction} Lv.{aiLevel}!",
-                    typewriter: false);
+                // Phase 1: Semantic Action Reaction (both characters react with Rock/Paper/Scissors animation)
+                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                    ReactionCinematicPhase.SemanticAction,
+                    playerAction,
+                    aiAction,
+                    outcome,
+                    isReversed,
+                    false,
+                    balanceConfig.semanticActionReactionDuration));
 
-                await Awaitable.WaitForSecondsAsync(balanceConfig.revealDuration, ct);
+                await Awaitable.WaitForSecondsAsync(balanceConfig.semanticActionReactionDuration, ct);
 
                 eventChannels.onHideRevealOverlayChannel?.Raise();
 
                 if (outcome == MatchOutcome.Clash)
                 {
+                    // Phase 2a: Animate HP bars & command dock sliding/fading away
+                    CurrentState = GameState.ClashIntro;
+                    eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(false, balanceConfig.hudFadeDuration));
+                    await Awaitable.WaitForSecondsAsync(balanceConfig.hudFadeDuration, ct);
+
+                    // Phase 2b: Pre-Clash 2-character VS face-off cinematic
+                    RaiseAudioCue(AudioCueType.ClashIntro);
+                    eventChannels.onClashCinematicChannel?.Raise(new ClashCinematicPayload(
+                        _currentOpponent,
+                        playerAction,
+                        playerLevel,
+                        aiLevel,
+                        balanceConfig.clashIntroCinematicDuration));
+                    await Awaitable.WaitForSecondsAsync(balanceConfig.clashIntroCinematicDuration, ct);
+
+                    if (clashCinematicOverlay != null) clashCinematicOverlay.Hide();
                     StartClashPhase(playerAction, playerLevel, aiLevel);
                     return;
                 }
 
-                string resultLine = BuildRoundLogText(playerAction, aiAction, outcome);
-                await HandleRoundEndAsync(outcome, wasFromClash: false, resultLine, ct);
+                // Non-Clash RPS Branch: evaluate Guard -> Win/Lose Reaction -> Winner Zoom-In -> Zoom Reset
+                bool guardTriggered = outcome == MatchOutcome.AIWin && _roundEffects.PlayerGuardActive;
+                MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
+                if (guardTriggered)
+                {
+                    _roundEffects.PlayerGuardActive = false;
+                    _roundEffects.LastStatusNote = "GUARD SAVED YOU! Loss negated!";
+                    PublishIntelBanner();
+                }
+
+                RaiseAudioCue(effectiveOutcome == MatchOutcome.PlayerWin
+                    ? AudioCueType.RoundWin
+                    : effectiveOutcome == MatchOutcome.AIWin
+                        ? AudioCueType.RoundLose
+                        : AudioCueType.RoundDraw);
+
+                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                    ReactionCinematicPhase.OutcomeReaction,
+                    playerAction,
+                    aiAction,
+                    effectiveOutcome,
+                    isReversed,
+                    guardTriggered,
+                    balanceConfig.outcomeReactionDuration));
+                await Awaitable.WaitForSecondsAsync(balanceConfig.outcomeReactionDuration, ct);
+
+                RaiseAudioCue(AudioCueType.WinnerZoom);
+                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                    ReactionCinematicPhase.WinnerZoom,
+                    playerAction,
+                    aiAction,
+                    effectiveOutcome,
+                    isReversed,
+                    guardTriggered,
+                    balanceConfig.winnerZoomInDuration));
+                await Awaitable.WaitForSecondsAsync(balanceConfig.winnerZoomInDuration, ct);
+
+                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                    ReactionCinematicPhase.Reset,
+                    playerAction,
+                    aiAction,
+                    effectiveOutcome,
+                    isReversed,
+                    guardTriggered,
+                    0.25f));
+                await Awaitable.WaitForSecondsAsync(0.25f, ct);
+
+                string resultLine = BuildRoundLogText(playerAction, aiAction, effectiveOutcome);
+                await HandleRoundEndAsync(effectiveOutcome, wasFromClash: false, resultLine, ct);
             }
             catch (OperationCanceledException) { }
         }
@@ -409,7 +759,6 @@ namespace RPSClash.Runtime
             onClashStarted?.Invoke();
             eventChannels.onClashStartedChannel?.Raise();
 
-            RaiseDialogue(_currentOpponent.opponentName, _currentOpponent.clashStartDialogue, typewriter: false);
             eventChannels.onClashStartDataChannel?.Raise(new ClashStartPayload(
                 matchedAction,
                 playerLevel,
@@ -468,9 +817,80 @@ namespace RPSClash.Runtime
         {
             try
             {
-                await Awaitable.WaitForSecondsAsync(0.95f, ct);
+                await Awaitable.WaitForSecondsAsync(0.75f, ct);
                 eventChannels.onHideClashOverlayChannel?.Raise();
-                await HandleRoundEndAsync(outcome, wasFromClash: true, summary, ct);
+
+                bool guardTriggered = outcome == MatchOutcome.AIWin && _roundEffects.PlayerGuardActive;
+                MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
+                if (guardTriggered)
+                {
+                    _roundEffects.PlayerGuardActive = false;
+                    _roundEffects.LastStatusNote = "GUARD SAVED YOU! Clash loss negated!";
+                }
+
+                // Post-Clash Winner Laugh Cinematic when someone wins the Clash
+                if (effectiveOutcome == MatchOutcome.PlayerWin || effectiveOutcome == MatchOutcome.AIWin)
+                {
+                    CurrentState = GameState.ClashCelebration;
+                    if (effectiveOutcome == MatchOutcome.PlayerWin)
+                    {
+                        RaiseAudioCue(AudioCueType.PlayerLaugh);
+                    }
+                    else
+                    {
+                        RaiseAudioCue(
+                            AudioCueType.EnemyLaugh,
+                            overrideClip: _currentOpponent != null ? _currentOpponent.laughAudioClip : null);
+                    }
+
+                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                        ReactionCinematicPhase.WinnerLaugh,
+                        _lastPlayerAction,
+                        _lastAiAction,
+                        effectiveOutcome,
+                        _roundEffects.IsReversed,
+                        false,
+                        balanceConfig.clashWinnerLaughDuration));
+                    await Awaitable.WaitForSecondsAsync(balanceConfig.clashWinnerLaughDuration, ct);
+
+                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                        ReactionCinematicPhase.Reset,
+                        _lastPlayerAction,
+                        _lastAiAction,
+                        effectiveOutcome,
+                        _roundEffects.IsReversed,
+                        false,
+                        0.25f));
+                    await Awaitable.WaitForSecondsAsync(0.25f, ct);
+                }
+                else if (guardTriggered)
+                {
+                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                        ReactionCinematicPhase.WinnerZoom,
+                        _lastPlayerAction,
+                        _lastAiAction,
+                        effectiveOutcome,
+                        _roundEffects.IsReversed,
+                        true,
+                        0.75f));
+                    await Awaitable.WaitForSecondsAsync(0.75f, ct);
+
+                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                        ReactionCinematicPhase.Reset,
+                        _lastPlayerAction,
+                        _lastAiAction,
+                        effectiveOutcome,
+                        _roundEffects.IsReversed,
+                        true,
+                        0.22f));
+                    await Awaitable.WaitForSecondsAsync(0.22f, ct);
+                }
+
+                // Restore HP Bars & CommandDock before applying HP damage readout
+                eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, balanceConfig.hudFadeDuration));
+                await Awaitable.WaitForSecondsAsync(balanceConfig.hudFadeDuration, ct);
+
+                await HandleRoundEndAsync(effectiveOutcome, wasFromClash: true, summary, ct);
             }
             catch (OperationCanceledException) { }
         }
@@ -484,6 +904,7 @@ namespace RPSClash.Runtime
             try
             {
                 CurrentState = GameState.RoundResult;
+
                 if (_hasPendingRoundForAI)
                 {
                     _hasPendingRoundForAI = false;
@@ -494,6 +915,13 @@ namespace RPSClash.Runtime
                         _lastAiLevel - _lastPlayerLevel);
                 }
 
+                if (outcome == MatchOutcome.AIWin && _roundEffects.PlayerGuardActive)
+                {
+                    outcome = MatchOutcome.Draw;
+                    _roundEffects.LastStatusNote = "GUARD SAVED YOU! Loss negated!";
+                    PublishIntelBanner();
+                }
+
                 tournamentState.RecordRoundOutcome(outcome, wasFromClash);
 
                 if (outcome == MatchOutcome.PlayerWin) onPlayerWinRound?.Invoke();
@@ -502,14 +930,8 @@ namespace RPSClash.Runtime
 
                 RefreshArenaAndDock();
 
-                string reaction = outcome == MatchOutcome.PlayerWin
-                    ? _currentOpponent.loseRoundDialogue
-                    : outcome == MatchOutcome.AIWin
-                        ? _currentOpponent.winRoundDialogue
-                        : "Tie round — stalemate continues!";
-                RaiseDialogue("ROUND RESULT", $"{message}\n\"{_currentOpponent.opponentName}: {reaction}\"");
-
-                await Awaitable.WaitForSecondsAsync(balanceConfig.roundResultDuration, ct);
+                float resultWait = Mathf.Min(balanceConfig.roundResultDuration, 0.75f);
+                await Awaitable.WaitForSecondsAsync(resultWait, ct);
 
                 if (tournamentState.CurrentMatch.IsStageFinished)
                 {
@@ -535,7 +957,6 @@ namespace RPSClash.Runtime
                     wonStage,
                     _currentOpponent.opponentName,
                     stageDialogue));
-                RaiseDialogue(_currentOpponent.opponentName, stageDialogue);
                 RaiseAudioCue(wonStage ? AudioCueType.StageVictory : AudioCueType.StageDefeat);
 
                 await Awaitable.WaitForSecondsAsync(balanceConfig.stageResultDuration, ct);
@@ -561,7 +982,7 @@ namespace RPSClash.Runtime
         private void EnterUpgradeSelection()
         {
             CurrentState = GameState.UpgradeSelection;
-            if (commandDock != null) commandDock.SetInputEnabled(false);
+            if (commandDock != null) commandDock.DisableInput();
 
             List<UpgradeDefinitionSO> choices = PickUpgradeDefinitions(3);
             if (choices.Count == 0)
@@ -669,16 +1090,67 @@ namespace RPSClash.Runtime
                 _currentEnemyActions,
                 _currentEnemyModifiers,
                 actionVisualSet));
+
+            if (_playerDeck != null)
+            {
+                PublishHandState(CurrentState == GameState.PlayerSelecting);
+            }
         }
 
-        private void RaiseDialogue(string speaker, string message, bool typewriter = true)
+        private void PublishHandState(bool inputEnabled)
         {
-            eventChannels.onDialogueChannel?.Raise(new DialoguePayload(speaker, message, typewriter));
+            if (_playerDeck == null || balanceConfig == null) return;
+
+            int discardsRem = balanceConfig.maxDiscardsPerRound > 0
+                ? Mathf.Max(0, balanceConfig.maxDiscardsPerRound - _discardsUsedThisRound)
+                : 99;
+            int powerUpsRem = balanceConfig.maxPowerUpsPerRound > 0
+                ? Mathf.Max(0, balanceConfig.maxPowerUpsPerRound - _powerUpsUsedThisRound)
+                : 99;
+
+            eventChannels.onHandUpdatedChannel?.Raise(new HandUpdatedPayload(
+                _playerDeck.Hand,
+                tournamentState.PlayerActions,
+                actionVisualSet,
+                discardsRem,
+                balanceConfig.maxDiscardsPerRound,
+                powerUpsRem,
+                balanceConfig.maxPowerUpsPerRound,
+                _playerDeck.DrawPileCount,
+                _playerDeck.DiscardPileCount,
+                inputEnabled));
         }
 
-        private void RaiseAudioCue(AudioCueType cueType, ActionType actionType = ActionType.Rock, float progress01 = 0f)
+        private void PublishIntelBanner()
         {
-            eventChannels.onAudioCueChannel?.Raise(new AudioCuePayload(cueType, actionType, progress01));
+            if (_roundEffects.HasAnyActiveInfo)
+            {
+                eventChannels.onIntelBannerChannel?.Raise(new IntelBannerPayload(
+                    _roundEffects.FormatIntelSummary(),
+                    hasActiveAlert: true));
+                return;
+            }
+
+            if (_playerDeck == null || balanceConfig == null) return;
+
+            string discardLabel = balanceConfig.maxDiscardsPerRound > 0
+                ? $"{Mathf.Max(0, balanceConfig.maxDiscardsPerRound - _discardsUsedThisRound)}/{balanceConfig.maxDiscardsPerRound}"
+                : "∞";
+            string powerUpLabel = balanceConfig.maxPowerUpsPerRound > 0
+                ? $"{Mathf.Max(0, balanceConfig.maxPowerUpsPerRound - _powerUpsUsedThisRound)}/{balanceConfig.maxPowerUpsPerRound}"
+                : "∞";
+
+            string status = $"DECK: {_playerDeck.DrawPileCount}  |  DISCARD: {discardLabel}  |  POWER-UPS: {powerUpLabel}  |  PLAY A CARD [1-5]";
+            eventChannels.onIntelBannerChannel?.Raise(new IntelBannerPayload(status, hasActiveAlert: false));
+        }
+
+        private void RaiseAudioCue(
+            AudioCueType cueType,
+            ActionType actionType = ActionType.Rock,
+            float progress01 = 0f,
+            AudioClip overrideClip = null)
+        {
+            eventChannels.onAudioCueChannel?.Raise(new AudioCuePayload(cueType, actionType, progress01, overrideClip));
         }
 
         private string BuildRoundLogText(
@@ -794,17 +1266,19 @@ namespace RPSClash.Runtime
                     eventChannels.onStageSetupChannel,
                     eventChannels.onArenaHudRefreshChannel,
                     eventChannels.onStageResultChannel,
-                    eventChannels.onPlayerSelectingChannel);
+                    eventChannels.onPlayerSelectingChannel,
+                    eventChannels.onHudVisibilityChannel,
+                    eventChannels.onReactionCinematicChannel);
             }
 
             if (commandDock != null)
             {
                 commandDock.BindEventChannels(
-                    eventChannels.onActionSelectedChannel,
-                    eventChannels.onDialogueChannel,
-                    eventChannels.onStageSetupChannel,
-                    eventChannels.onArenaHudRefreshChannel,
-                    eventChannels.onPlayerSelectingChannel);
+                    eventChannels.onHandUpdatedChannel,
+                    eventChannels.onIntelBannerChannel,
+                    eventChannels.onPlayerSelectingChannel,
+                    eventChannels.onHideOverlaysChannel,
+                    eventChannels.onHudVisibilityChannel);
             }
 
             if (actionRevealOverlay != null)
@@ -813,6 +1287,13 @@ namespace RPSClash.Runtime
                     eventChannels.onAttackRevealChannel,
                     eventChannels.onHideOverlaysChannel,
                     eventChannels.onHideRevealOverlayChannel);
+            }
+
+            if (clashCinematicOverlay != null)
+            {
+                clashCinematicOverlay.BindEventChannels(
+                    eventChannels.onClashCinematicChannel,
+                    eventChannels.onHideOverlaysChannel);
             }
 
             if (clashOverlayView != null)
@@ -830,12 +1311,6 @@ namespace RPSClash.Runtime
         {
             if (eventChannels == null) return;
 
-            if (eventChannels.onActionSelectedChannel != null)
-            {
-                eventChannels.onActionSelectedChannel.OnEventRaised.RemoveListener(HandlePlayerActionSelected);
-                eventChannels.onActionSelectedChannel.OnEventRaised.AddListener(HandlePlayerActionSelected);
-            }
-
             if (eventChannels.onClashUpdatedChannel != null)
             {
                 eventChannels.onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashCountdownTick);
@@ -852,11 +1327,6 @@ namespace RPSClash.Runtime
         private void UnsubscribeChannelEvents()
         {
             if (eventChannels == null) return;
-
-            if (eventChannels.onActionSelectedChannel != null)
-            {
-                eventChannels.onActionSelectedChannel.OnEventRaised.RemoveListener(HandlePlayerActionSelected);
-            }
 
             if (eventChannels.onClashUpdatedChannel != null)
             {
@@ -922,11 +1392,15 @@ namespace RPSClash.Runtime
 
             if (commandDock != null)
             {
-                commandDock.OnActionChosen.RemoveListener(HandlePlayerActionSelected);
-                if (eventChannels?.onActionSelectedChannel == null)
-                {
-                    commandDock.OnActionChosen.AddListener(HandlePlayerActionSelected);
-                }
+                commandDock.OnCardSlotClicked.RemoveListener(HandleCardSlotClicked);
+                commandDock.OnCardDiscardClicked.RemoveListener(HandleCardDiscardClicked);
+                commandDock.OnModalActionPicked.RemoveListener(HandleModalActionPicked);
+                commandDock.OnModalCancelled.RemoveListener(HandleModalCancelled);
+
+                commandDock.OnCardSlotClicked.AddListener(HandleCardSlotClicked);
+                commandDock.OnCardDiscardClicked.AddListener(HandleCardDiscardClicked);
+                commandDock.OnModalActionPicked.AddListener(HandleModalActionPicked);
+                commandDock.OnModalCancelled.AddListener(HandleModalCancelled);
             }
 
             if (mainMenuView != null)

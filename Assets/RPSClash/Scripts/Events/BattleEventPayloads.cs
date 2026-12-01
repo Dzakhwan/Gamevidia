@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
+using UnityEngine;
 
 namespace RPSClash.Events
 {
@@ -130,6 +132,7 @@ namespace RPSClash.Events
         public int AiLevel;
         public MatchOutcome Outcome;
         public string OpponentName;
+        public bool IsReversed;
 
         public AttackRevealPayload(
             ActionType playerAction,
@@ -137,7 +140,8 @@ namespace RPSClash.Events
             ActionType aiAction,
             int aiLevel,
             MatchOutcome outcome,
-            string opponentName)
+            string opponentName,
+            bool isReversed = false)
         {
             PlayerAction = playerAction;
             PlayerLevel = playerLevel;
@@ -145,6 +149,59 @@ namespace RPSClash.Events
             AiLevel = aiLevel;
             Outcome = outcome;
             OpponentName = opponentName;
+            IsReversed = isReversed;
+        }
+    }
+
+    [Serializable]
+    public struct HandUpdatedPayload
+    {
+        public IReadOnlyList<CardInstance> Hand;
+        public ActionSet PlayerActions;
+        public ActionVisualSetSO ActionVisualSet;
+        public int DiscardsRemaining;
+        public int MaxDiscardsPerRound;
+        public int PowerUpsRemaining;
+        public int MaxPowerUpsPerRound;
+        public int DrawPileCount;
+        public int DiscardPileCount;
+        public bool InputEnabled;
+
+        public HandUpdatedPayload(
+            IReadOnlyList<CardInstance> hand,
+            ActionSet playerActions,
+            ActionVisualSetSO actionVisualSet,
+            int discardsRemaining,
+            int maxDiscardsPerRound,
+            int powerUpsRemaining,
+            int maxPowerUpsPerRound,
+            int drawPileCount,
+            int discardPileCount,
+            bool inputEnabled)
+        {
+            Hand = hand;
+            PlayerActions = playerActions;
+            ActionVisualSet = actionVisualSet;
+            DiscardsRemaining = discardsRemaining;
+            MaxDiscardsPerRound = maxDiscardsPerRound;
+            PowerUpsRemaining = powerUpsRemaining;
+            MaxPowerUpsPerRound = maxPowerUpsPerRound;
+            DrawPileCount = drawPileCount;
+            DiscardPileCount = discardPileCount;
+            InputEnabled = inputEnabled;
+        }
+    }
+
+    [Serializable]
+    public struct IntelBannerPayload
+    {
+        public string BannerText;
+        public bool HasActiveAlert;
+
+        public IntelBannerPayload(string bannerText, bool hasActiveAlert)
+        {
+            BannerText = bannerText;
+            HasActiveAlert = hasActiveAlert;
         }
     }
 
@@ -234,7 +291,87 @@ namespace RPSClash.Events
         ClashStart = 12,
         ClashWin = 13,
         ClashLose = 14,
-        UpgradeAcquired = 15
+        UpgradeAcquired = 15,
+        ClashIntro = 16,
+        WinnerZoom = 17,
+        PlayerLaugh = 18,
+        EnemyLaugh = 19
+    }
+
+    public enum ReactionCinematicPhase
+    {
+        SemanticAction = 0,
+        OutcomeReaction = 1,
+        WinnerZoom = 2,
+        WinnerLaugh = 3,
+        Reset = 4
+    }
+
+    [Serializable]
+    public struct HudVisibilityPayload
+    {
+        public bool Visible;
+        public float Duration;
+
+        public HudVisibilityPayload(bool visible, float duration)
+        {
+            Visible = visible;
+            Duration = duration;
+        }
+    }
+
+    [Serializable]
+    public struct ClashCinematicPayload
+    {
+        public OpponentProfileSO Opponent;
+        public ActionType MatchedAction;
+        public int PlayerLevel;
+        public int AiLevel;
+        public float Duration;
+
+        public ClashCinematicPayload(
+            OpponentProfileSO opponent,
+            ActionType matchedAction,
+            int playerLevel,
+            int aiLevel,
+            float duration)
+        {
+            Opponent = opponent;
+            MatchedAction = matchedAction;
+            PlayerLevel = playerLevel;
+            AiLevel = aiLevel;
+            Duration = duration;
+        }
+    }
+
+    [Serializable]
+    public struct ReactionCinematicPayload
+    {
+        public ReactionCinematicPhase Phase;
+        public ActionType PlayerAction;
+        public ActionType AiAction;
+        public MatchOutcome Outcome;
+        public bool IsReversed;
+        public bool GuardTriggered;
+        public float Duration;
+
+        public ReactionCinematicPayload(
+            ReactionCinematicPhase phase,
+            ActionType playerAction,
+            ActionType aiAction,
+            MatchOutcome outcome,
+            bool isReversed,
+            bool guardTriggered,
+            float duration)
+        {
+            Phase = phase;
+            PlayerAction = playerAction;
+            AiAction = aiAction;
+            Outcome = outcome;
+            IsReversed = isReversed;
+            GuardTriggered = guardTriggered;
+            Duration = duration;
+        }
     }
 
     [Serializable]
@@ -243,12 +380,18 @@ namespace RPSClash.Events
         public AudioCueType CueType;
         public ActionType ActionType;
         public float Progress01;
+        public AudioClip OverrideClip;
 
-        public AudioCuePayload(AudioCueType cueType, ActionType actionType = ActionType.Rock, float progress01 = 0f)
+        public AudioCuePayload(
+            AudioCueType cueType,
+            ActionType actionType = ActionType.Rock,
+            float progress01 = 0f,
+            AudioClip overrideClip = null)
         {
             CueType = cueType;
             ActionType = actionType;
             Progress01 = progress01;
+            OverrideClip = overrideClip;
         }
     }
 }

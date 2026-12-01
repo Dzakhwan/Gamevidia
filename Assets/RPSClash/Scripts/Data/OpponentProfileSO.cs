@@ -41,6 +41,10 @@ namespace RPSClash.Data
         public Sprite happySprite;
         public Sprite angrySprite;
         public Sprite defeatedSprite;
+        public Sprite laughSprite;
+
+        [Header("Audio Overrides (Optional)")]
+        public AudioClip laughAudioClip;
 
         public ActionSet BuildActionSet()
         {
@@ -75,6 +79,7 @@ namespace RPSClash.Data
                 NpcExpression.Happy => happySprite,
                 NpcExpression.Angry => angrySprite,
                 NpcExpression.Defeated => defeatedSprite,
+                NpcExpression.Laugh => laughSprite != null ? laughSprite : happySprite,
                 _ => idleSprite
             };
 

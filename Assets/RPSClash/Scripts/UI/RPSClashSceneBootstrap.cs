@@ -21,6 +21,7 @@ namespace RPSClash.UI
         public BattleArenaView BattleArena;
         public ActionCommandDock CommandDock;
         public ActionRevealOverlay RevealOverlay;
+        public ClashCinematicOverlay ClashCinematicOverlay;
         public ClashOverlayView ClashOverlay;
 
         public AttackResolvedEventListener ArenaAttackResolvedListener;
@@ -149,6 +150,9 @@ namespace RPSClash.UI
             // 3. Center Reveal Overlay
             ActionRevealOverlay revealOverlay = CreateRevealOverlay(root);
 
+            // 3b. Pre-Clash 2-Character Face-Off Cinematic Overlay
+            ClashCinematicOverlay clashCinematicOverlay = CreateClashCinematicOverlay(root);
+
             // 4. Center Clash Overlay
             ClashOverlayView clashOverlay = CreateClashOverlay(root);
 
@@ -187,7 +191,8 @@ namespace RPSClash.UI
                 clashOverlay,
                 upgradeView,
                 resultView,
-                eventChannels);
+                eventChannels,
+                clashCinematicOverlay);
 
             // Attach Scene Event Listeners
             var arenaAttackListener = arena.gameObject.AddComponent<AttackResolvedEventListener>();
@@ -247,6 +252,7 @@ namespace RPSClash.UI
                 BattleArena = arena,
                 CommandDock = dock,
                 RevealOverlay = revealOverlay,
+                ClashCinematicOverlay = clashCinematicOverlay,
                 ClashOverlay = clashOverlay,
                 ArenaAttackResolvedListener = arenaAttackListener,
                 ArenaRoundResolvedListener = arenaRoundListener,
@@ -271,9 +277,11 @@ namespace RPSClash.UI
             if (map == null) return;
 
             var events = new List<PlayerInput.ActionEvent>();
-            AddRuntimeInputListener(events, map, "ChooseRock", dock.OnRockInput);
-            AddRuntimeInputListener(events, map, "ChoosePaper", dock.OnPaperInput);
-            AddRuntimeInputListener(events, map, "ChooseScissors", dock.OnScissorsInput);
+            AddRuntimeInputListener(events, map, "ChooseCard1", dock.OnCard1Input);
+            AddRuntimeInputListener(events, map, "ChooseCard2", dock.OnCard2Input);
+            AddRuntimeInputListener(events, map, "ChooseCard3", dock.OnCard3Input);
+            AddRuntimeInputListener(events, map, "ChooseCard4", dock.OnCard4Input);
+            AddRuntimeInputListener(events, map, "ChooseCard5", dock.OnCard5Input);
             AddRuntimeInputListener(events, map, "ClashTap", clash.OnClashTapInput);
             AddRuntimeInputListener(events, map, "ToggleDebug", debugPanel.OnToggleDebugInput);
             playerInput.actionEvents = events.ToArray();
@@ -297,23 +305,13 @@ namespace RPSClash.UI
             var asset = ScriptableObject.CreateInstance<InputActionAsset>();
             var map = new InputActionMap("Gameplay");
 
-            InputAction rock = map.AddAction("ChooseRock", InputActionType.Button);
-            rock.AddBinding("<Keyboard>/1");
-            rock.AddBinding("<Keyboard>/a");
-
-            InputAction paper = map.AddAction("ChoosePaper", InputActionType.Button);
-            paper.AddBinding("<Keyboard>/2");
-            paper.AddBinding("<Keyboard>/s");
-
-            InputAction scissors = map.AddAction("ChooseScissors", InputActionType.Button);
-            scissors.AddBinding("<Keyboard>/3");
-            scissors.AddBinding("<Keyboard>/d");
-
-            InputAction clashTap = map.AddAction("ClashTap", InputActionType.Button);
-            clashTap.AddBinding("<Keyboard>/space");
-
-            InputAction toggleDebug = map.AddAction("ToggleDebug", InputActionType.Button);
-            toggleDebug.AddBinding("<Keyboard>/f1");
+            map.AddAction("ChooseCard1", InputActionType.Button).AddBinding("<Keyboard>/1");
+            map.AddAction("ChooseCard2", InputActionType.Button).AddBinding("<Keyboard>/2");
+            map.AddAction("ChooseCard3", InputActionType.Button).AddBinding("<Keyboard>/3");
+            map.AddAction("ChooseCard4", InputActionType.Button).AddBinding("<Keyboard>/4");
+            map.AddAction("ChooseCard5", InputActionType.Button).AddBinding("<Keyboard>/5");
+            map.AddAction("ClashTap", InputActionType.Button).AddBinding("<Keyboard>/space");
+            map.AddAction("ToggleDebug", InputActionType.Button).AddBinding("<Keyboard>/f1");
 
             asset.AddActionMap(map);
             return asset;
@@ -352,80 +350,149 @@ namespace RPSClash.UI
         private static BattleArenaView CreateBattleArena(RectTransform root)
         {
             GameObject arenaObj = CreatePanel("BattleArena", root, new Color(0.11f, 0.16f, 0.24f, 1f));
-            StretchFull(arenaObj.GetComponent<RectTransform>());
-            // Upper 72% for diagonal Pokemon battle field
             var arenaRect = arenaObj.GetComponent<RectTransform>();
-            arenaRect.anchorMin = new Vector2(0f, 0.28f);
-            arenaRect.anchorMax = new Vector2(1f, 1f);
-            arenaRect.offsetMin = Vector2.zero;
-            arenaRect.offsetMax = Vector2.zero;
+            StretchFull(arenaRect);
 
-            // Sky & Ground split (classic Pokemon battle backdrop)
-            GameObject sky = CreatePanel("SkyBackdrop", arenaRect, new Color(0.56f, 0.76f, 0.90f, 1f));
+            // Zoomable stage layer (sky, ground, platforms, actors, reaction badges, laugh bubble)
+            var stageObj = new GameObject("ArenaStageContainer", typeof(RectTransform));
+            stageObj.transform.SetParent(arenaRect, false);
+            var stageRect = stageObj.GetComponent<RectTransform>();
+            stageRect.pivot = new Vector2(0.5f, 0.5f);
+            StretchFull(stageRect);
+
+            // Sky & Ground split (full-screen Pokemon battle backdrop, ground extends under floating cards)
+            GameObject sky = CreatePanel("SkyBackdrop", stageRect, new Color(0.56f, 0.76f, 0.90f, 1f));
             var skyRect = sky.GetComponent<RectTransform>();
-            skyRect.anchorMin = new Vector2(0f, 0.52f);
+            skyRect.anchorMin = new Vector2(0f, 0.60f);
             skyRect.anchorMax = new Vector2(1f, 1f);
             skyRect.offsetMin = Vector2.zero;
             skyRect.offsetMax = Vector2.zero;
 
-            GameObject ground = CreatePanel("GroundBackdrop", arenaRect, new Color(0.28f, 0.54f, 0.36f, 1f));
+            GameObject ground = CreatePanel("GroundBackdrop", stageRect, new Color(0.28f, 0.54f, 0.36f, 1f));
             var groundRect = ground.GetComponent<RectTransform>();
             groundRect.anchorMin = new Vector2(0f, 0f);
-            groundRect.anchorMax = new Vector2(1f, 0.52f);
+            groundRect.anchorMax = new Vector2(1f, 0.60f);
             groundRect.offsetMin = Vector2.zero;
             groundRect.offsetMax = Vector2.zero;
 
-            // Top-Right Corner Stage/Round Header (like Town - 5 in reference)
-            Text headerText = CreateText("StageRoundHeader", arenaRect, "Stage 1/3  ·  Round 1", 28, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
+            // TOP-RIGHT: Enemy Oval Platform + Sprite
+            GameObject enemyPlatObj = CreateImageObj("EnemyPlatform", stageRect, UiFontHelper.GetOvalSprite(), new Color(0.22f, 0.32f, 0.28f, 0.95f));
+            var enemyPlatRect = enemyPlatObj.GetComponent<RectTransform>();
+            enemyPlatRect.anchorMin = new Vector2(0.76f, 0.66f);
+            enemyPlatRect.anchorMax = new Vector2(0.76f, 0.66f);
+            enemyPlatRect.sizeDelta = new Vector2(350f, 98f);
+
+            GameObject enemyActorObj = CreateImageObj("EnemyActor", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.32f, 0.78f, 0.46f, 1f));
+            var enemyActorRect = enemyActorObj.GetComponent<RectTransform>();
+            enemyActorRect.anchorMin = new Vector2(0.76f, 0.78f);
+            enemyActorRect.anchorMax = new Vector2(0.76f, 0.78f);
+            enemyActorRect.sizeDelta = new Vector2(200f, 204f);
+            Text enemyBadge = CreateText("EnemyBadge", enemyActorRect, "ROOKIE\n[READY]", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            StretchFull(enemyBadge.GetComponent<RectTransform>());
+
+            // Enemy Floating Reaction Badge
+            GameObject eBadgeObj = CreateImageObj("EnemyReactionBadge", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.84f, 0.23f, 0.19f, 0.96f));
+            var eBadgeRect = eBadgeObj.GetComponent<RectTransform>();
+            eBadgeRect.anchorMin = new Vector2(0.76f, 0.91f);
+            eBadgeRect.anchorMax = new Vector2(0.76f, 0.91f);
+            eBadgeRect.sizeDelta = new Vector2(170f, 44f);
+            Text eBadgeTxt = CreateText("Label", eBadgeRect, "ROCK!", 20, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            StretchFull(eBadgeTxt.GetComponent<RectTransform>());
+            eBadgeObj.SetActive(false);
+
+            // MID-LEFT: Player Oval Platform + Sprite (cleanly above raised hand cards)
+            GameObject playerPlatObj = CreateImageObj("PlayerPlatform", stageRect, UiFontHelper.GetOvalSprite(), new Color(0.20f, 0.30f, 0.40f, 0.95f));
+            var playerPlatRect = playerPlatObj.GetComponent<RectTransform>();
+            playerPlatRect.anchorMin = new Vector2(0.22f, 0.43f);
+            playerPlatRect.anchorMax = new Vector2(0.22f, 0.43f);
+            playerPlatRect.sizeDelta = new Vector2(400f, 110f);
+
+            GameObject playerActorObj = CreateImageObj("PlayerActor", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.22f, 0.56f, 0.88f, 1f));
+            var playerActorRect = playerActorObj.GetComponent<RectTransform>();
+            playerActorRect.anchorMin = new Vector2(0.22f, 0.56f);
+            playerActorRect.anchorMax = new Vector2(0.22f, 0.56f);
+            playerActorRect.sizeDelta = new Vector2(220f, 220f);
+            Text playerBadge = CreateText("PlayerBadge", playerActorRect, "PLAYER\n[READY]", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            StretchFull(playerBadge.GetComponent<RectTransform>());
+
+            // Player Floating Reaction Badge
+            GameObject pBadgeObj = CreateImageObj("PlayerReactionBadge", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.12f, 0.49f, 0.88f, 0.96f));
+            var pBadgeRect = pBadgeObj.GetComponent<RectTransform>();
+            pBadgeRect.anchorMin = new Vector2(0.22f, 0.70f);
+            pBadgeRect.anchorMax = new Vector2(0.22f, 0.70f);
+            pBadgeRect.sizeDelta = new Vector2(170f, 44f);
+            Text pBadgeTxt = CreateText("Label", pBadgeRect, "PAPER!", 20, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            StretchFull(pBadgeTxt.GetComponent<RectTransform>());
+            pBadgeObj.SetActive(false);
+
+            // Comic Laugh Speech Bubble (positioned dynamically beside Clash winner)
+            GameObject laughObj = CreateImageObj("LaughBubble", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(1f, 0.95f, 0.80f, 0.98f));
+            var laughRect = laughObj.GetComponent<RectTransform>();
+            laughRect.anchorMin = new Vector2(0.5f, 0.5f);
+            laughRect.anchorMax = new Vector2(0.5f, 0.5f);
+            laughRect.sizeDelta = new Vector2(190f, 78f);
+            Text laughTxt = CreateText("Label", laughRect, "HA! HA! HA!", 22, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(0.14f, 0.14f, 0.18f, 1f));
+            StretchFull(laughTxt.GetComponent<RectTransform>());
+            laughObj.SetActive(false);
+
+            // HUD Overlay Layer (can slide/fade out cleanly during Clash)
+            var hudLayerObj = new GameObject("ArenaHudLayer", typeof(RectTransform));
+            hudLayerObj.transform.SetParent(arenaRect, false);
+            var hudLayerRect = hudLayerObj.GetComponent<RectTransform>();
+            StretchFull(hudLayerRect);
+
+            // Top-Right Corner Stage/Round Header
+            Text headerText = CreateText("StageRoundHeader", hudLayerRect, "Stage 1/3  ·  Round 1", 28, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
             var hdrRect = headerText.GetComponent<RectTransform>();
-            hdrRect.anchorMin = new Vector2(0.55f, 0.88f);
-            hdrRect.anchorMax = new Vector2(0.97f, 0.97f);
+            hdrRect.anchorMin = new Vector2(0.55f, 0.92f);
+            hdrRect.anchorMax = new Vector2(0.97f, 0.985f);
             hdrRect.offsetMin = Vector2.zero;
             hdrRect.offsetMax = Vector2.zero;
+            var hdrCg = headerText.gameObject.AddComponent<CanvasGroup>();
 
             // TOP-LEFT: Enemy HUD Plate
             CombatantHudPlate enemyPlate = CreateHudPlate(
                 "EnemyHudPlate",
-                arenaRect,
-                new Vector2(0.03f, 0.63f),
-                new Vector2(0.42f, 0.92f));
+                hudLayerRect,
+                new Vector2(0.03f, 0.74f),
+                new Vector2(0.41f, 0.95f));
+            var eHudCg = enemyPlate.gameObject.AddComponent<CanvasGroup>();
 
-            // TOP-RIGHT: Enemy Oval Platform + Sprite
-            GameObject enemyPlatObj = CreateImageObj("EnemyPlatform", arenaRect, UiFontHelper.GetOvalSprite(), new Color(0.22f, 0.32f, 0.28f, 0.95f));
-            var enemyPlatRect = enemyPlatObj.GetComponent<RectTransform>();
-            enemyPlatRect.anchorMin = new Vector2(0.75f, 0.43f);
-            enemyPlatRect.anchorMax = new Vector2(0.75f, 0.43f);
-            enemyPlatRect.sizeDelta = new Vector2(360f, 105f);
-
-            GameObject enemyActorObj = CreateImageObj("EnemyActor", arenaRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.32f, 0.78f, 0.46f, 1f));
-            var enemyActorRect = enemyActorObj.GetComponent<RectTransform>();
-            enemyActorRect.anchorMin = new Vector2(0.75f, 0.62f);
-            enemyActorRect.anchorMax = new Vector2(0.75f, 0.62f);
-            enemyActorRect.sizeDelta = new Vector2(210f, 220f);
-            Text enemyBadge = CreateText("EnemyBadge", enemyActorRect, "ROOKIE\n[READY]", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            StretchFull(enemyBadge.GetComponent<RectTransform>());
-
-            // BOTTOM-LEFT: Player Oval Platform + Sprite (larger foreground perspective)
-            GameObject playerPlatObj = CreateImageObj("PlayerPlatform", arenaRect, UiFontHelper.GetOvalSprite(), new Color(0.20f, 0.30f, 0.40f, 0.95f));
-            var playerPlatRect = playerPlatObj.GetComponent<RectTransform>();
-            playerPlatRect.anchorMin = new Vector2(0.24f, 0.12f);
-            playerPlatRect.anchorMax = new Vector2(0.24f, 0.12f);
-            playerPlatRect.sizeDelta = new Vector2(430f, 125f);
-
-            GameObject playerActorObj = CreateImageObj("PlayerActor", arenaRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.22f, 0.56f, 0.88f, 1f));
-            var playerActorRect = playerActorObj.GetComponent<RectTransform>();
-            playerActorRect.anchorMin = new Vector2(0.24f, 0.33f);
-            playerActorRect.anchorMax = new Vector2(0.24f, 0.33f);
-            playerActorRect.sizeDelta = new Vector2(240f, 240f);
-            Text playerBadge = CreateText("PlayerBadge", playerActorRect, "PLAYER\n[READY]", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            StretchFull(playerBadge.GetComponent<RectTransform>());
-
-            // BOTTOM-RIGHT: Player HUD Plate
+            // MID-RIGHT: Player HUD Plate (above Intel banner & raised hand cards)
             CombatantHudPlate playerPlate = CreateHudPlate(
                 "PlayerHudPlate",
-                arenaRect,
-                new Vector2(0.56f, 0.06f),
-                new Vector2(0.97f, 0.36f));
+                hudLayerRect,
+                new Vector2(0.58f, 0.39f),
+                new Vector2(0.97f, 0.60f));
+            var pHudCg = playerPlate.gameObject.AddComponent<CanvasGroup>();
+
+            // Cinematic Letterbox Bars & Winner Callout Banner
+            GameObject topBarObj = CreatePanel("CinematicLetterboxTop", arenaRect, Color.black);
+            var topBarRect = topBarObj.GetComponent<RectTransform>();
+            topBarRect.anchorMin = new Vector2(0f, 1f);
+            topBarRect.anchorMax = new Vector2(1f, 1f);
+            topBarRect.pivot = new Vector2(0.5f, 1f);
+            topBarRect.anchoredPosition = Vector2.zero;
+            topBarRect.sizeDelta = new Vector2(0f, 0f);
+            topBarObj.GetComponent<Image>().raycastTarget = false;
+
+            GameObject bottomBarObj = CreatePanel("CinematicLetterboxBottom", arenaRect, Color.black);
+            var bottomBarRect = bottomBarObj.GetComponent<RectTransform>();
+            bottomBarRect.anchorMin = new Vector2(0f, 0f);
+            bottomBarRect.anchorMax = new Vector2(1f, 0f);
+            bottomBarRect.pivot = new Vector2(0.5f, 0f);
+            bottomBarRect.anchoredPosition = Vector2.zero;
+            bottomBarRect.sizeDelta = new Vector2(0f, 0f);
+            bottomBarObj.GetComponent<Image>().raycastTarget = false;
+
+            GameObject bannerObj = CreateImageObj("CinematicWinnerBanner", arenaRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.14f, 0.62f, 0.36f, 0.94f));
+            var bannerRect = bannerObj.GetComponent<RectTransform>();
+            SetAnchors(bannerRect, 0.24f, 0.84f, 0.76f, 0.93f);
+            bannerObj.GetComponent<Image>().raycastTarget = false;
+            Text bannerTxt = CreateText("Label", bannerRect, "CHALLENGER WINS!", 28, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            bannerTxt.raycastTarget = false;
+            StretchFull(bannerTxt.GetComponent<RectTransform>());
+            bannerObj.SetActive(false);
 
             var arena = arenaObj.AddComponent<BattleArenaView>();
             arena.BindReferences(
@@ -440,6 +507,29 @@ namespace RPSClash.UI
                 playerActorObj.GetComponent<Image>(),
                 playerBadge,
                 playerPlatObj.GetComponent<Image>());
+            arena.BindCinematicReferences(
+                stageRect,
+                eHudCg,
+                enemyPlate.GetComponent<RectTransform>(),
+                pHudCg,
+                playerPlate.GetComponent<RectTransform>(),
+                hdrCg,
+                hdrRect,
+                topBarRect,
+                bottomBarRect,
+                pBadgeObj,
+                pBadgeObj.GetComponent<Image>(),
+                pBadgeTxt,
+                eBadgeObj,
+                eBadgeObj.GetComponent<Image>(),
+                eBadgeTxt,
+                laughObj,
+                laughRect,
+                laughObj.GetComponent<Image>(),
+                laughTxt,
+                bannerObj,
+                bannerObj.GetComponent<Image>(),
+                bannerTxt);
 
             return arena;
         }
@@ -486,67 +576,210 @@ namespace RPSClash.UI
 
         private static ActionCommandDock CreateCommandDock(RectTransform root)
         {
-            GameObject dockObj = CreatePanel("CommandDock", root, new Color(0.09f, 0.11f, 0.16f, 1f));
+            // Box-free transparent overlay dock spanning lower 40% so full fanned cards & floating pill fit cleanly
+            var dockObj = new GameObject("CommandDock", typeof(RectTransform), typeof(CanvasGroup));
+            dockObj.transform.SetParent(root, false);
             var dockRect = dockObj.GetComponent<RectTransform>();
             dockRect.anchorMin = new Vector2(0f, 0f);
-            dockRect.anchorMax = new Vector2(1f, 0.28f);
+            dockRect.anchorMax = new Vector2(1f, 0.40f);
             dockRect.offsetMin = Vector2.zero;
             dockRect.offsetMax = Vector2.zero;
 
-            // Left: Dialogue Box (~46%)
-            GameObject dlgPanel = CreateImageObj("DialogueBox", dockRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.14f, 0.17f, 0.24f, 1f));
-            SetAnchors(dlgPanel.GetComponent<RectTransform>(), 0.02f, 0.08f, 0.47f, 0.92f);
+            // Compact Floating Centered Intel & Active Buff Pill
+            GameObject intelStrip = CreateImageObj("IntelStatusBanner", dockRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.08f, 0.11f, 0.17f, 0.80f));
+            SetAnchors(intelStrip.GetComponent<RectTransform>(), 0.20f, 0.84f, 0.80f, 0.94f);
+            intelStrip.GetComponent<Image>().raycastTarget = false;
+            Text intelTxt = CreateText(
+                "IntelText",
+                intelStrip.GetComponent<RectTransform>(),
+                "DECK: 21  |  DISCARD: 2/2  |  POWER-UPS: 2/2  |  PLAY A CARD [1-5]",
+                18,
+                TextAnchor.MiddleCenter,
+                FontStyle.Bold,
+                new Color(0.88f, 0.93f, 0.99f, 1f));
+            intelTxt.raycastTarget = false;
+            StretchFull(intelTxt.GetComponent<RectTransform>());
 
-            Text speakerTxt = CreateText("SpeakerText", dlgPanel.GetComponent<RectTransform>(), "BATTLE LOG", 22, TextAnchor.MiddleLeft, FontStyle.Bold, new Color(0.98f, 0.82f, 0.30f, 1f));
-            SetAnchors(speakerTxt.GetComponent<RectTransform>(), 0.04f, 0.72f, 0.96f, 0.94f);
-
-            Text bodyTxt = CreateText("BodyText", dlgPanel.GetComponent<RectTransform>(), "Welcome to RPS Clash!", 26, TextAnchor.UpperLeft, FontStyle.Normal, Color.white);
-            SetAnchors(bodyTxt.GetComponent<RectTransform>(), 0.04f, 0.08f, 0.96f, 0.70f);
-
-            // Right: 3 Action Cards (~50%)
-            GameObject cardsRow = CreatePanel("ActionCardsRow", dockRect, new Color(0f, 0f, 0f, 0f));
-            SetAnchors(cardsRow.GetComponent<RectTransform>(), 0.49f, 0.08f, 0.98f, 0.92f);
-            var hlg = cardsRow.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 18f;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = true;
-            hlg.childForceExpandHeight = true;
-
-            (Button rBtn, Image rFrame, Image rIcon, Text rLvl) = CreateActionCard(cardsRow.transform, "ROCK", "[1]", new Color(0.85f, 0.34f, 0.26f, 1f));
-            (Button pBtn, Image pFrame, Image pIcon, Text pLvl) = CreateActionCard(cardsRow.transform, "PAPER", "[2]", new Color(0.24f, 0.60f, 0.90f, 1f));
-            (Button sBtn, Image sFrame, Image sIcon, Text sLvl) = CreateActionCard(cardsRow.transform, "SCISSORS", "[3]", new Color(0.90f, 0.66f, 0.18f, 1f));
+            // Box-free Centered Fanned 5-Card Hand Container (no Image, no HorizontalLayoutGroup)
+            var cardsRow = new GameObject("HandCardsRow", typeof(RectTransform));
+            cardsRow.transform.SetParent(dockRect, false);
+            var cardsRowRect = cardsRow.GetComponent<RectTransform>();
+            cardsRowRect.anchorMin = new Vector2(0.5f, 0f);
+            cardsRowRect.anchorMax = new Vector2(0.5f, 0f);
+            cardsRowRect.pivot = new Vector2(0.5f, 0f);
+            cardsRowRect.anchoredPosition = Vector2.zero;
+            cardsRowRect.sizeDelta = new Vector2(1040f, 340f);
 
             var dock = dockObj.AddComponent<ActionCommandDock>();
+            var cardSlots = new List<ActionCommandDock.CardSlotUI>(5);
+            for (int i = 0; i < 5; i++)
+            {
+                cardSlots.Add(CreateHandCardSlot(cardsRow.transform, i, 5, dock));
+            }
+
+            // Action Choice Modal (Wildcard / Lockdown)
+            var modalObj = new GameObject("ActionChoiceModal", typeof(RectTransform));
+            modalObj.transform.SetParent(root, false);
+            StretchFull(modalObj.GetComponent<RectTransform>());
+
+            GameObject modalVisualRoot = CreatePanel("VisualRoot", modalObj.GetComponent<RectTransform>(), new Color(0.04f, 0.06f, 0.10f, 0.76f));
+            StretchFull(modalVisualRoot.GetComponent<RectTransform>());
+
+            GameObject modalPanel = CreateImageObj("ChoicePanel", modalVisualRoot.GetComponent<RectTransform>(), UiFontHelper.GetRoundedRectSprite(), new Color(0.12f, 0.15f, 0.22f, 0.98f));
+            var modalRect = modalPanel.GetComponent<RectTransform>();
+            SetAnchors(modalRect, 0.24f, 0.34f, 0.76f, 0.68f);
+
+            Text modalTitle = CreateText("ModalTitle", modalRect, "CHOOSE AN ACTION", 28, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(1f, 0.88f, 0.32f, 1f));
+            SetAnchors(modalTitle.GetComponent<RectTransform>(), 0.06f, 0.70f, 0.94f, 0.92f);
+
+            (Button modalRockBtn, _) = CreateMenuButton("ModalRockBtn", modalRect, "ROCK", new Vector2(0.06f, 0.28f), new Vector2(0.34f, 0.64f), new Color(0.75f, 0.28f, 0.22f, 1f));
+            (Button modalPaperBtn, _) = CreateMenuButton("ModalPaperBtn", modalRect, "PAPER", new Vector2(0.36f, 0.28f), new Vector2(0.64f, 0.64f), new Color(0.20f, 0.50f, 0.82f, 1f));
+            (Button modalScissorsBtn, _) = CreateMenuButton("ModalScissorsBtn", modalRect, "SCISSORS", new Vector2(0.66f, 0.28f), new Vector2(0.94f, 0.64f), new Color(0.80f, 0.56f, 0.16f, 1f));
+            (Button modalCancelBtn, _) = CreateMenuButton("ModalCancelBtn", modalRect, "CANCEL", new Vector2(0.38f, 0.06f), new Vector2(0.62f, 0.22f), new Color(0.28f, 0.32f, 0.40f, 1f));
+
             dock.BindReferences(
-                speakerTxt, bodyTxt,
-                rBtn, rFrame, rIcon, rLvl,
-                pBtn, pFrame, pIcon, pLvl,
-                sBtn, sFrame, sIcon, sLvl);
+                intelStrip.GetComponent<Image>(),
+                intelTxt,
+                cardSlots,
+                modalVisualRoot,
+                modalTitle,
+                modalRockBtn,
+                modalPaperBtn,
+                modalScissorsBtn,
+                modalCancelBtn);
             return dock;
         }
 
-        private static (Button, Image, Image, Text) CreateActionCard(Transform parent, string title, string hotkey, Color iconTint)
+        private static ActionCommandDock.CardSlotUI CreateHandCardSlot(
+            Transform parent,
+            int index,
+            int totalCount,
+            ActionCommandDock dock)
         {
-            GameObject cardObj = CreateImageObj($"{title}Card", parent as RectTransform, UiFontHelper.GetRoundedRectSprite(), new Color(0.20f, 0.24f, 0.31f, 1f));
-            var btn = cardObj.AddComponent<Button>();
-            Image frameImg = cardObj.GetComponent<Image>();
-            btn.targetGraphic = frameImg;
-
+            var cardObj = new GameObject($"CardSlot_{index}", typeof(RectTransform));
+            cardObj.transform.SetParent(parent, false);
             var cardRect = cardObj.GetComponent<RectTransform>();
+            cardRect.anchorMin = new Vector2(0.5f, 0f);
+            cardRect.anchorMax = new Vector2(0.5f, 0f);
+            cardRect.pivot = new Vector2(0.5f, 0.5f);
+            cardRect.sizeDelta = new Vector2(192f, 256f);
 
-            GameObject iconObj = CreateImageObj("Icon", cardRect, UiFontHelper.GetRoundedRectSprite(), iconTint);
-            SetAnchors(iconObj.GetComponent<RectTransform>(), 0.25f, 0.44f, 0.75f, 0.88f);
-            Text iconLabel = CreateText("Symbol", iconObj.GetComponent<RectTransform>(), title.Substring(0, 1), 42, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            ActionCommandDock.ComputeFanPose(index, totalCount, isHovered: false, out Vector2 initPos, out float initRotZ, out float initScale);
+            cardRect.anchoredPosition = initPos;
+            cardRect.localRotation = Quaternion.Euler(0f, 0f, initRotZ);
+            cardRect.localScale = Vector3.one * initScale;
+
+            var hoverHandler = cardObj.AddComponent<CardSlotHoverHandler>();
+            hoverHandler.Bind(dock, index);
+
+            // 1. Soft Drop Shadow
+            GameObject shadowObj = CreateImageObj("DropShadow", cardRect, UiFontHelper.GetRoundedRectSprite(), new Color(0f, 0f, 0f, 0.34f));
+            var shadowRect = shadowObj.GetComponent<RectTransform>();
+            StretchFull(shadowRect);
+            shadowRect.offsetMin = new Vector2(5f, -7f);
+            shadowRect.offsetMax = new Vector2(5f, -7f);
+            Image shadowImg = shadowObj.GetComponent<Image>();
+            shadowImg.raycastTarget = false;
+
+            // 2. White Outer Card + Interactive Play Button
+            GameObject outerObj = CreateImageObj("OuterCard", cardRect, UiFontHelper.GetRoundedRectSprite(), Color.white);
+            StretchFull(outerObj.GetComponent<RectTransform>());
+            Image outerImg = outerObj.GetComponent<Image>();
+            outerImg.raycastTarget = true;
+
+            var playBtn = outerObj.AddComponent<Button>();
+            playBtn.targetGraphic = outerImg;
+            playBtn.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(0.98f, 0.99f, 1f, 1f),
+                pressedColor = new Color(0.90f, 0.92f, 0.95f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.75f, 0.77f, 0.80f, 0.82f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.08f
+            };
+
+            // 3. Colored Inner Border Frame (inset 8px from crisp white outer border)
+            Color defaultAccent = new Color(0.12f, 0.49f, 0.88f, 1f);
+            GameObject frameObj = CreateImageObj("ColorBorderFrame", outerObj.GetComponent<RectTransform>(), UiFontHelper.GetRoundedRectSprite(), defaultAccent);
+            var frameRect = frameObj.GetComponent<RectTransform>();
+            StretchFull(frameRect);
+            frameRect.offsetMin = new Vector2(8f, 8f);
+            frameRect.offsetMax = new Vector2(-8f, -8f);
+            Image frameImg = frameObj.GetComponent<Image>();
+            frameImg.raycastTarget = false;
+
+            // 4. Inner White Face (inset 5px from colored frame)
+            GameObject faceObj = CreateImageObj("InnerWhiteFace", frameRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.99f, 0.99f, 0.98f, 1f));
+            var faceRect = faceObj.GetComponent<RectTransform>();
+            StretchFull(faceRect);
+            faceRect.offsetMin = new Vector2(5f, 5f);
+            faceRect.offsetMax = new Vector2(-5f, -5f);
+            Image faceImg = faceObj.GetComponent<Image>();
+            faceImg.raycastTarget = false;
+
+            // Top-Left Circular Icon Badge
+            GameObject iconObj = CreateImageObj("Icon", faceRect, UiFontHelper.GetCircleSprite(), defaultAccent);
+            SetAnchors(iconObj.GetComponent<RectTransform>(), 0.06f, 0.72f, 0.34f, 0.95f);
+            Image iconImg = iconObj.GetComponent<Image>();
+            iconImg.raycastTarget = false;
+            Text iconLabel = CreateText("Symbol", iconObj.GetComponent<RectTransform>(), "R", 13, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            iconLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            iconLabel.raycastTarget = false;
             StretchFull(iconLabel.GetComponent<RectTransform>());
 
-            Text titleTxt = CreateText("Title", cardRect, $"{title} {hotkey}", 24, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            SetAnchors(titleTxt.GetComponent<RectTransform>(), 0.06f, 0.22f, 0.94f, 0.42f);
+            // Top-Right Bold Colored Header Title
+            Text titleTxt = CreateText("Title", faceRect, $"CARD [{index + 1}]", 17, TextAnchor.MiddleLeft, FontStyle.Bold, defaultAccent);
+            titleTxt.raycastTarget = false;
+            SetAnchors(titleTxt.GetComponent<RectTransform>(), 0.37f, 0.71f, 0.95f, 0.95f);
 
-            Text lvlTxt = CreateText("Level", cardRect, "Lv.1 ★", 22, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            SetAnchors(lvlTxt.GetComponent<RectTransform>(), 0.06f, 0.04f, 0.94f, 0.22f);
+            // Middle Crisp Dark Description / Level Text
+            Text subTxt = CreateText("Subtitle", faceRect, "Lv.1 ★\nStandard Attack", 13, TextAnchor.UpperLeft, FontStyle.Bold, new Color(0.16f, 0.19f, 0.24f, 1f));
+            subTxt.raycastTarget = false;
+            SetAnchors(subTxt.GetComponent<RectTransform>(), 0.07f, 0.44f, 0.93f, 0.70f);
 
-            return (btn, frameImg, iconObj.GetComponent<Image>(), lvlTxt);
+            // Lower Accent Illustration / Category Pill
+            GameObject bannerObj = CreateImageObj("AccentBanner", faceRect, UiFontHelper.GetRoundedRectSprite(), new Color(defaultAccent.r, defaultAccent.g, defaultAccent.b, 0.14f));
+            var bannerRect = bannerObj.GetComponent<RectTransform>();
+            SetAnchors(bannerRect, 0.07f, 0.21f, 0.93f, 0.40f);
+            Image bannerImg = bannerObj.GetComponent<Image>();
+            bannerImg.raycastTarget = false;
+
+            Text badgeTxt = CreateText("Badge", bannerRect, $"BASIC · [{index + 1}]", 13, TextAnchor.MiddleCenter, FontStyle.Bold, defaultAccent);
+            badgeTxt.raycastTarget = false;
+            StretchFull(badgeTxt.GetComponent<RectTransform>());
+
+            // Compact Bottom Discard Button
+            GameObject discardObj = CreateImageObj("DiscardBtn", faceRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.86f, 0.25f, 0.27f, 0.94f));
+            SetAnchors(discardObj.GetComponent<RectTransform>(), 0.16f, 0.04f, 0.84f, 0.17f);
+            Image discardImg = discardObj.GetComponent<Image>();
+            discardImg.raycastTarget = true;
+            var discardBtn = discardObj.AddComponent<Button>();
+            discardBtn.targetGraphic = discardImg;
+            Text discardLbl = CreateText("Label", discardObj.GetComponent<RectTransform>(), "✕ DISCARD", 11, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            discardLbl.raycastTarget = false;
+            StretchFull(discardLbl.GetComponent<RectTransform>());
+
+            return new ActionCommandDock.CardSlotUI
+            {
+                slotRoot = cardObj,
+                slotRect = cardRect,
+                playButton = playBtn,
+                discardButton = discardBtn,
+                shadowImage = shadowImg,
+                outerCardImage = outerImg,
+                frameImage = frameImg,
+                faceImage = faceImg,
+                accentBannerImage = bannerImg,
+                discardImage = discardImg,
+                iconImage = iconImg,
+                iconSymbolText = iconLabel,
+                categoryBadgeText = badgeTxt,
+                titleText = titleTxt,
+                subtitleText = subTxt,
+                hoverHandler = hoverHandler
+            };
         }
 
         private static ActionRevealOverlay CreateRevealOverlay(RectTransform root)
@@ -579,6 +812,106 @@ namespace RPSClash.UI
             view.BindReferences(pRect, pText, pCard.GetComponent<Image>(), aRect, aText, aCard.GetComponent<Image>(), banner, visualRoot);
             visualRoot.SetActive(false);
             return view;
+        }
+
+        private static ClashCinematicOverlay CreateClashCinematicOverlay(RectTransform root)
+        {
+            var overlayObj = new GameObject("ClashCinematicOverlay", typeof(RectTransform));
+            overlayObj.transform.SetParent(root, false);
+            StretchFull(overlayObj.GetComponent<RectTransform>());
+
+            GameObject visualRoot = CreatePanel("VisualRoot", overlayObj.GetComponent<RectTransform>(), new Color(0.03f, 0.04f, 0.08f, 0.88f));
+            var rect = visualRoot.GetComponent<RectTransform>();
+            StretchFull(rect);
+
+            GameObject leftBg = CreatePanel("LeftSplitBg", rect, new Color(0.11f, 0.30f, 0.58f, 0.92f));
+            SetAnchors(leftBg.GetComponent<RectTransform>(), 0f, 0f, 0.5f, 1f);
+
+            GameObject rightBg = CreatePanel("RightSplitBg", rect, new Color(0.42f, 0.14f, 0.18f, 0.92f));
+            SetAnchors(rightBg.GetComponent<RectTransform>(), 0.5f, 0f, 1f, 1f);
+
+            // Player Face-Off Portrait Card
+            GameObject pCard = CreateImageObj("PlayerPortraitCard", rect, UiFontHelper.GetRoundedRectSprite(), new Color(0.10f, 0.14f, 0.22f, 0.96f));
+            var pCardRect = pCard.GetComponent<RectTransform>();
+            pCardRect.sizeDelta = new Vector2(420f, 500f);
+
+            GameObject pPortrait = CreateImageObj("PlayerPortrait", pCardRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.22f, 0.56f, 0.88f, 1f));
+            SetAnchors(pPortrait.GetComponent<RectTransform>(), 0.08f, 0.30f, 0.92f, 0.92f);
+
+            Text pName = CreateText("PlayerName", pCardRect, "CHALLENGER", 34, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            SetAnchors(pName.GetComponent<RectTransform>(), 0.06f, 0.16f, 0.94f, 0.28f);
+
+            Text pMove = CreateText("PlayerMove", pCardRect, "ROCK\nLv.1", 26, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(0.68f, 0.88f, 1f, 1f));
+            SetAnchors(pMove.GetComponent<RectTransform>(), 0.06f, 0.03f, 0.94f, 0.16f);
+
+            // Opponent Face-Off Portrait Card
+            GameObject eCard = CreateImageObj("EnemyPortraitCard", rect, UiFontHelper.GetRoundedRectSprite(), new Color(0.14f, 0.12f, 0.20f, 0.96f));
+            var eCardRect = eCard.GetComponent<RectTransform>();
+            eCardRect.sizeDelta = new Vector2(420f, 500f);
+
+            GameObject ePortrait = CreateImageObj("EnemyPortrait", eCardRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.82f, 0.28f, 0.28f, 1f));
+            SetAnchors(ePortrait.GetComponent<RectTransform>(), 0.08f, 0.30f, 0.92f, 0.92f);
+
+            Text eName = CreateText("EnemyName", eCardRect, "OPPONENT", 34, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            SetAnchors(eName.GetComponent<RectTransform>(), 0.06f, 0.16f, 0.94f, 0.28f);
+
+            Text eMove = CreateText("EnemyMove", eCardRect, "ROCK\nLv.1", 26, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(1f, 0.82f, 0.62f, 1f));
+            SetAnchors(eMove.GetComponent<RectTransform>(), 0.06f, 0.03f, 0.94f, 0.16f);
+
+            // Center VS Burst Emblem + Sub Banner
+            GameObject vsObj = CreateImageObj("VsBadge", rect, UiFontHelper.GetCircleSprite(), new Color(0.95f, 0.72f, 0.14f, 1f));
+            var vsRect = vsObj.GetComponent<RectTransform>();
+            vsRect.sizeDelta = new Vector2(170f, 170f);
+            Text vsTxt = CreateText("Label", vsRect, "VS", 56, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(0.10f, 0.10f, 0.14f, 1f));
+            StretchFull(vsTxt.GetComponent<RectTransform>());
+
+            GameObject subBanner = CreateImageObj("ClashSubBanner", rect, UiFontHelper.GetRoundedRectSprite(), new Color(0.08f, 0.10f, 0.16f, 0.92f));
+            SetAnchors(subBanner.GetComponent<RectTransform>(), 0.22f, 0.12f, 0.78f, 0.20f);
+            Text subBannerTxt = CreateText("Label", subBanner.GetComponent<RectTransform>(), "CLASH! ROCK Lv.1 vs Lv.1", 28, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(1f, 0.88f, 0.32f, 1f));
+            StretchFull(subBannerTxt.GetComponent<RectTransform>());
+
+            // Cinematic Letterbox & Impact Flash
+            GameObject topBar = CreatePanel("LetterboxTop", rect, Color.black);
+            var topRect = topBar.GetComponent<RectTransform>();
+            topRect.anchorMin = new Vector2(0f, 1f);
+            topRect.anchorMax = new Vector2(1f, 1f);
+            topRect.pivot = new Vector2(0.5f, 1f);
+            topRect.anchoredPosition = Vector2.zero;
+            topRect.sizeDelta = new Vector2(0f, 96f);
+
+            GameObject bottomBar = CreatePanel("LetterboxBottom", rect, Color.black);
+            var bottomRect = bottomBar.GetComponent<RectTransform>();
+            bottomRect.anchorMin = new Vector2(0f, 0f);
+            bottomRect.anchorMax = new Vector2(1f, 0f);
+            bottomRect.pivot = new Vector2(0.5f, 0f);
+            bottomRect.anchoredPosition = Vector2.zero;
+            bottomRect.sizeDelta = new Vector2(0f, 96f);
+
+            GameObject flashObj = CreatePanel("ImpactFlash", rect, new Color(1f, 1f, 1f, 0f));
+            StretchFull(flashObj.GetComponent<RectTransform>());
+            var flashImg = flashObj.GetComponent<Image>();
+            flashImg.raycastTarget = false;
+
+            var overlay = overlayObj.AddComponent<ClashCinematicOverlay>();
+            overlay.BindReferences(
+                visualRoot,
+                topRect,
+                bottomRect,
+                leftBg.GetComponent<Image>(),
+                rightBg.GetComponent<Image>(),
+                pCardRect,
+                pPortrait.GetComponent<Image>(),
+                pName,
+                pMove,
+                eCardRect,
+                ePortrait.GetComponent<Image>(),
+                eName,
+                eMove,
+                vsRect,
+                vsTxt,
+                subBannerTxt,
+                flashImg);
+            return overlay;
         }
 
         private static ClashOverlayView CreateClashOverlay(RectTransform root)

@@ -79,7 +79,8 @@ namespace RPSClash.UI
             int playerLevel,
             ActionType aiAction,
             int aiLevel,
-            MatchOutcome outcome)
+            MatchOutcome outcome,
+            bool isReversed = false)
         {
             SetVisualActive(true);
 
@@ -107,12 +108,12 @@ namespace RPSClash.UI
                 }
                 else if (outcome == MatchOutcome.PlayerWin)
                 {
-                    bannerText.text = "COUNTER HIT! YOU WIN!";
+                    bannerText.text = isReversed ? "REVERSED! YOU WIN!" : "COUNTER HIT! YOU WIN!";
                     bannerText.color = new Color(0.36f, 0.92f, 0.55f, 1f);
                 }
                 else
                 {
-                    bannerText.text = "COUNTERED! AI WINS!";
+                    bannerText.text = isReversed ? "REVERSED! AI WINS!" : "COUNTERED! AI WINS!";
                     bannerText.color = new Color(0.96f, 0.36f, 0.36f, 1f);
                 }
             }
@@ -186,7 +187,8 @@ namespace RPSClash.UI
                 payload.PlayerLevel,
                 payload.AiAction,
                 payload.AiLevel,
-                payload.Outcome);
+                payload.Outcome,
+                payload.IsReversed);
         }
 
         private IEnumerator SlideInRoutine()

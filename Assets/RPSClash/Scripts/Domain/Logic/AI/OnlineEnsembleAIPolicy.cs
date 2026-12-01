@@ -138,11 +138,11 @@ namespace RPSClash.Domain.Logic.AI
                 {
                     ActionType playerAction = (ActionType)p;
                     double payoff;
-                    if (RPSResolver.DoesBeat(aiAction, playerAction))
+                    if (RPSResolver.DoesBeat(aiAction, playerAction, context.IsReversed))
                     {
                         payoff = 1.0;
                     }
-                    else if (RPSResolver.DoesBeat(playerAction, aiAction))
+                    else if (RPSResolver.DoesBeat(playerAction, aiAction, context.IsReversed))
                     {
                         payoff = -1.0;
                     }
@@ -160,7 +160,7 @@ namespace RPSClash.Domain.Logic.AI
 
             UpdateTelemetry(pCombined, strategyName);
 
-            return SampleBoltzmannSoftmax(utilities, temperature, rng);
+            return SampleBoltzmannSoftmax(utilities, temperature, context.AllowedActionsMask, rng);
         }
 
         public void ObserveOutcome(
@@ -259,20 +259,54 @@ namespace RPSClash.Domain.Logic.AI
         private static ActionType SampleBoltzmannSoftmax(
             ReadOnlySpan<double> utilities,
             double temperature,
+            int allowedActionsMask,
             IRandomProvider rng)
         {
-            double maxU = Math.Max(utilities[0], Math.Max(utilities[1], utilities[2]));
-            double invTemp = 1.0 / Math.Max(0.05, temperature);
+            int mask = (allowedActionsMask & AIDecisionContext.AllActionsMask) != 0
+                ? (allowedActionsMask & AIDecisionContext.AllActionsMask)
+                : AIDecisionContext.AllActionsMask;
 
-            double e0 = Math.Exp((utilities[0] - maxU) * invTemp);
-            double e1 = Math.Exp((utilities[1] - maxU) * invTemp);
-            double e2 = Math.Exp((utilities[2] - maxU) * invTemp);
-            double total = e0 + e1 + e2;
+            double maxU = double.NegativeInfinity;
+            for (int a = 0; a < 3; a++)
+            {
+                if ((mask & (1 << a)) != 0 && utilities[a] > maxU)
+                {
+                    maxU = utilities[a];
+                }
+            }
+
+            double invTemp = 1.0 / Math.Max(0.05, temperature);
+            Span<double> weights = stackalloc double[3];
+            double total = 0.0;
+            ActionType fallbackAction = ActionType.Rock;
+
+            for (int a = 0; a < 3; a++)
+            {
+                if ((mask & (1 << a)) != 0)
+                {
+                    weights[a] = Math.Exp((utilities[a] - maxU) * invTemp);
+                    total += weights[a];
+                    fallbackAction = (ActionType)a;
+                }
+                else
+                {
+                    weights[a] = 0.0;
+                }
+            }
 
             double roll = rng.NextDouble() * total;
-            if (roll < e0) return ActionType.Rock;
-            if (roll < e0 + e1) return ActionType.Paper;
-            return ActionType.Scissors;
+            double accum = 0.0;
+            for (int a = 0; a < 3; a++)
+            {
+                if (weights[a] <= 0.0) continue;
+                accum += weights[a];
+                if (roll < accum)
+                {
+                    return (ActionType)a;
+                }
+            }
+
+            return fallbackAction;
         }
     }
 }

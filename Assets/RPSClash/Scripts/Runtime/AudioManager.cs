@@ -43,6 +43,12 @@ namespace RPSClash.Runtime
         public AudioClip stageDefeatClip;
         public AudioClip tournamentVictoryClip;
 
+        [Header("Cinematic & Reaction Clips")]
+        public AudioClip clashIntroClip;
+        public AudioClip winnerZoomClip;
+        public AudioClip playerLaughClip;
+        public AudioClip enemyLaughClip;
+
         [Header("Background Music")]
         public AudioClip menuBgm;
         public AudioClip battleBgm;
@@ -165,6 +171,18 @@ namespace RPSClash.Runtime
                 case AudioCueType.UpgradeAcquired:
                     PlayUpgradeAcquired();
                     break;
+                case AudioCueType.ClashIntro:
+                    PlayClashIntro();
+                    break;
+                case AudioCueType.WinnerZoom:
+                    PlayWinnerZoom();
+                    break;
+                case AudioCueType.PlayerLaugh:
+                    PlayPlayerLaugh();
+                    break;
+                case AudioCueType.EnemyLaugh:
+                    PlayEnemyLaugh(cue.OverrideClip);
+                    break;
             }
         }
 
@@ -182,6 +200,14 @@ namespace RPSClash.Runtime
         public void PlayStageVictory() => PlayOneShot(stageVictoryClip, 1f, 1f);
         public void PlayStageDefeat() => PlayOneShot(stageDefeatClip, 1f, 1f);
         public void PlayTournamentVictory() => PlayOneShot(tournamentVictoryClip, 1f, 1f);
+        public void PlayClashIntro() => PlayOneShot(clashIntroClip != null ? clashIntroClip : clashStartClip, 1f, 0.95f);
+        public void PlayWinnerZoom() => PlayOneShot(winnerZoomClip != null ? winnerZoomClip : roundWinClip, 0.9f, 1.05f);
+        public void PlayPlayerLaugh() => PlayOneShot(playerLaughClip != null ? playerLaughClip : clashWinClip, 1f, 1.06f);
+        public void PlayEnemyLaugh(AudioClip overrideClip = null)
+        {
+            AudioClip clip = overrideClip != null ? overrideClip : (enemyLaughClip != null ? enemyLaughClip : clashLoseClip);
+            PlayOneShot(clip, 1f, 0.96f);
+        }
 
         public void PlayActionSelected(ActionType action)
         {

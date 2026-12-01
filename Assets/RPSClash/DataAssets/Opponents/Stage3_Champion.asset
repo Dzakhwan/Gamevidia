@@ -37,3 +37,5 @@ MonoBehaviour:
   happySprite: {fileID: 0}
   angrySprite: {fileID: 0}
   defeatedSprite: {fileID: 0}
+  laughSprite: {fileID: 0}
+  laughAudioClip: {fileID: 0}

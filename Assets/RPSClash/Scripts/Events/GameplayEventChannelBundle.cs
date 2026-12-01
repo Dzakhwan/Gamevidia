@@ -34,6 +34,11 @@ namespace RPSClash.Events
         public DialogueEventChannelSO onDialogueChannel;
         public StageResultEventChannelSO onStageResultChannel;
         public AudioCueEventChannelSO onAudioCueChannel;
+        public HandUpdatedEventChannelSO onHandUpdatedChannel;
+        public IntelBannerEventChannelSO onIntelBannerChannel;
+        public HudVisibilityEventChannelSO onHudVisibilityChannel;
+        public ClashCinematicEventChannelSO onClashCinematicChannel;
+        public ReactionCinematicEventChannelSO onReactionCinematicChannel;
 
         public void EnsureRuntimeDefaults()
         {
@@ -59,6 +64,11 @@ namespace RPSClash.Events
             if (onDialogueChannel == null) onDialogueChannel = ScriptableObject.CreateInstance<DialogueEventChannelSO>();
             if (onStageResultChannel == null) onStageResultChannel = ScriptableObject.CreateInstance<StageResultEventChannelSO>();
             if (onAudioCueChannel == null) onAudioCueChannel = ScriptableObject.CreateInstance<AudioCueEventChannelSO>();
+            if (onHandUpdatedChannel == null) onHandUpdatedChannel = ScriptableObject.CreateInstance<HandUpdatedEventChannelSO>();
+            if (onIntelBannerChannel == null) onIntelBannerChannel = ScriptableObject.CreateInstance<IntelBannerEventChannelSO>();
+            if (onHudVisibilityChannel == null) onHudVisibilityChannel = ScriptableObject.CreateInstance<HudVisibilityEventChannelSO>();
+            if (onClashCinematicChannel == null) onClashCinematicChannel = ScriptableObject.CreateInstance<ClashCinematicEventChannelSO>();
+            if (onReactionCinematicChannel == null) onReactionCinematicChannel = ScriptableObject.CreateInstance<ReactionCinematicEventChannelSO>();
         }
 
         public static GameplayEventChannelBundle CreateRuntimeDefaults()

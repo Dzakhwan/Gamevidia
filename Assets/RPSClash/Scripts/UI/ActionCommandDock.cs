@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
@@ -13,92 +14,161 @@ namespace RPSClash.UI
     [Serializable]
     public sealed class ActionChosenEvent : UnityEvent<ActionType> { }
 
+    [Serializable]
+    public sealed class CardSlotEvent : UnityEvent<int> { }
+
     /// <summary>
-    /// Bottom Pokemon-style Command & Dialogue Dock:
-    /// Left: RPG dialogue/battle log box; Right: 3 evolving Action Cards (Rock/Paper/Scissors).
-    /// Keyboard shortcuts (1/2/3, A/S/D) are driven via PlayerInput (Invoke Unity Events).
+    /// Box-free, raised 5-card fanned Hand Dock with white-framed playing cards,
+    /// per-card Discard buttons, smooth pointer hover-lift animation, a floating Intel pill,
+    /// and a Rock/Paper/Scissors picker modal for Wildcard &amp; Lockdown.
+    /// Hotkeys [1]-[5] are driven via PlayerInput (Invoke Unity Events).
     /// </summary>
     public sealed class ActionCommandDock : MonoBehaviour
     {
+        [Serializable]
+        public sealed class CardSlotUI
+        {
+            public GameObject slotRoot;
+            public RectTransform slotRect;
+            public Button playButton;
+            public Button discardButton;
+            public Image shadowImage;
+            public Image outerCardImage;
+            public Image frameImage;
+            public Image faceImage;
+            public Image accentBannerImage;
+            public Image discardImage;
+            public Image iconImage;
+            public Text iconSymbolText;
+            public Text categoryBadgeText;
+            public Text titleText;
+            public Text subtitleText;
+            public CardSlotHoverHandler hoverHandler;
+        }
+
+        private const float CardSpacing = 172f;
+        private const float FanAngleStep = 4.5f;
+        private const float FanArcDrop = 6.0f;
+        private const float BaseCenterY = 186f;
+        private const float HoverLiftY = 34f;
+        private const float HoverScale = 1.08f;
+        private const float AnimSpeed = 14f;
+
         [Header("Local Events")]
-        [SerializeField] private ActionChosenEvent onActionChosen = new ActionChosenEvent();
+        [SerializeField] private CardSlotEvent onCardSlotClicked = new CardSlotEvent();
+        [SerializeField] private CardSlotEvent onCardDiscardClicked = new CardSlotEvent();
+        [SerializeField] private ActionChosenEvent onModalActionPicked = new ActionChosenEvent();
+        [SerializeField] private UnityEvent onModalCancelled = new UnityEvent();
 
         [Header("Event Channels")]
-        [SerializeField] private ActionSelectedEventChannelSO onActionSelectedChannel;
-        [SerializeField] private DialogueEventChannelSO onDialogueChannel;
-        [SerializeField] private StageSetupEventChannelSO onStageSetupChannel;
-        [SerializeField] private ArenaHudRefreshEventChannelSO onArenaHudRefreshChannel;
+        [SerializeField] private HandUpdatedEventChannelSO onHandUpdatedChannel;
+        [SerializeField] private IntelBannerEventChannelSO onIntelBannerChannel;
         [SerializeField] private GameEventChannelSO onPlayerSelectingChannel;
+        [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
+        [SerializeField] private HudVisibilityEventChannelSO onHudVisibilityChannel;
 
-        public ActionChosenEvent OnActionChosen => onActionChosen;
+        [Header("HUD Visibility Transition")]
+        [SerializeField] private CanvasGroup dockCanvasGroup;
 
-        [Header("Dialogue Box")]
-        [SerializeField] private Text dialogueSpeakerText;
-        [SerializeField] private Text dialogueBodyText;
+        public CardSlotEvent OnCardSlotClicked => onCardSlotClicked;
+        public CardSlotEvent OnCardDiscardClicked => onCardDiscardClicked;
+        public ActionChosenEvent OnModalActionPicked => onModalActionPicked;
+        public UnityEvent OnModalCancelled => onModalCancelled;
 
-        [Header("Action Card Buttons")]
-        [SerializeField] private Button rockButton;
-        [SerializeField] private Image rockFrameImage;
-        [SerializeField] private Image rockIconImage;
-        [SerializeField] private Text rockLevelText;
+        [Header("Intel & Buff Strip")]
+        [SerializeField] private Image intelBannerBackground;
+        [SerializeField] private Text intelBannerText;
 
-        [SerializeField] private Button paperButton;
-        [SerializeField] private Image paperFrameImage;
-        [SerializeField] private Image paperIconImage;
-        [SerializeField] private Text paperLevelText;
+        [Header("Centered 5-Card Hand Slots")]
+        [SerializeField] private List<CardSlotUI> cardSlots = new List<CardSlotUI>();
 
-        [SerializeField] private Button scissorsButton;
-        [SerializeField] private Image scissorsFrameImage;
-        [SerializeField] private Image scissorsIconImage;
-        [SerializeField] private Text scissorsLevelText;
+        [Header("Action Choice Modal (Wildcard / Lockdown)")]
+        [SerializeField] private GameObject choiceModalVisualRoot;
+        [SerializeField] private Text choiceModalTitleText;
+        [SerializeField] private Button modalRockButton;
+        [SerializeField] private Button modalPaperButton;
+        [SerializeField] private Button modalScissorsButton;
+        [SerializeField] private Button modalCancelButton;
 
         private bool _inputEnabled;
+        private IReadOnlyList<CardInstance> _cachedHand;
         private ActionSet _cachedActions;
-        private Coroutine _typewriterRoutine;
-        private float _lv3PulseTimer;
+        private float _pulseTimer;
+        private int _hoveredSlotIndex = -1;
+        private int _lastVisibleCardCount = -1;
+        private RectTransform _dockRect;
+        private Vector2 _dockBasePos;
+        private bool _dockBaseCaptured;
+        private Coroutine _hudVisibilityRoutine;
+
+        public static void ComputeFanPose(
+            int slotIndex,
+            int totalCount,
+            bool isHovered,
+            out Vector2 anchoredPos,
+            out float zRotation,
+            out float scale)
+        {
+            if (totalCount <= 0)
+            {
+                anchoredPos = new Vector2(0f, BaseCenterY);
+                zRotation = 0f;
+                scale = 1f;
+                return;
+            }
+
+            float centerIndex = (totalCount - 1) * 0.5f;
+            float t = slotIndex - centerIndex;
+            float x = t * CardSpacing;
+            float y = BaseCenterY - (t * t * FanArcDrop) + (isHovered ? HoverLiftY : 0f);
+            anchoredPos = new Vector2(x, y);
+            zRotation = isHovered ? 0f : -t * FanAngleStep;
+            scale = isHovered ? HoverScale : 1f;
+        }
 
         public void BindReferences(
-            Text speakerLbl,
-            Text bodyLbl,
-            Button rockBtn, Image rockFrame, Image rockIcon, Text rockLvl,
-            Button paperBtn, Image paperFrame, Image paperIcon, Text paperLvl,
-            Button scissorsBtn, Image scissorsFrame, Image scissorsIcon, Text scissorsLvl)
+            Image intelBg,
+            Text intelTxt,
+            List<CardSlotUI> slots,
+            GameObject modalRoot,
+            Text modalTitle,
+            Button rockBtn,
+            Button paperBtn,
+            Button scissorsBtn,
+            Button cancelBtn)
         {
-            dialogueSpeakerText = speakerLbl;
-            dialogueBodyText = bodyLbl;
+            intelBannerBackground = intelBg;
+            intelBannerText = intelTxt;
+            cardSlots = slots ?? new List<CardSlotUI>();
+            choiceModalVisualRoot = modalRoot;
+            choiceModalTitleText = modalTitle;
+            modalRockButton = rockBtn;
+            modalPaperButton = paperBtn;
+            modalScissorsButton = scissorsBtn;
+            modalCancelButton = cancelBtn;
 
-            rockButton = rockBtn;
-            rockFrameImage = rockFrame;
-            rockIconImage = rockIcon;
-            rockLevelText = rockLvl;
-
-            paperButton = paperBtn;
-            paperFrameImage = paperFrame;
-            paperIconImage = paperIcon;
-            paperLevelText = paperLvl;
-
-            scissorsButton = scissorsBtn;
-            scissorsFrameImage = scissorsFrame;
-            scissorsIconImage = scissorsIcon;
-            scissorsLevelText = scissorsLvl;
-
+            EnsureProceduralSprites();
+            BindHoverHandlers();
             WireButtonListeners();
+            ApplyFanLayoutImmediate();
+            UpdateCardSiblingOrder();
+            HideChoiceModal();
         }
 
         public void BindEventChannels(
-            ActionSelectedEventChannelSO actionSelectedChannel,
-            DialogueEventChannelSO dialogueChannel,
-            StageSetupEventChannelSO stageSetupChannel,
-            ArenaHudRefreshEventChannelSO arenaHudRefreshChannel,
-            GameEventChannelSO playerSelectingChannel)
+            HandUpdatedEventChannelSO handUpdatedChannel,
+            IntelBannerEventChannelSO intelBannerChannel,
+            GameEventChannelSO playerSelectingChannel,
+            GameEventChannelSO hideOverlaysChannel,
+            HudVisibilityEventChannelSO hudVisibilityChannel = null)
         {
             UnsubscribeChannels();
 
-            if (actionSelectedChannel != null) onActionSelectedChannel = actionSelectedChannel;
-            if (dialogueChannel != null) onDialogueChannel = dialogueChannel;
-            if (stageSetupChannel != null) onStageSetupChannel = stageSetupChannel;
-            if (arenaHudRefreshChannel != null) onArenaHudRefreshChannel = arenaHudRefreshChannel;
+            if (handUpdatedChannel != null) onHandUpdatedChannel = handUpdatedChannel;
+            if (intelBannerChannel != null) onIntelBannerChannel = intelBannerChannel;
             if (playerSelectingChannel != null) onPlayerSelectingChannel = playerSelectingChannel;
+            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
+            if (hudVisibilityChannel != null) onHudVisibilityChannel = hudVisibilityChannel;
 
             if (isActiveAndEnabled)
             {
@@ -108,7 +178,15 @@ namespace RPSClash.UI
 
         private void Awake()
         {
+            EnsureDockCanvasGroup();
+            CaptureDockBasePosition();
+            EnsureProceduralSprites();
+            BindHoverHandlers();
             WireButtonListeners();
+            ApplyFanLayoutImmediate();
+            UpdateCardSiblingOrder();
+            HideChoiceModal();
+            SetDockVisibleImmediate(true);
         }
 
         private void OnEnable()
@@ -123,34 +201,59 @@ namespace RPSClash.UI
 
         private void Update()
         {
-            PulseMaxLevelCards();
+            AnimateCardFan();
         }
 
-        /// <summary>
-        /// Target for PlayerInput (Invoke Unity Events) on the ChooseRock action.
-        /// </summary>
-        public void OnRockInput(InputAction.CallbackContext context)
+        public void OnCard1Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(0); }
+        public void OnCard2Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(1); }
+        public void OnCard3Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(2); }
+        public void OnCard4Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(3); }
+        public void OnCard5Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(4); }
+
+        public void SetHoveredSlot(int slotIndex)
         {
-            if (!context.performed) return;
-            Choose(ActionType.Rock);
+            if (!_inputEnabled || (choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf))
+            {
+                return;
+            }
+
+            if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
+            _hoveredSlotIndex = slotIndex;
+            UpdateCardSiblingOrder();
         }
 
-        /// <summary>
-        /// Target for PlayerInput (Invoke Unity Events) on the ChoosePaper action.
-        /// </summary>
-        public void OnPaperInput(InputAction.CallbackContext context)
+        public void ClearHoveredSlot(int slotIndex)
         {
-            if (!context.performed) return;
-            Choose(ActionType.Paper);
+            if (_hoveredSlotIndex != slotIndex) return;
+            _hoveredSlotIndex = -1;
+            UpdateCardSiblingOrder();
         }
 
-        /// <summary>
-        /// Target for PlayerInput (Invoke Unity Events) on the ChooseScissors action.
-        /// </summary>
-        public void OnScissorsInput(InputAction.CallbackContext context)
+        public void ApplyFanLayoutImmediate()
         {
-            if (!context.performed) return;
-            Choose(ActionType.Scissors);
+            int activeCount = GetActiveSlotCount();
+            int visibleIndex = 0;
+
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot == null || !slot.slotRoot.activeSelf) continue;
+
+                RectTransform rect = GetSlotRect(slot);
+                if (rect == null)
+                {
+                    visibleIndex++;
+                    continue;
+                }
+
+                ComputeFanPose(visibleIndex, activeCount, isHovered: false, out Vector2 pos, out float rotZ, out float scale);
+                rect.anchoredPosition = pos;
+                rect.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+                rect.localScale = Vector3.one * scale;
+                visibleIndex++;
+            }
+
+            _lastVisibleCardCount = activeCount;
         }
 
         /// <summary>
@@ -159,71 +262,137 @@ namespace RPSClash.UI
         public void DisableInput()
         {
             SetInputEnabled(false);
-        }
-
-        public void SetDialogue(string speaker, string message, bool typewriter = true)
-        {
-            if (dialogueSpeakerText != null)
-            {
-                dialogueSpeakerText.text = string.IsNullOrEmpty(speaker) ? "BATTLE LOG" : speaker.ToUpperInvariant();
-            }
-
-            if (dialogueBodyText == null)
-            {
-                return;
-            }
-
-            if (_typewriterRoutine != null)
-            {
-                StopCoroutine(_typewriterRoutine);
-                _typewriterRoutine = null;
-            }
-
-            if (!typewriter || !gameObject.activeInHierarchy)
-            {
-                dialogueBodyText.text = message ?? string.Empty;
-                return;
-            }
-
-            _typewriterRoutine = StartCoroutine(TypewriterRoutine(message ?? string.Empty));
-        }
-
-        public void RefreshActionCards(ActionSet actions, ActionVisualSetSO visualSet)
-        {
-            _cachedActions = actions;
-            if (actions == null) return;
-
-            ApplyCardVisual(ActionType.Rock, actions.RockLevel, rockFrameImage, rockIconImage, rockLevelText, visualSet);
-            ApplyCardVisual(ActionType.Paper, actions.PaperLevel, paperFrameImage, paperIconImage, paperLevelText, visualSet);
-            ApplyCardVisual(ActionType.Scissors, actions.ScissorsLevel, scissorsFrameImage, scissorsIconImage, scissorsLevelText, visualSet);
+            HideChoiceModal();
         }
 
         public void SetInputEnabled(bool enabled)
         {
             _inputEnabled = enabled;
-            if (rockButton != null) rockButton.interactable = enabled;
-            if (paperButton != null) paperButton.interactable = enabled;
-            if (scissorsButton != null) scissorsButton.interactable = enabled;
+            if (!enabled)
+            {
+                _hoveredSlotIndex = -1;
+                UpdateCardSiblingOrder();
+            }
+
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot == null) continue;
+                if (slot.playButton != null) slot.playButton.interactable = enabled;
+                if (slot.discardButton != null) slot.discardButton.interactable = enabled;
+            }
+        }
+
+        public void ShowChoiceModal(string title)
+        {
+            _hoveredSlotIndex = -1;
+            UpdateCardSiblingOrder();
+
+            if (choiceModalTitleText != null)
+            {
+                choiceModalTitleText.text = string.IsNullOrEmpty(title) ? "CHOOSE AN ACTION" : title;
+            }
+
+            if (choiceModalVisualRoot != null)
+            {
+                choiceModalVisualRoot.SetActive(true);
+            }
+        }
+
+        public void HideChoiceModal()
+        {
+            if (choiceModalVisualRoot != null)
+            {
+                choiceModalVisualRoot.SetActive(false);
+            }
+        }
+
+        public void SetIntelBanner(string text, bool hasActiveAlert)
+        {
+            if (intelBannerText != null)
+            {
+                intelBannerText.text = text ?? string.Empty;
+                intelBannerText.color = hasActiveAlert
+                    ? new Color(1f, 0.92f, 0.45f, 1f)
+                    : new Color(0.88f, 0.93f, 0.99f, 1f);
+            }
+
+            if (intelBannerBackground != null)
+            {
+                intelBannerBackground.color = hasActiveAlert
+                    ? new Color(0.14f, 0.22f, 0.34f, 0.90f)
+                    : new Color(0.08f, 0.11f, 0.17f, 0.80f);
+            }
+        }
+
+        public void RefreshHand(HandUpdatedPayload payload)
+        {
+            EnsureProceduralSprites();
+
+            _cachedHand = payload.Hand;
+            _cachedActions = payload.PlayerActions;
+            _inputEnabled = payload.InputEnabled;
+            if (!_inputEnabled)
+            {
+                _hoveredSlotIndex = -1;
+            }
+
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot == null) continue;
+
+                bool hasCard = payload.Hand != null && i < payload.Hand.Count && payload.Hand[i] != null;
+                if (slot.slotRoot != null)
+                {
+                    slot.slotRoot.SetActive(hasCard);
+                }
+
+                if (!hasCard) continue;
+
+                CardInstance card = payload.Hand[i];
+                ApplyCardSlotVisual(slot, i, card, payload.PlayerActions, payload.ActionVisualSet);
+
+                bool canPlayCard = payload.InputEnabled;
+                if (canPlayCard && !card.IsBasic && !card.IsWildcard && payload.MaxPowerUpsPerRound > 0)
+                {
+                    canPlayCard = payload.PowerUpsRemaining > 0;
+                }
+
+                if (slot.playButton != null)
+                {
+                    slot.playButton.interactable = canPlayCard;
+                }
+
+                bool canDiscard = payload.InputEnabled
+                    && (payload.MaxDiscardsPerRound <= 0 || payload.DiscardsRemaining > 0);
+                if (slot.discardButton != null)
+                {
+                    slot.discardButton.interactable = canDiscard;
+                }
+            }
+
+            int activeCount = GetActiveSlotCount();
+            if (_lastVisibleCardCount != activeCount)
+            {
+                ApplyFanLayoutImmediate();
+            }
+
+            UpdateCardSiblingOrder();
         }
 
         private void SubscribeChannels()
         {
-            if (onDialogueChannel != null)
+            if (onHandUpdatedChannel != null)
             {
-                onDialogueChannel.OnEventRaised.RemoveListener(HandleDialogue);
-                onDialogueChannel.OnEventRaised.AddListener(HandleDialogue);
+                onHandUpdatedChannel.OnEventRaised.RemoveListener(RefreshHand);
+                onHandUpdatedChannel.OnEventRaised.AddListener(RefreshHand);
             }
 
-            if (onStageSetupChannel != null)
+            if (onIntelBannerChannel != null)
             {
-                onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
-                onStageSetupChannel.OnEventRaised.AddListener(HandleStageSetup);
-            }
-
-            if (onArenaHudRefreshChannel != null)
-            {
-                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
-                onArenaHudRefreshChannel.OnEventRaised.AddListener(HandleArenaHudRefresh);
+                onIntelBannerChannel.OnEventRaised.RemoveListener(HandleIntelBanner);
+                onIntelBannerChannel.OnEventRaised.AddListener(HandleIntelBanner);
             }
 
             if (onPlayerSelectingChannel != null)
@@ -231,49 +400,147 @@ namespace RPSClash.UI
                 onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
                 onPlayerSelectingChannel.OnEventRaised.AddListener(HandlePlayerSelecting);
             }
+
+            if (onHideOverlaysChannel != null)
+            {
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(HideChoiceModal);
+                onHideOverlaysChannel.OnEventRaised.AddListener(HideChoiceModal);
+            }
+
+            if (onHudVisibilityChannel != null)
+            {
+                onHudVisibilityChannel.OnEventRaised.RemoveListener(HandleHudVisibility);
+                onHudVisibilityChannel.OnEventRaised.AddListener(HandleHudVisibility);
+            }
         }
 
         private void UnsubscribeChannels()
         {
-            if (onDialogueChannel != null)
+            if (onHandUpdatedChannel != null)
             {
-                onDialogueChannel.OnEventRaised.RemoveListener(HandleDialogue);
+                onHandUpdatedChannel.OnEventRaised.RemoveListener(RefreshHand);
             }
 
-            if (onStageSetupChannel != null)
+            if (onIntelBannerChannel != null)
             {
-                onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
-            }
-
-            if (onArenaHudRefreshChannel != null)
-            {
-                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
+                onIntelBannerChannel.OnEventRaised.RemoveListener(HandleIntelBanner);
             }
 
             if (onPlayerSelectingChannel != null)
             {
                 onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
             }
-        }
 
-        private void HandleDialogue(DialoguePayload payload)
-        {
-            SetDialogue(payload.Speaker, payload.Message, payload.Typewriter);
-        }
-
-        private void HandleStageSetup(StageSetupPayload payload)
-        {
-            SetInputEnabled(false);
-            RefreshActionCards(payload.PlayerActions, payload.ActionVisualSet);
-            if (payload.Opponent != null)
+            if (onHideOverlaysChannel != null)
             {
-                SetDialogue(payload.Opponent.opponentName, payload.Opponent.introDialogue);
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(HideChoiceModal);
+            }
+
+            if (onHudVisibilityChannel != null)
+            {
+                onHudVisibilityChannel.OnEventRaised.RemoveListener(HandleHudVisibility);
             }
         }
 
-        private void HandleArenaHudRefresh(ArenaHudRefreshPayload payload)
+        private void HandleHudVisibility(HudVisibilityPayload payload)
         {
-            RefreshActionCards(payload.PlayerActions, payload.ActionVisualSet);
+            EnsureDockCanvasGroup();
+            CaptureDockBasePosition();
+
+            if (!payload.Visible)
+            {
+                _hoveredSlotIndex = -1;
+                UpdateCardSiblingOrder();
+                HideChoiceModal();
+            }
+
+            if (_hudVisibilityRoutine != null)
+            {
+                StopCoroutine(_hudVisibilityRoutine);
+                _hudVisibilityRoutine = null;
+            }
+
+            if (payload.Duration <= 0.01f || !gameObject.activeInHierarchy)
+            {
+                SetDockVisibleImmediate(payload.Visible);
+                return;
+            }
+
+            _hudVisibilityRoutine = StartCoroutine(AnimateDockVisibilityRoutine(payload.Visible, payload.Duration));
+        }
+
+        private void EnsureDockCanvasGroup()
+        {
+            if (_dockRect == null) _dockRect = GetComponent<RectTransform>();
+            if (dockCanvasGroup == null)
+            {
+                dockCanvasGroup = GetComponent<CanvasGroup>();
+                if (dockCanvasGroup == null)
+                {
+                    dockCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+                }
+            }
+        }
+
+        private void CaptureDockBasePosition()
+        {
+            if (_dockBaseCaptured) return;
+            if (_dockRect == null) _dockRect = GetComponent<RectTransform>();
+            if (_dockRect != null)
+            {
+                _dockBasePos = _dockRect.anchoredPosition;
+                _dockBaseCaptured = true;
+            }
+        }
+
+        private void SetDockVisibleImmediate(bool visible)
+        {
+            EnsureDockCanvasGroup();
+            CaptureDockBasePosition();
+
+            if (_dockRect != null)
+            {
+                _dockRect.anchoredPosition = visible ? _dockBasePos : _dockBasePos + new Vector2(0f, -260f);
+            }
+
+            if (dockCanvasGroup != null)
+            {
+                dockCanvasGroup.alpha = visible ? 1f : 0f;
+                dockCanvasGroup.interactable = visible;
+                dockCanvasGroup.blocksRaycasts = visible;
+            }
+        }
+
+        private IEnumerator AnimateDockVisibilityRoutine(bool visible, float duration)
+        {
+            Vector2 startPos = _dockRect != null ? _dockRect.anchoredPosition : _dockBasePos;
+            Vector2 targetPos = visible ? _dockBasePos : _dockBasePos + new Vector2(0f, -260f);
+            float startAlpha = dockCanvasGroup != null ? dockCanvasGroup.alpha : (visible ? 0f : 1f);
+            float targetAlpha = visible ? 1f : 0f;
+
+            if (dockCanvasGroup != null)
+            {
+                dockCanvasGroup.interactable = false;
+                dockCanvasGroup.blocksRaycasts = false;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                if (_dockRect != null) _dockRect.anchoredPosition = Vector2.Lerp(startPos, targetPos, t);
+                if (dockCanvasGroup != null) dockCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, t);
+                yield return null;
+            }
+
+            SetDockVisibleImmediate(visible);
+            _hudVisibilityRoutine = null;
+        }
+
+        private void HandleIntelBanner(IntelBannerPayload payload)
+        {
+            SetIntelBanner(payload.BannerText, payload.HasActiveAlert);
         }
 
         private void HandlePlayerSelecting()
@@ -281,107 +548,402 @@ namespace RPSClash.UI
             SetInputEnabled(true);
         }
 
+        private void EnsureProceduralSprites()
+        {
+            EnsureRoundedSliced(intelBannerBackground);
+
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot == null) continue;
+
+                if (slot.slotRect == null && slot.slotRoot != null)
+                {
+                    slot.slotRect = slot.slotRoot.GetComponent<RectTransform>();
+                }
+
+                EnsureRoundedSliced(slot.shadowImage);
+                EnsureRoundedSliced(slot.outerCardImage);
+                EnsureRoundedSliced(slot.frameImage);
+                EnsureRoundedSliced(slot.faceImage);
+                EnsureRoundedSliced(slot.accentBannerImage);
+                EnsureRoundedSliced(slot.discardImage);
+
+                if (slot.iconImage != null && slot.iconImage.sprite == null)
+                {
+                    slot.iconImage.sprite = UiFontHelper.GetCircleSprite();
+                    slot.iconImage.type = Image.Type.Simple;
+                }
+            }
+        }
+
+        private static void EnsureRoundedSliced(Image img)
+        {
+            if (img == null || img.sprite != null) return;
+            Sprite rounded = UiFontHelper.GetRoundedRectSprite();
+            img.sprite = rounded;
+            img.type = rounded != null && rounded.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        }
+
+        private void BindHoverHandlers()
+        {
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot == null) continue;
+
+                CardSlotHoverHandler handler = slot.hoverHandler != null
+                    ? slot.hoverHandler
+                    : slot.slotRoot.GetComponent<CardSlotHoverHandler>();
+                if (handler == null)
+                {
+                    handler = slot.slotRoot.AddComponent<CardSlotHoverHandler>();
+                }
+
+                handler.Bind(this, i);
+                slot.hoverHandler = handler;
+            }
+        }
+
         private void WireButtonListeners()
         {
-            if (rockButton != null)
+            for (int i = 0; i < cardSlots.Count; i++)
             {
-                rockButton.onClick.RemoveAllListeners();
-                rockButton.onClick.AddListener(() => Choose(ActionType.Rock));
+                CardSlotUI slot = cardSlots[i];
+                if (slot == null) continue;
+
+                int slotIndex = i;
+                if (slot.playButton != null)
+                {
+                    slot.playButton.onClick.RemoveAllListeners();
+                    slot.playButton.onClick.AddListener(() => TriggerCardSlot(slotIndex));
+                }
+
+                if (slot.discardButton != null)
+                {
+                    slot.discardButton.onClick.RemoveAllListeners();
+                    slot.discardButton.onClick.AddListener(() => TriggerDiscardSlot(slotIndex));
+                }
             }
 
-            if (paperButton != null)
+            if (modalRockButton != null)
             {
-                paperButton.onClick.RemoveAllListeners();
-                paperButton.onClick.AddListener(() => Choose(ActionType.Paper));
+                modalRockButton.onClick.RemoveAllListeners();
+                modalRockButton.onClick.AddListener(() => PickModalAction(ActionType.Rock));
             }
 
-            if (scissorsButton != null)
+            if (modalPaperButton != null)
             {
-                scissorsButton.onClick.RemoveAllListeners();
-                scissorsButton.onClick.AddListener(() => Choose(ActionType.Scissors));
+                modalPaperButton.onClick.RemoveAllListeners();
+                modalPaperButton.onClick.AddListener(() => PickModalAction(ActionType.Paper));
+            }
+
+            if (modalScissorsButton != null)
+            {
+                modalScissorsButton.onClick.RemoveAllListeners();
+                modalScissorsButton.onClick.AddListener(() => PickModalAction(ActionType.Scissors));
+            }
+
+            if (modalCancelButton != null)
+            {
+                modalCancelButton.onClick.RemoveAllListeners();
+                modalCancelButton.onClick.AddListener(CancelModal);
             }
         }
 
-        private void Choose(ActionType action)
+        private void TriggerCardSlot(int slotIndex)
         {
             if (!_inputEnabled) return;
-            SetInputEnabled(false);
-            onActionChosen?.Invoke(action);
-            if (onActionSelectedChannel != null)
+            if (choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf) return;
+            if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
+
+            CardSlotUI slot = cardSlots[slotIndex];
+            if (slot?.playButton != null && !slot.playButton.interactable) return;
+
+            onCardSlotClicked?.Invoke(slotIndex);
+        }
+
+        private void TriggerDiscardSlot(int slotIndex)
+        {
+            if (!_inputEnabled) return;
+            if (choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf) return;
+            if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
+
+            CardSlotUI slot = cardSlots[slotIndex];
+            if (slot?.discardButton != null && !slot.discardButton.interactable) return;
+
+            onCardDiscardClicked?.Invoke(slotIndex);
+        }
+
+        private void PickModalAction(ActionType action)
+        {
+            HideChoiceModal();
+            onModalActionPicked?.Invoke(action);
+        }
+
+        private void CancelModal()
+        {
+            HideChoiceModal();
+            onModalCancelled?.Invoke();
+        }
+
+        private int GetActiveSlotCount()
+        {
+            int count = 0;
+            for (int i = 0; i < cardSlots.Count; i++)
             {
-                onActionSelectedChannel.Raise(action);
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot != null && slot.slotRoot.activeSelf)
+                {
+                    count++;
+                }
+            }
+
+            return count > 0 ? count : cardSlots.Count;
+        }
+
+        private static RectTransform GetSlotRect(CardSlotUI slot)
+        {
+            if (slot == null) return null;
+            if (slot.slotRect != null) return slot.slotRect;
+            if (slot.slotRoot != null)
+            {
+                slot.slotRect = slot.slotRoot.GetComponent<RectTransform>();
+            }
+            return slot.slotRect;
+        }
+
+        private void UpdateCardSiblingOrder()
+        {
+            int sibling = 0;
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot == null) continue;
+                slot.slotRoot.transform.SetSiblingIndex(sibling++);
+            }
+
+            if (_hoveredSlotIndex >= 0 && _hoveredSlotIndex < cardSlots.Count)
+            {
+                CardSlotUI hovered = cardSlots[_hoveredSlotIndex];
+                if (hovered?.slotRoot != null && hovered.slotRoot.activeSelf)
+                {
+                    hovered.slotRoot.transform.SetAsLastSibling();
+                }
             }
         }
 
-        private static void ApplyCardVisual(
-            ActionType action,
-            int level,
-            Image frame,
-            Image icon,
-            Text levelText,
+        private void AnimateCardFan()
+        {
+            _pulseTimer += Time.deltaTime * 4f;
+            float lerpT = 1f - Mathf.Exp(-AnimSpeed * Time.deltaTime);
+            int activeCount = GetActiveSlotCount();
+            int visibleIndex = 0;
+            bool modalOpen = choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf;
+
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot == null || !slot.slotRoot.activeSelf) continue;
+
+                RectTransform rect = GetSlotRect(slot);
+                if (rect == null)
+                {
+                    visibleIndex++;
+                    continue;
+                }
+
+                bool isHovered = i == _hoveredSlotIndex && _inputEnabled && !modalOpen;
+                ComputeFanPose(visibleIndex, activeCount, isHovered, out Vector2 targetPos, out float targetRot, out float targetScale);
+
+                if (!isHovered && IsHighlightCard(i))
+                {
+                    targetScale *= 1f + Mathf.Sin(_pulseTimer) * 0.02f;
+                }
+
+                rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, targetPos, lerpT);
+                rect.localRotation = Quaternion.Slerp(rect.localRotation, Quaternion.Euler(0f, 0f, targetRot), lerpT);
+                rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * targetScale, lerpT);
+                visibleIndex++;
+            }
+        }
+
+        private bool IsHighlightCard(int slotIndex)
+        {
+            if (_cachedHand == null || slotIndex < 0 || slotIndex >= _cachedHand.Count) return false;
+            CardInstance card = _cachedHand[slotIndex];
+            if (card == null) return false;
+
+            if (card.IsBasic && _cachedActions != null)
+            {
+                return _cachedActions.GetLevel(card.BasicAction) >= 3;
+            }
+
+            return card.Rarity == CardRarity.Rare;
+        }
+
+        private static void ApplyCardSlotVisual(
+            CardSlotUI slot,
+            int slotIndex,
+            CardInstance card,
+            ActionSet actions,
             ActionVisualSetSO visualSet)
         {
-            Color lvColor = visualSet != null
-                ? visualSet.GetFrameColor(level)
-                : GetDefaultLevelColor(level);
-
-            if (frame != null)
+            if (slot.outerCardImage != null)
             {
-                frame.color = lvColor;
+                slot.outerCardImage.color = Color.white;
             }
 
-            if (icon != null && visualSet != null)
+            if (slot.faceImage != null)
             {
-                Sprite s = visualSet.GetSprite(action, level);
-                if (s != null) icon.sprite = s;
+                slot.faceImage.color = new Color(0.99f, 0.99f, 0.98f, 1f);
             }
 
-            if (levelText != null)
+            if (card.IsBasic)
             {
-                string stars = level == 3 ? "★★★ MAX" : level == 2 ? "★★" : "★";
-                levelText.text = $"Lv.{level} {stars}";
-                levelText.color = level >= 3
-                    ? new Color(1f, 0.90f, 0.42f, 1f)
-                    : level == 2
-                        ? new Color(0.75f, 0.92f, 1f, 1f)
-                        : new Color(0.86f, 0.88f, 0.92f, 1f);
+                int level = actions != null ? actions.GetLevel(card.BasicAction) : 1;
+                Color actionTint = GetBasicActionTint(card.BasicAction);
+                Color borderTint = level >= 3 ? new Color(0.86f, 0.62f, 0.10f, 1f) : actionTint;
+
+                if (slot.frameImage != null)
+                {
+                    slot.frameImage.color = borderTint;
+                }
+
+                if (slot.accentBannerImage != null)
+                {
+                    slot.accentBannerImage.color = new Color(borderTint.r, borderTint.g, borderTint.b, 0.14f);
+                }
+
+                if (slot.iconImage != null)
+                {
+                    Sprite externalSprite = visualSet != null ? visualSet.GetSprite(card.BasicAction, level) : null;
+                    if (externalSprite != null)
+                    {
+                        slot.iconImage.sprite = externalSprite;
+                        slot.iconImage.type = Image.Type.Simple;
+                        slot.iconImage.color = Color.white;
+                        if (slot.iconSymbolText != null) slot.iconSymbolText.text = string.Empty;
+                    }
+                    else
+                    {
+                        slot.iconImage.sprite = UiFontHelper.GetCircleSprite();
+                        slot.iconImage.type = Image.Type.Simple;
+                        slot.iconImage.color = actionTint;
+                        if (slot.iconSymbolText != null)
+                        {
+                            slot.iconSymbolText.text = card.IconTag;
+                            slot.iconSymbolText.color = Color.white;
+                        }
+                    }
+                }
+                else if (slot.iconSymbolText != null)
+                {
+                    slot.iconSymbolText.text = card.IconTag;
+                    slot.iconSymbolText.color = Color.white;
+                }
+
+                if (slot.categoryBadgeText != null)
+                {
+                    slot.categoryBadgeText.text = $"BASIC · [{slotIndex + 1}]";
+                    slot.categoryBadgeText.color = borderTint;
+                }
+
+                if (slot.titleText != null)
+                {
+                    slot.titleText.text = card.Title.ToUpperInvariant();
+                    slot.titleText.color = borderTint;
+                }
+
+                if (slot.subtitleText != null)
+                {
+                    string stars = level >= 3 ? "★★★" : level == 2 ? "★★" : "★";
+                    slot.subtitleText.text = $"Lv.{level} {stars}\nStandard Attack";
+                    slot.subtitleText.color = new Color(0.16f, 0.19f, 0.24f, 1f);
+                }
+                return;
+            }
+
+            // Power-Up card visuals (Exploding Kittens white card + bold category frame)
+            Color accent = GetPowerUpAccentColor(card.Category, card.Rarity);
+
+            if (slot.frameImage != null)
+            {
+                slot.frameImage.color = accent;
+            }
+
+            if (slot.accentBannerImage != null)
+            {
+                slot.accentBannerImage.color = new Color(accent.r, accent.g, accent.b, 0.14f);
+            }
+
+            if (slot.iconImage != null)
+            {
+                slot.iconImage.sprite = UiFontHelper.GetCircleSprite();
+                slot.iconImage.type = Image.Type.Simple;
+                slot.iconImage.color = accent;
+            }
+
+            if (slot.iconSymbolText != null)
+            {
+                slot.iconSymbolText.text = card.IconTag;
+                slot.iconSymbolText.color = Color.white;
+            }
+
+            if (slot.categoryBadgeText != null)
+            {
+                string catLabel = card.Category switch
+                {
+                    CardCategory.Information => "INFO",
+                    CardCategory.Manipulation => "MANIP",
+                    _ => "RPS"
+                };
+                string rarityTag = card.Rarity == CardRarity.Rare
+                    ? " ★RARE"
+                    : card.Rarity == CardRarity.Uncommon
+                        ? " ◆"
+                        : string.Empty;
+                slot.categoryBadgeText.text = $"{catLabel}{rarityTag} · [{slotIndex + 1}]";
+                slot.categoryBadgeText.color = accent;
+            }
+
+            if (slot.titleText != null)
+            {
+                slot.titleText.text = card.Title.ToUpperInvariant();
+                slot.titleText.color = accent;
+            }
+
+            if (slot.subtitleText != null)
+            {
+                slot.subtitleText.text = card.ShortDescription;
+                slot.subtitleText.color = new Color(0.16f, 0.19f, 0.24f, 1f);
             }
         }
 
-        private void PulseMaxLevelCards()
+        private static Color GetBasicActionTint(ActionType action)
         {
-            if (_cachedActions == null) return;
-            _lv3PulseTimer += Time.deltaTime * 4f;
-            float pulse = 1f + Mathf.Sin(_lv3PulseTimer) * 0.03f;
-
-            SetScaleIfLv3(rockButton, _cachedActions.RockLevel, pulse);
-            SetScaleIfLv3(paperButton, _cachedActions.PaperLevel, pulse);
-            SetScaleIfLv3(scissorsButton, _cachedActions.ScissorsLevel, pulse);
-        }
-
-        private static void SetScaleIfLv3(Button btn, int level, float pulse)
-        {
-            if (btn == null) return;
-            btn.transform.localScale = level >= 3 ? new Vector3(pulse, pulse, 1f) : Vector3.one;
-        }
-
-        private static Color GetDefaultLevelColor(int level)
-        {
-            if (level >= 3) return new Color(0.82f, 0.56f, 0.14f, 1f);
-            if (level == 2) return new Color(0.18f, 0.48f, 0.78f, 1f);
-            return new Color(0.20f, 0.24f, 0.31f, 1f);
-        }
-
-        private IEnumerator TypewriterRoutine(string fullText)
-        {
-            dialogueBodyText.text = string.Empty;
-            const float charDelay = 0.014f;
-            for (int i = 0; i < fullText.Length; i++)
+            return action switch
             {
-                dialogueBodyText.text = fullText.Substring(0, i + 1);
-                yield return new WaitForSeconds(charDelay);
+                ActionType.Rock => new Color(0.84f, 0.23f, 0.19f, 1f),
+                ActionType.Paper => new Color(0.12f, 0.49f, 0.88f, 1f),
+                ActionType.Scissors => new Color(0.88f, 0.56f, 0.08f, 1f),
+                _ => new Color(0.4f, 0.4f, 0.45f, 1f)
+            };
+        }
+
+        private static Color GetPowerUpAccentColor(CardCategory category, CardRarity rarity)
+        {
+            if (rarity == CardRarity.Rare)
+            {
+                return new Color(0.85f, 0.58f, 0.08f, 1f);
             }
-            _typewriterRoutine = null;
+
+            return category switch
+            {
+                CardCategory.Information => new Color(0.06f, 0.62f, 0.72f, 1f),
+                CardCategory.Manipulation => new Color(0.82f, 0.15f, 0.47f, 1f),
+                _ => new Color(0.13f, 0.66f, 0.35f, 1f)
+            };
         }
     }
 }

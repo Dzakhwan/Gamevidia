@@ -20,6 +20,19 @@ MonoBehaviour:
   revealDuration: 1.15
   roundResultDuration: 1.35
   stageResultDuration: 1.6
+  semanticActionReactionDuration: 0.75
+  outcomeReactionDuration: 0.75
+  winnerZoomInDuration: 1.05
+  hudFadeDuration: 0.35
+  clashIntroCinematicDuration: 1.35
+  clashWinnerLaughDuration: 1.45
+  handSize: 5
+  basicCopiesPerType: 6
+  maxDiscardsPerRound: 2
+  maxPowerUpsPerRound: 2
+  commonPowerUpCopies: 2
+  uncommonPowerUpCopies: 2
+  rarePowerUpCopies: 1
   aiDecayFactor: 0.85
   aiQLearningRate: 0.25
   aiQDiscountFactor: 0.6

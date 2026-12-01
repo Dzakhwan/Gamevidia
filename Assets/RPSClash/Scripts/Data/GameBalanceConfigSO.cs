@@ -23,6 +23,23 @@ namespace RPSClash.Data
         [Min(0.3f)] public float roundResultDuration = 1.35f;
         [Min(0.5f)] public float stageResultDuration = 1.6f;
 
+        [Header("Cinematic & Reaction Pacing (Seconds)")]
+        [Min(0.2f)] public float semanticActionReactionDuration = 0.75f;
+        [Min(0.2f)] public float outcomeReactionDuration = 0.75f;
+        [Min(0.3f)] public float winnerZoomInDuration = 1.05f;
+        [Min(0.1f)] public float hudFadeDuration = 0.35f;
+        [Min(0.4f)] public float clashIntroCinematicDuration = 1.35f;
+        [Min(0.4f)] public float clashWinnerLaughDuration = 1.45f;
+
+        [Header("Card & Power-Up Settings")]
+        [Range(3, 7)] public int handSize = 5;
+        [Min(2)] public int basicCopiesPerType = 6;
+        [Min(0)] public int maxDiscardsPerRound = 2;
+        [Min(0)] public int maxPowerUpsPerRound = 2;
+        [Min(1)] public int commonPowerUpCopies = 2;
+        [Min(1)] public int uncommonPowerUpCopies = 2;
+        [Min(1)] public int rarePowerUpCopies = 1;
+
         [Header("AI Machine Learning Tuning")]
         [Range(0.50f, 0.99f)] public float aiDecayFactor = 0.85f;
         [Range(0.05f, 0.80f)] public float aiQLearningRate = 0.25f;

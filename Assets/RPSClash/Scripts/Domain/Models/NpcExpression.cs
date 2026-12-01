@@ -7,6 +7,7 @@ namespace RPSClash.Domain.Models
         Surprised = 2,
         Happy = 3,
         Angry = 4,
-        Defeated = 5
+        Defeated = 5,
+        Laugh = 6
     }
 }

@@ -11,6 +11,8 @@ namespace RPSClash.Domain.Models
         StageResult = 6,
         UpgradeSelection = 7,
         GameOver = 8,
-        TournamentVictory = 9
+        TournamentVictory = 9,
+        ClashIntro = 10,
+        ClashCelebration = 11
     }
 }
