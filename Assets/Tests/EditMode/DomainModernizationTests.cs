@@ -67,13 +67,13 @@ namespace RPSClash.Tests.EditMode
             Assert.AreEqual(MatchOutcome.PlayerWin, counter.Outcome);
             Assert.AreEqual(ResolutionReason.StandardCounter, counter.Reason);
 
-            RoundResolution levelWin = RPSResolver.ResolveDetailed(ActionType.Paper, 3, ActionType.Paper, 2);
-            Assert.AreEqual(MatchOutcome.PlayerWin, levelWin.Outcome);
-            Assert.AreEqual(ResolutionReason.ActionLevelDominance, levelWin.Reason);
+            RoundResolution diffLevelMirror = RPSResolver.ResolveDetailed(ActionType.Paper, 3, ActionType.Paper, 2);
+            Assert.AreEqual(MatchOutcome.Clash, diffLevelMirror.Outcome);
+            Assert.AreEqual(ResolutionReason.SameActionClash, diffLevelMirror.Reason);
 
-            RoundResolution clash = RPSResolver.ResolveDetailed(ActionType.Scissors, 2, ActionType.Scissors, 2);
-            Assert.AreEqual(MatchOutcome.Clash, clash.Outcome);
-            Assert.AreEqual(ResolutionReason.EqualActionLevelClash, clash.Reason);
+            RoundResolution sameLevelMirror = RPSResolver.ResolveDetailed(ActionType.Scissors, 2, ActionType.Scissors, 2);
+            Assert.AreEqual(MatchOutcome.Clash, sameLevelMirror.Outcome);
+            Assert.AreEqual(ResolutionReason.SameActionClash, sameLevelMirror.Reason);
         }
 
         [Test]

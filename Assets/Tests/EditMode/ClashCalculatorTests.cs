@@ -7,11 +7,13 @@ namespace RPSClash.Tests.EditMode
     public sealed class ClashCalculatorTests
     {
         [Test]
-        public void CalculateScore_BaseModifiers_ReturnsClampedInputs()
+        public void CalculateScore_BaseModifiers_HasNoInputCap()
         {
             var mods = new ClashModifiers();
+            Assert.IsFalse(mods.HasInputCap);
             Assert.AreEqual(15, ClashCalculator.CalculateScore(15, mods));
-            Assert.AreEqual(20, ClashCalculator.CalculateScore(30, mods)); // Capped at 20
+            Assert.AreEqual(30, ClashCalculator.CalculateScore(30, mods));
+            Assert.AreEqual(45, ClashCalculator.CalculateScore(45, mods));
         }
 
         [Test]
@@ -27,12 +29,12 @@ namespace RPSClash.Tests.EditMode
         }
 
         [Test]
-        public void CalculateScore_EnduranceAndCriticalTap_RaisesCapAndAppliesCrit()
+        public void CalculateScore_EnduranceReducesCooldownAndCriticalTapUnbounded()
         {
             var mods = new ClashModifiers();
             var endurance = new UpgradeSpec(
-                "endurance", "Endurance", "+6 cap", UpgradeCategory.Clash,
-                UpgradeRarity.Uncommon, UpgradeEffectType.Endurance, 6f, 0.03f, UpgradeStackRule.Unique, 1);
+                "endurance", "Endurance", "-0.05s cooldown", UpgradeCategory.Clash,
+                UpgradeRarity.Uncommon, UpgradeEffectType.Endurance, 0f, 0.05f, UpgradeStackRule.Unique, 1);
             var crit = new UpgradeSpec(
                 "critical_tap", "Critical Tap", "+3/10", UpgradeCategory.Clash,
                 UpgradeRarity.Rare, UpgradeEffectType.CriticalTap, 3f, 0f, UpgradeStackRule.Stackable, 2);
@@ -44,9 +46,44 @@ namespace RPSClash.Tests.EditMode
             mods.ApplyUpgrade(crit);
             mods.ApplyUpgrade(reflex);
 
-            // Cap raised 20 -> 26; 26 * 1 + 5 + floor(26/10)*3 = 26 + 5 + 6 = 37
-            Assert.AreEqual(26, mods.MaxValidInputs);
-            Assert.AreEqual(37, ClashCalculator.CalculateScore(30, mods));
+            // Cooldown reduced 0.12s -> 0.07s; no cap on 30 inputs: 30 * 1 + 5 + floor(30/10)*3 = 30 + 5 + 9 = 44
+            Assert.AreEqual(0.07f, mods.MinInputInterval, 0.0001f);
+            Assert.IsFalse(mods.HasInputCap);
+            Assert.AreEqual(44, ClashCalculator.CalculateScore(30, mods));
+        }
+
+        [Test]
+        public void WithActionLevel_AppliesFlatBonusWithoutMutatingBase()
+        {
+            var baseMods = new ClashModifiers();
+            ClashModifiers lv1 = baseMods.WithActionLevel(1);
+            ClashModifiers lv2 = baseMods.WithActionLevel(2);
+            ClashModifiers lv3 = baseMods.WithActionLevel(3);
+
+            Assert.AreEqual(1, baseMods.ActionLevel);
+            Assert.AreEqual(0, baseMods.ActionLevelFlatBonus);
+
+            Assert.AreEqual(0, lv1.ActionLevelFlatBonus);
+            Assert.AreEqual(4, lv2.ActionLevelFlatBonus);
+            Assert.AreEqual(8, lv3.ActionLevelFlatBonus);
+
+            Assert.AreEqual(10, ClashCalculator.CalculateScore(10, lv1));
+            Assert.AreEqual(14, ClashCalculator.CalculateScore(10, lv2));
+            Assert.AreEqual(18, ClashCalculator.CalculateScore(10, lv3));
+        }
+
+        [Test]
+        public void Evaluate_LowerLevelCanBeatHigherLevelInClashWithMoreTapsOrUpgrades()
+        {
+            var baseMods = new ClashModifiers();
+            ClashModifiers playerLv1 = baseMods.WithActionLevel(1);
+            ClashModifiers aiLv2 = baseMods.WithActionLevel(2);
+
+            // Player (Scissors Lv.1) taps 20 times -> 20 pts; AI (Scissors Lv.2) taps 12 times -> 12 + 4 = 16 pts.
+            ClashResult result = ClashCalculator.Evaluate(20, playerLv1, 12, aiLv2);
+            Assert.AreEqual(20, result.PlayerFinalScore);
+            Assert.AreEqual(16, result.AIFinalScore);
+            Assert.AreEqual(MatchOutcome.PlayerWin, result.Outcome);
         }
 
         [Test]

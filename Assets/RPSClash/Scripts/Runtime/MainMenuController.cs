@@ -1,3 +1,4 @@
+using RPSClash.Data;
 using RPSClash.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -5,18 +6,28 @@ using UnityEngine.SceneManagement;
 namespace RPSClash.Runtime
 {
     /// <summary>
-    /// Controls the standalone MainMenu scene and loads the Gameplay scene on Play.
+    /// Controls the standalone MainMenu scene, applies <see cref="MainMenuThemeSO"/> assets,
+    /// and loads the Gameplay scene on Play.
     /// </summary>
     public sealed class MainMenuController : MonoBehaviour
     {
+        [Header("Scene & Assets")]
         [SerializeField] private string gameplaySceneName = "Gameplay";
+        [SerializeField] private MainMenuThemeSO menuTheme;
+
+        [Header("References")]
         [SerializeField] private MainMenuView mainMenuView;
         [SerializeField] private AudioManager audioManager;
 
-        public void BindReferences(MainMenuView view, AudioManager audio, string targetGameplayScene = "Gameplay")
+        public void BindReferences(
+            MainMenuView view,
+            AudioManager audio,
+            MainMenuThemeSO theme = null,
+            string targetGameplayScene = "Gameplay")
         {
             mainMenuView = view;
             audioManager = audio;
+            if (theme != null) menuTheme = theme;
             if (!string.IsNullOrWhiteSpace(targetGameplayScene))
             {
                 gameplaySceneName = targetGameplayScene;
@@ -33,6 +44,8 @@ namespace RPSClash.Runtime
 
         private void Start()
         {
+            ApplyMenuAssets();
+
             if (mainMenuView != null)
             {
                 mainMenuView.OnPlayClicked.RemoveListener(HandlePlayClicked);
@@ -49,6 +62,23 @@ namespace RPSClash.Runtime
             if (audioManager != null)
             {
                 audioManager.PlayMenuMusic();
+            }
+        }
+
+        private void ApplyMenuAssets()
+        {
+            if (menuTheme == null) return;
+
+            if (mainMenuView != null)
+            {
+                mainMenuView.ApplyTheme(menuTheme);
+            }
+
+            if (audioManager != null)
+            {
+                if (menuTheme.menuBgm != null) audioManager.menuBgm = menuTheme.menuBgm;
+                if (menuTheme.uiSelectClip != null) audioManager.uiSelectClip = menuTheme.uiSelectClip;
+                if (menuTheme.uiHoverClip != null) audioManager.uiHoverClip = menuTheme.uiHoverClip;
             }
         }
 

@@ -20,11 +20,15 @@ namespace RPSClash.Domain.Logic
             int critTriggers = modifiers.CritEveryN > 0 ? clampedInputs / modifiers.CritEveryN : 0;
             int critScore = critTriggers * modifiers.CritBonus;
 
-            return baseScore + modifiers.FlatBonus + critScore;
+            return baseScore + modifiers.FlatBonus + modifiers.ActionLevelFlatBonus + critScore;
         }
 
-        public static int ClampInputs(int validInputs, int maxValidInputs) =>
-            validInputs <= 0 ? 0 : validInputs >= maxValidInputs ? maxValidInputs : validInputs;
+        public static int ClampInputs(int validInputs, int maxValidInputs)
+        {
+            if (validInputs <= 0) return 0;
+            if (maxValidInputs <= 0) return validInputs;
+            return validInputs >= maxValidInputs ? maxValidInputs : validInputs;
+        }
 
         public static MatchOutcome ResolveClash(int playerScore, int aiScore) =>
             (playerScore - aiScore) switch

@@ -3,14 +3,41 @@ using RPSClash.Data;
 using RPSClash.Events;
 using RPSClash.Runtime;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
+    public sealed class GameplaySceneRefs
+    {
+        public GameFlowController FlowController;
+        public ClashController ClashController;
+        public AudioManager AudioManager;
+        public DebugPanelController DebugPanel;
+        public PlayerInput PlayerInput;
+        public BattleArenaView BattleArena;
+        public ActionCommandDock CommandDock;
+        public ActionRevealOverlay RevealOverlay;
+        public ClashOverlayView ClashOverlay;
+
+        public AttackResolvedEventListener ArenaAttackResolvedListener;
+        public RoundResolvedEventListener ArenaRoundResolvedListener;
+        public GameEventListener ArenaClashStartedListener;
+
+        public UpgradeEventListener SystemsUpgradeListener;
+        public GameEventListener SystemsStageStartedListener;
+        public ActionSelectedEventListener SystemsActionSelectedListener;
+        public AudioCueEventListener SystemsAudioCueListener;
+
+        public GameEventListener DockStageFinishedListener;
+    }
+
     /// <summary>
-    /// Builds the Classic Pokemon / PokeRogue ("Pojok x Pojok") Canvas hierarchy and wires all views.
+    /// Builds the Classic Pokemon / PokeRogue ("Pojok x Pojok") Canvas hierarchy and wires all views,
+    /// event channels, scene listeners, and PlayerInput (Invoke Unity Events).
     /// Used both by the Editor Scene Setup tool and as a safe runtime fallback.
     /// </summary>
     public sealed class RPSClashSceneBootstrap : MonoBehaviour
@@ -27,7 +54,9 @@ namespace RPSClash.UI
             }
         }
 
-        public static MainMenuController BuildMainMenuHierarchy(string gameplaySceneName = "Gameplay")
+        public static MainMenuController BuildMainMenuHierarchy(
+            MainMenuThemeSO theme = null,
+            string gameplaySceneName = "Gameplay")
         {
             EnsureCameraAndEventSystem();
 
@@ -37,7 +66,15 @@ namespace RPSClash.UI
 
             RectTransform root = CreateRootCanvas("MainMenu_Canvas");
             MainMenuView mainMenuView = CreateMainMenuView(root);
-            menuCtrl.BindReferences(mainMenuView, audio, gameplaySceneName);
+            if (theme != null)
+            {
+                mainMenuView.ApplyTheme(theme);
+                if (theme.menuBgm != null) audio.menuBgm = theme.menuBgm;
+                if (theme.uiSelectClip != null) audio.uiSelectClip = theme.uiSelectClip;
+                if (theme.uiHoverClip != null) audio.uiHoverClip = theme.uiHoverClip;
+            }
+
+            menuCtrl.BindReferences(mainMenuView, audio, theme, gameplaySceneName);
             return menuCtrl;
         }
 
@@ -48,9 +85,51 @@ namespace RPSClash.UI
             List<UpgradeDefinitionSO> upgrades,
             TournamentStateSO tournamentState = null,
             AttackResolvedEventChannelSO attackChannel = null,
-            GameEventChannelSO clashChannel = null)
+            GameEventChannelSO clashChannel = null,
+            GameplayEventChannelBundle eventChannels = null,
+            InputActionAsset inputActions = null,
+            bool wireRuntimeFallbackListeners = true)
+        {
+            return BuildGameplayHierarchyDetailed(
+                balanceConfig,
+                visualSet,
+                opponents,
+                upgrades,
+                tournamentState,
+                attackChannel,
+                clashChannel,
+                eventChannels,
+                inputActions,
+                wireRuntimeFallbackListeners).FlowController;
+        }
+
+        public static GameplaySceneRefs BuildGameplayHierarchyDetailed(
+            GameBalanceConfigSO balanceConfig,
+            ActionVisualSetSO visualSet,
+            List<OpponentProfileSO> opponents,
+            List<UpgradeDefinitionSO> upgrades,
+            TournamentStateSO tournamentState = null,
+            AttackResolvedEventChannelSO attackChannel = null,
+            GameEventChannelSO clashChannel = null,
+            GameplayEventChannelBundle eventChannels = null,
+            InputActionAsset inputActions = null,
+            bool wireRuntimeFallbackListeners = true)
         {
             EnsureCameraAndEventSystem();
+
+            if (eventChannels == null)
+            {
+                eventChannels = new GameplayEventChannelBundle();
+            }
+            if (eventChannels.onAttackResolvedChannel == null && attackChannel != null)
+            {
+                eventChannels.onAttackResolvedChannel = attackChannel;
+            }
+            if (eventChannels.onClashStartedChannel == null && clashChannel != null)
+            {
+                eventChannels.onClashStartedChannel = clashChannel;
+            }
+            eventChannels.EnsureRuntimeDefaults();
 
             // Root Managers
             var systemsObj = new GameObject("RPSClash_Systems");
@@ -82,12 +161,21 @@ namespace RPSClash.UI
             // 7. Debug Panel (F1)
             CreateDebugPanel(root, flow, debugPanel);
 
+            if (tournamentState != null)
+            {
+                tournamentState.BindChannels(
+                    eventChannels.onStageStartedChannel,
+                    eventChannels.onRoundResolvedChannel,
+                    eventChannels.onUpgradeAppliedChannel,
+                    eventChannels.onStageFinishedChannel);
+            }
+
             flow.BindDependencies(
                 balanceConfig,
                 visualSet,
                 tournamentState,
-                attackChannel,
-                clashChannel,
+                eventChannels.onAttackResolvedChannel,
+                eventChannels.onClashStartedChannel,
                 opponents,
                 upgrades,
                 clash,
@@ -98,9 +186,137 @@ namespace RPSClash.UI
                 revealOverlay,
                 clashOverlay,
                 upgradeView,
-                resultView);
+                resultView,
+                eventChannels);
 
-            return flow;
+            // Attach Scene Event Listeners
+            var arenaAttackListener = arena.gameObject.AddComponent<AttackResolvedEventListener>();
+            arenaAttackListener.SetChannel(eventChannels.onAttackResolvedChannel);
+
+            var arenaRoundListener = arena.gameObject.AddComponent<RoundResolvedEventListener>();
+            arenaRoundListener.SetChannel(eventChannels.onRoundResolvedChannel);
+
+            var arenaClashListener = arena.gameObject.AddComponent<GameEventListener>();
+            arenaClashListener.SetChannel(eventChannels.onClashStartedChannel);
+
+            var systemsUpgradeListener = systemsObj.AddComponent<UpgradeEventListener>();
+            systemsUpgradeListener.SetChannel(eventChannels.onUpgradeAppliedChannel);
+
+            var systemsStageStartedListener = systemsObj.AddComponent<GameEventListener>();
+            systemsStageStartedListener.SetChannel(eventChannels.onStageStartedChannel);
+
+            var systemsActionSelectedListener = systemsObj.AddComponent<ActionSelectedEventListener>();
+            systemsActionSelectedListener.SetChannel(eventChannels.onActionSelectedChannel);
+
+            var systemsAudioCueListener = systemsObj.AddComponent<AudioCueEventListener>();
+            systemsAudioCueListener.SetChannel(eventChannels.onAudioCueChannel);
+
+            var dockStageFinishedListener = dock.gameObject.AddComponent<GameEventListener>();
+            dockStageFinishedListener.SetChannel(eventChannels.onStageFinishedChannel);
+
+            // Attach PlayerInput (Invoke Unity Events)
+            InputActionAsset resolvedInputActions = inputActions != null ? inputActions : CreateRuntimeInputActions();
+            var playerInput = systemsObj.AddComponent<PlayerInput>();
+            playerInput.defaultActionMap = "Gameplay";
+            playerInput.actions = resolvedInputActions;
+            playerInput.notificationBehavior = PlayerNotifications.InvokeUnityEvents;
+
+            if (wireRuntimeFallbackListeners)
+            {
+                arenaAttackListener.Response.AddListener(arena.HandleAttackResolved);
+                arenaRoundListener.Response.AddListener(arena.HandleRoundResolved);
+                arenaClashListener.Response.AddListener(arena.HandleClashStartedFeedback);
+
+                systemsUpgradeListener.Response.AddListener(audio.HandleUpgradeApplied);
+                systemsStageStartedListener.Response.AddListener(audio.PlayBattleMusic);
+                systemsActionSelectedListener.Response.AddListener(audio.PlayActionSelected);
+                systemsAudioCueListener.Response.AddListener(audio.HandleAudioCue);
+
+                dockStageFinishedListener.Response.AddListener(dock.DisableInput);
+
+                WireRuntimePlayerInputEvents(playerInput, resolvedInputActions, dock, clash, debugPanel);
+            }
+
+            return new GameplaySceneRefs
+            {
+                FlowController = flow,
+                ClashController = clash,
+                AudioManager = audio,
+                DebugPanel = debugPanel,
+                PlayerInput = playerInput,
+                BattleArena = arena,
+                CommandDock = dock,
+                RevealOverlay = revealOverlay,
+                ClashOverlay = clashOverlay,
+                ArenaAttackResolvedListener = arenaAttackListener,
+                ArenaRoundResolvedListener = arenaRoundListener,
+                ArenaClashStartedListener = arenaClashListener,
+                SystemsUpgradeListener = systemsUpgradeListener,
+                SystemsStageStartedListener = systemsStageStartedListener,
+                SystemsActionSelectedListener = systemsActionSelectedListener,
+                SystemsAudioCueListener = systemsAudioCueListener,
+                DockStageFinishedListener = dockStageFinishedListener
+            };
+        }
+
+        private static void WireRuntimePlayerInputEvents(
+            PlayerInput playerInput,
+            InputActionAsset inputActions,
+            ActionCommandDock dock,
+            ClashController clash,
+            DebugPanelController debugPanel)
+        {
+            if (playerInput == null || inputActions == null) return;
+            InputActionMap map = inputActions.FindActionMap("Gameplay", throwIfNotFound: false);
+            if (map == null) return;
+
+            var events = new List<PlayerInput.ActionEvent>();
+            AddRuntimeInputListener(events, map, "ChooseRock", dock.OnRockInput);
+            AddRuntimeInputListener(events, map, "ChoosePaper", dock.OnPaperInput);
+            AddRuntimeInputListener(events, map, "ChooseScissors", dock.OnScissorsInput);
+            AddRuntimeInputListener(events, map, "ClashTap", clash.OnClashTapInput);
+            AddRuntimeInputListener(events, map, "ToggleDebug", debugPanel.OnToggleDebugInput);
+            playerInput.actionEvents = events.ToArray();
+        }
+
+        private static void AddRuntimeInputListener(
+            List<PlayerInput.ActionEvent> events,
+            InputActionMap map,
+            string actionName,
+            UnityAction<InputAction.CallbackContext> callback)
+        {
+            InputAction action = map.FindAction(actionName, throwIfNotFound: false);
+            if (action == null || callback == null) return;
+            var evt = new PlayerInput.ActionEvent(action);
+            evt.AddListener(callback);
+            events.Add(evt);
+        }
+
+        private static InputActionAsset CreateRuntimeInputActions()
+        {
+            var asset = ScriptableObject.CreateInstance<InputActionAsset>();
+            var map = new InputActionMap("Gameplay");
+
+            InputAction rock = map.AddAction("ChooseRock", InputActionType.Button);
+            rock.AddBinding("<Keyboard>/1");
+            rock.AddBinding("<Keyboard>/a");
+
+            InputAction paper = map.AddAction("ChoosePaper", InputActionType.Button);
+            paper.AddBinding("<Keyboard>/2");
+            paper.AddBinding("<Keyboard>/s");
+
+            InputAction scissors = map.AddAction("ChooseScissors", InputActionType.Button);
+            scissors.AddBinding("<Keyboard>/3");
+            scissors.AddBinding("<Keyboard>/d");
+
+            InputAction clashTap = map.AddAction("ClashTap", InputActionType.Button);
+            clashTap.AddBinding("<Keyboard>/space");
+
+            InputAction toggleDebug = map.AddAction("ToggleDebug", InputActionType.Button);
+            toggleDebug.AddBinding("<Keyboard>/f1");
+
+            asset.AddActionMap(map);
+            return asset;
         }
 
         private static void EnsureCameraAndEventSystem()
@@ -335,9 +551,14 @@ namespace RPSClash.UI
 
         private static ActionRevealOverlay CreateRevealOverlay(RectTransform root)
         {
-            GameObject overlayObj = CreatePanel("ActionRevealOverlay", root, new Color(0.04f, 0.06f, 0.10f, 0.62f));
+            // Keep root active so Event Channel listeners stay subscribed; toggle VisualRoot child instead.
+            var overlayObj = new GameObject("ActionRevealOverlay", typeof(RectTransform));
+            overlayObj.transform.SetParent(root, false);
             StretchFull(overlayObj.GetComponent<RectTransform>());
-            var rect = overlayObj.GetComponent<RectTransform>();
+
+            GameObject visualRoot = CreatePanel("VisualRoot", overlayObj.GetComponent<RectTransform>(), new Color(0.04f, 0.06f, 0.10f, 0.62f));
+            var rect = visualRoot.GetComponent<RectTransform>();
+            StretchFull(rect);
 
             GameObject pCard = CreateImageObj("PlayerRevealCard", rect, UiFontHelper.GetRoundedRectSprite(), new Color(0.2f, 0.48f, 0.78f, 0.96f));
             var pRect = pCard.GetComponent<RectTransform>();
@@ -355,14 +576,19 @@ namespace RPSClash.UI
             SetAnchors(banner.GetComponent<RectTransform>(), 0.15f, 0.74f, 0.85f, 0.90f);
 
             var view = overlayObj.AddComponent<ActionRevealOverlay>();
-            view.BindReferences(pRect, pText, pCard.GetComponent<Image>(), aRect, aText, aCard.GetComponent<Image>(), banner);
-            overlayObj.SetActive(false);
+            view.BindReferences(pRect, pText, pCard.GetComponent<Image>(), aRect, aText, aCard.GetComponent<Image>(), banner, visualRoot);
+            visualRoot.SetActive(false);
             return view;
         }
 
         private static ClashOverlayView CreateClashOverlay(RectTransform root)
         {
-            GameObject backdrop = CreatePanel("ClashOverlay", root, new Color(0.04f, 0.05f, 0.09f, 0.76f));
+            // Keep root active so Event Channel listeners stay subscribed; toggle VisualRoot child instead.
+            var rootObj = new GameObject("ClashOverlay", typeof(RectTransform));
+            rootObj.transform.SetParent(root, false);
+            StretchFull(rootObj.GetComponent<RectTransform>());
+
+            GameObject backdrop = CreatePanel("VisualRoot", rootObj.GetComponent<RectTransform>(), new Color(0.04f, 0.05f, 0.09f, 0.76f));
             StretchFull(backdrop.GetComponent<RectTransform>());
 
             GameObject panel = CreateImageObj("ClashPanel", backdrop.GetComponent<RectTransform>(), UiFontHelper.GetRoundedRectSprite(), new Color(0.12f, 0.15f, 0.22f, 0.98f));
@@ -390,7 +616,7 @@ namespace RPSClash.UI
             markerRect.anchorMax = new Vector2(0.5f, 0.5f);
             markerRect.sizeDelta = new Vector2(12f, 64f);
 
-            Text pFormula = CreateText("PlayerFormula", panelRect, "YOU: 0/20", 24, TextAnchor.MiddleLeft, FontStyle.Bold, new Color(0.58f, 0.86f, 1f, 1f));
+            Text pFormula = CreateText("PlayerFormula", panelRect, "YOU: 0 taps", 24, TextAnchor.MiddleLeft, FontStyle.Bold, new Color(0.58f, 0.86f, 1f, 1f));
             SetAnchors(pFormula.GetComponent<RectTransform>(), 0.08f, 0.28f, 0.65f, 0.40f);
 
             Text aiScore = CreateText("AiScore", panelRect, "FOE SCORE: 0", 24, TextAnchor.MiddleRight, FontStyle.Bold, new Color(1f, 0.62f, 0.62f, 1f));
@@ -402,8 +628,8 @@ namespace RPSClash.UI
             Text resultTxt = CreateText("ClashResult", panelRect, "", 32, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
             SetAnchors(resultTxt.GetComponent<RectTransform>(), 0.10f, 0.02f, 0.90f, 0.13f);
 
-            var view = backdrop.AddComponent<ClashOverlayView>();
-            view.BindReferences(panelRect, title, countdown, pFormula, aiScore, spacePrompt, resultTxt, pFillRect, markerRect);
+            var view = rootObj.AddComponent<ClashOverlayView>();
+            view.BindReferences(panelRect, title, countdown, pFormula, aiScore, spacePrompt, resultTxt, pFillRect, markerRect, backdrop);
             backdrop.SetActive(false);
             return view;
         }
@@ -492,6 +718,10 @@ namespace RPSClash.UI
             Text title = CreateText("GameTitle", rect, "RPS CLASH", 88, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(1f, 0.85f, 0.25f, 1f));
             SetAnchors(title.GetComponent<RectTransform>(), 0.15f, 0.62f, 0.85f, 0.84f);
 
+            GameObject logoObj = CreateImageObj("TitleLogo", rect, null, Color.white);
+            SetAnchors(logoObj.GetComponent<RectTransform>(), 0.22f, 0.62f, 0.78f, 0.88f);
+            logoObj.SetActive(false);
+
             Text tagline = CreateText("Tagline", rect, "Three choices. One winner. No mercy.", 28, TextAnchor.MiddleCenter, FontStyle.Italic, new Color(0.78f, 0.84f, 0.94f, 1f));
             SetAnchors(tagline.GetComponent<RectTransform>(), 0.20f, 0.54f, 0.80f, 0.63f);
 
@@ -500,7 +730,15 @@ namespace RPSClash.UI
             (Button exitBtn, _) = CreateMenuButton("ExitButton", rect, "EXIT", new Vector2(0.36f, 0.11f), new Vector2(0.64f, 0.21f), new Color(0.55f, 0.24f, 0.26f, 1f));
 
             var view = backdrop.AddComponent<MainMenuView>();
-            view.BindReferences(playBtn, muteBtn, muteTxt, exitBtn);
+            view.BindReferences(
+                backdrop.GetComponent<Image>(),
+                logoObj.GetComponent<Image>(),
+                title,
+                tagline,
+                playBtn,
+                muteBtn,
+                muteTxt,
+                exitBtn);
             return view;
         }
 

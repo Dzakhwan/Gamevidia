@@ -12,6 +12,24 @@ namespace RPSClash.Events
         [SerializeField] private GameEventChannelSO channel;
         [SerializeField] private UnityEvent response = new UnityEvent();
 
+        public GameEventChannelSO Channel => channel;
+        public UnityEvent Response => response;
+
+        public void SetChannel(GameEventChannelSO newChannel)
+        {
+            if (isActiveAndEnabled && channel != null)
+            {
+                channel.OnEventRaised.RemoveListener(OnEventRaised);
+            }
+
+            channel = newChannel;
+
+            if (isActiveAndEnabled && channel != null)
+            {
+                channel.OnEventRaised.AddListener(OnEventRaised);
+            }
+        }
+
         private void OnEnable()
         {
             if (channel != null)

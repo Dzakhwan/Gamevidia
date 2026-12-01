@@ -36,7 +36,7 @@ namespace RPSClash.Data
         [SerializeField] private int clashMultiplier = 1;
         [SerializeField] private int clashFlatBonus;
         [SerializeField] private int clashCritBonus;
-        [SerializeField] private int clashMaxValidInputs = 20;
+        [SerializeField] private float clashMinInputInterval = ClashModifiers.DefaultMinInputInterval;
         [SerializeField] private List<string> ownedUpgradeLabels = new List<string>();
 
         private ActionSet _playerActions = new ActionSet();
@@ -152,7 +152,7 @@ namespace RPSClash.Data
             clashMultiplier = _playerClashModifiers.InputMultiplier;
             clashFlatBonus = _playerClashModifiers.FlatBonus;
             clashCritBonus = _playerClashModifiers.CritBonus;
-            clashMaxValidInputs = _playerClashModifiers.MaxValidInputs;
+            clashMinInputInterval = _playerClashModifiers.MinInputInterval;
 
             ownedUpgradeLabels.Clear();
             ownedUpgradeLabels.AddRange(_playerClashModifiers.OwnedLabels);

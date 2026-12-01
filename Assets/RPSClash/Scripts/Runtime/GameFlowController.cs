@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using RPSClash.Data;
 using RPSClash.Domain.Logic;
+using RPSClash.Domain.Logic.AI;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
 using RPSClash.UI;
@@ -18,6 +19,7 @@ namespace RPSClash.Runtime
     /// <summary>
     /// Top-level 10-state game flow orchestrator powered by ScriptableObject Architecture
     /// (<see cref="TournamentStateSO"/> + SO Event Channels) and Unity 6 native <see cref="Awaitable"/>.
+    /// Communicates with arena, overlays, command dock, and audio strictly via UnityEvents and Event Channels.
     /// </summary>
     public sealed class GameFlowController : MonoBehaviour
     {
@@ -31,6 +33,7 @@ namespace RPSClash.Runtime
         [Header("ScriptableObject Event Channels")]
         [SerializeField] private AttackResolvedEventChannelSO onAttackResolvedChannel;
         [SerializeField] private GameEventChannelSO onClashStartedChannel;
+        [SerializeField] private GameplayEventChannelBundle eventChannels = new GameplayEventChannelBundle();
 
         [Header("Runtime Systems")]
         [SerializeField] private ClashController clashController;
@@ -61,6 +64,7 @@ namespace RPSClash.Runtime
         public UnityEvent OnPlayerWinRound => onPlayerWinRound;
         public UnityEvent OnAIWinRound => onAIWinRound;
         public UnityEvent OnRoundDraw => onRoundDraw;
+        public GameplayEventChannelBundle EventChannels => eventChannels;
 
         private readonly AIDecisionEngine _aiDecisionEngine = new AIDecisionEngine();
         private readonly IRandomProvider _rng = new SystemRandomProvider();
@@ -70,13 +74,20 @@ namespace RPSClash.Runtime
         private ClashModifiers _currentEnemyModifiers;
 
         private bool _forceClashNextRound;
+        private ActionType _lastPlayerAction;
+        private ActionType _lastAiAction;
+        private int _lastPlayerLevel = 1;
+        private int _lastAiLevel = 1;
+        private bool _hasPendingRoundForAI;
         private string _lastDebugResolutionLog = "No rounds played yet.";
         private float _lastCountdownSecond = -1f;
         private CancellationTokenSource _flowCts;
+        private bool _fallbackInspectorEventsWired;
 
         public GameState CurrentState { get; private set; } = GameState.MainMenu;
         public TournamentStateSO TournamentState => tournamentState;
         public string LastDebugResolutionLog => _lastDebugResolutionLog;
+        public AIMLTelemetry LastAITelemetry => _aiDecisionEngine.LastTelemetry;
 
         public void BindDependencies(
             GameBalanceConfigSO balance,
@@ -94,13 +105,17 @@ namespace RPSClash.Runtime
             ActionRevealOverlay reveal,
             ClashOverlayView clashView,
             UpgradeSelectionView upgradeView,
-            ResultScreenView resultView)
+            ResultScreenView resultView,
+            GameplayEventChannelBundle channels = null)
         {
+            UnsubscribeChannelEvents();
+
             if (balance != null) balanceConfig = balance;
             if (visuals != null) actionVisualSet = visuals;
             if (stateAsset != null) tournamentState = stateAsset;
             if (attackChannel != null) onAttackResolvedChannel = attackChannel;
             if (clashChannel != null) onClashStartedChannel = clashChannel;
+            if (channels != null) eventChannels = channels;
             if (opponents != null && opponents.Count > 0) stageOpponents = opponents;
             if (upgrades != null && upgrades.Count > 0) upgradePool = upgrades;
 
@@ -114,6 +129,13 @@ namespace RPSClash.Runtime
             upgradeSelectionView = upgradeView;
             resultScreenView = resultView;
 
+            EnsureEventChannels();
+            BindChannelsToSubsystems();
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannelEvents();
+            }
+            WireFallbackInspectorEventsIfEmpty();
             HookViewEvents();
         }
 
@@ -123,8 +145,21 @@ namespace RPSClash.Runtime
             if (audioManager == null) audioManager = GetComponent<AudioManager>() ?? gameObject.AddComponent<AudioManager>();
 
             EnsureDefaultData();
-            tournamentState.ResetTournament(balanceConfig.baseMaxValidInputs, balanceConfig.baseMinInputInterval);
+            BindChannelsToSubsystems();
+            _aiDecisionEngine.Configure(balanceConfig.BuildAIMLConfig());
+            tournamentState.ResetTournament(ClashModifiers.DefaultMaxValidInputs, balanceConfig.baseMinInputInterval);
+            WireFallbackInspectorEventsIfEmpty();
             HookViewEvents();
+        }
+
+        private void OnEnable()
+        {
+            SubscribeChannelEvents();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeChannelEvents();
         }
 
         private void Start()
@@ -161,21 +196,19 @@ namespace RPSClash.Runtime
             if (battleArenaView != null) battleArenaView.gameObject.SetActive(false);
             if (commandDock != null) commandDock.gameObject.SetActive(false);
             mainMenuView.Show(audioManager != null && audioManager.IsMuted);
-            if (audioManager != null) audioManager.PlayMenuMusic();
+            RaiseAudioCue(AudioCueType.MenuMusic);
         }
 
         public void StartTournament()
         {
             EnsureDefaultData();
-            tournamentState.ResetTournament(balanceConfig.baseMaxValidInputs, balanceConfig.baseMinInputInterval);
+            _aiDecisionEngine.Configure(balanceConfig.BuildAIMLConfig());
+            tournamentState.ResetTournament(ClashModifiers.DefaultMaxValidInputs, balanceConfig.baseMinInputInterval);
             _aiDecisionEngine.ResetHistory();
+            _hasPendingRoundForAI = false;
 
             if (mainMenuView != null) mainMenuView.Hide();
-            if (audioManager != null)
-            {
-                audioManager.PlayUiSelect();
-                audioManager.PlayBattleMusic();
-            }
+            RaiseAudioCue(AudioCueType.UiSelect);
 
             StartStage(0);
         }
@@ -230,37 +263,35 @@ namespace RPSClash.Runtime
             _currentEnemyModifiers = _currentOpponent.BuildClashModifiers(balanceConfig);
             _aiDecisionEngine.ResetHistory();
 
+            HideAllOverlays();
+            if (battleArenaView != null && !battleArenaView.gameObject.activeSelf)
+            {
+                battleArenaView.gameObject.SetActive(true);
+            }
+            if (commandDock != null && !commandDock.gameObject.activeSelf)
+            {
+                commandDock.gameObject.SetActive(true);
+            }
+
             MatchStateModel match = tournamentState.StartStage(
                 stageIndex,
                 _currentOpponent.targetWins,
                 _currentOpponent.eliminationLosses);
 
-            HideAllOverlays();
-            if (battleArenaView != null)
-            {
-                battleArenaView.gameObject.SetActive(true);
-                battleArenaView.SetupStage(
-                    _currentOpponent,
-                    stageIndex + 1,
-                    stageOpponents.Count,
-                    match.RoundNumber,
-                    tournamentState.PlayerActions,
-                    tournamentState.PlayerClashModifiers,
-                    match.PlayerRemainingHp,
-                    match.EliminationLosses,
-                    _currentEnemyActions,
-                    _currentEnemyModifiers,
-                    match.EnemyRemainingHp,
-                    match.TargetWins);
-            }
-
-            if (commandDock != null)
-            {
-                commandDock.gameObject.SetActive(true);
-                commandDock.SetInputEnabled(false);
-                commandDock.RefreshActionCards(tournamentState.PlayerActions, actionVisualSet);
-                commandDock.SetDialogue(_currentOpponent.opponentName, _currentOpponent.introDialogue);
-            }
+            eventChannels.onStageSetupChannel?.Raise(new StageSetupPayload(
+                _currentOpponent,
+                stageIndex + 1,
+                stageOpponents.Count,
+                match.RoundNumber,
+                tournamentState.PlayerActions,
+                tournamentState.PlayerClashModifiers,
+                match.PlayerRemainingHp,
+                match.EliminationLosses,
+                _currentEnemyActions,
+                _currentEnemyModifiers,
+                match.EnemyRemainingHp,
+                match.TargetWins,
+                actionVisualSet));
 
             _ = PrepareMatchAsync(ct);
         }
@@ -281,22 +312,9 @@ namespace RPSClash.Runtime
             clashController.StopAndReset();
             HideAllOverlays();
 
-            if (battleArenaView != null && tournamentState.CurrentMatch != null)
-            {
-                battleArenaView.UpdateRoundHeader(
-                    tournamentState.CurrentStageIndex + 1,
-                    stageOpponents.Count,
-                    tournamentState.CurrentMatch.RoundNumber);
-                battleArenaView.SetEnemyExpression(NpcExpression.Idle);
-                battleArenaView.SetPlayerPose("YOUR MOVE");
-            }
-
-            if (commandDock != null)
-            {
-                commandDock.RefreshActionCards(tournamentState.PlayerActions, actionVisualSet);
-                commandDock.SetInputEnabled(true);
-                commandDock.SetDialogue("YOUR TURN", "Choose ROCK [1], PAPER [2], or SCISSORS [3]!", typewriter: false);
-            }
+            RefreshArenaAndDock();
+            eventChannels.onPlayerSelectingChannel?.Raise();
+            RaiseDialogue("YOUR TURN", "Choose ROCK [1], PAPER [2], or SCISSORS [3]!", typewriter: false);
         }
 
         private void HandlePlayerActionSelected(ActionType playerAction)
@@ -306,20 +324,24 @@ namespace RPSClash.Runtime
                 return;
             }
 
-            if (commandDock != null) commandDock.SetInputEnabled(false);
-            if (audioManager != null) audioManager.PlayActionSelected(playerAction);
+            var aiContext = new AIDecisionContext(
+                _currentOpponent.difficulty,
+                tournamentState.PlayerActions,
+                _currentEnemyActions);
 
             ActionType aiAction = _forceClashNextRound
                 ? playerAction
-                : _aiDecisionEngine.ChooseAction(_currentOpponent.difficulty, _rng);
+                : _aiDecisionEngine.ChooseAction(in aiContext, _rng);
 
             int playerLevel = tournamentState.PlayerActions.GetLevel(playerAction);
-            int aiLevel = _forceClashNextRound
-                ? playerLevel
-                : _currentEnemyActions.GetLevel(aiAction);
+            int aiLevel = _currentEnemyActions.GetLevel(aiAction);
             _forceClashNextRound = false;
 
-            _aiDecisionEngine.ObservePlayerAction(playerAction);
+            _lastPlayerAction = playerAction;
+            _lastAiAction = aiAction;
+            _lastPlayerLevel = playerLevel;
+            _lastAiLevel = aiLevel;
+            _hasPendingRoundForAI = true;
 
             CancellationToken ct = ResetFlowCancellationToken();
             _ = ResolveActionsAsync(playerAction, playerLevel, aiAction, aiLevel, ct);
@@ -338,68 +360,62 @@ namespace RPSClash.Runtime
                 MatchOutcome outcome = RPSResolver.Resolve(playerAction, playerLevel, aiAction, aiLevel);
 
                 onAttackResolved?.Invoke(playerAction, aiAction, outcome);
-                if (onAttackResolvedChannel != null)
-                {
-                    onAttackResolvedChannel.Raise(playerAction, aiAction, outcome);
-                }
+                eventChannels.onAttackResolvedChannel?.Raise(playerAction, aiAction, outcome);
 
                 _lastDebugResolutionLog =
                     $"R{tournamentState.CurrentMatch.RoundNumber}: Player {playerAction} Lv.{playerLevel} vs {_currentOpponent.opponentName} {aiAction} Lv.{aiLevel} -> {outcome}";
 
-                if (audioManager != null) audioManager.PlayReveal();
-                if (actionRevealOverlay != null)
-                {
-                    actionRevealOverlay.ShowReveal(playerAction, playerLevel, aiAction, aiLevel, outcome);
-                }
+                eventChannels.onAttackRevealChannel?.Raise(new AttackRevealPayload(
+                    playerAction,
+                    playerLevel,
+                    aiAction,
+                    aiLevel,
+                    outcome,
+                    _currentOpponent.opponentName));
 
-                if (commandDock != null)
-                {
-                    commandDock.SetDialogue(
-                        "REVEAL",
-                        $"You chose {playerAction} Lv.{playerLevel} vs {_currentOpponent.opponentName}'s {aiAction} Lv.{aiLevel}!",
-                        typewriter: false);
-                }
+                RaiseDialogue(
+                    "REVEAL",
+                    $"You chose {playerAction} Lv.{playerLevel} vs {_currentOpponent.opponentName}'s {aiAction} Lv.{aiLevel}!",
+                    typewriter: false);
 
                 await Awaitable.WaitForSecondsAsync(balanceConfig.revealDuration, ct);
 
-                if (actionRevealOverlay != null) actionRevealOverlay.Hide();
+                eventChannels.onHideRevealOverlayChannel?.Raise();
 
                 if (outcome == MatchOutcome.Clash)
                 {
-                    StartClashPhase(playerAction, playerLevel);
+                    StartClashPhase(playerAction, playerLevel, aiLevel);
                     return;
                 }
 
-                string resultLine = BuildRoundLogText(playerAction, playerLevel, aiAction, aiLevel, outcome);
+                string resultLine = BuildRoundLogText(playerAction, aiAction, outcome);
                 await HandleRoundEndAsync(outcome, wasFromClash: false, resultLine, ct);
             }
             catch (OperationCanceledException) { }
         }
 
-        private void StartClashPhase(ActionType matchedAction, int level)
+        private void StartClashPhase(ActionType matchedAction, int playerLevel, int aiLevel)
         {
             CurrentState = GameState.Clash;
             _lastCountdownSecond = Mathf.Ceil(balanceConfig.clashDuration);
 
+            ClashModifiers effectivePlayerMods = tournamentState.PlayerClashModifiers.WithActionLevel(
+                playerLevel,
+                balanceConfig.actionLevelClashFlatBonus);
+            ClashModifiers effectiveAiMods = _currentEnemyModifiers.WithActionLevel(
+                aiLevel,
+                balanceConfig.actionLevelClashFlatBonus);
+
             onClashStarted?.Invoke();
-            if (onClashStartedChannel != null) onClashStartedChannel.Raise();
+            eventChannels.onClashStartedChannel?.Raise();
 
-            if (audioManager != null) audioManager.PlayClashStart();
-            if (battleArenaView != null)
-            {
-                battleArenaView.SetEnemyExpression(NpcExpression.Surprised);
-                battleArenaView.PlayOutcomeFeedback(MatchOutcome.Clash);
-            }
-
-            if (commandDock != null)
-            {
-                commandDock.SetDialogue(_currentOpponent.opponentName, _currentOpponent.clashStartDialogue, typewriter: false);
-            }
-
-            if (clashOverlayView != null)
-            {
-                clashOverlayView.ShowClashStart(matchedAction, level, tournamentState.PlayerClashModifiers);
-            }
+            RaiseDialogue(_currentOpponent.opponentName, _currentOpponent.clashStartDialogue, typewriter: false);
+            eventChannels.onClashStartDataChannel?.Raise(new ClashStartPayload(
+                matchedAction,
+                playerLevel,
+                aiLevel,
+                effectivePlayerMods,
+                effectiveAiMods));
 
             int aiRaw = _aiDecisionEngine.GenerateSimulatedRawInputs(
                 _currentOpponent.rawClashInputsMin,
@@ -408,40 +424,27 @@ namespace RPSClash.Runtime
 
             clashController.BeginClash(
                 balanceConfig.clashDuration,
-                tournamentState.PlayerClashModifiers,
-                _currentEnemyModifiers,
+                effectivePlayerMods,
+                effectiveAiMods,
                 aiRaw,
                 _rng);
         }
 
-        private void HandleClashUpdated(ClashUpdateData data)
+        private void HandleClashCountdownTick(ClashUpdateData data)
         {
             if (CurrentState != GameState.Clash) return;
-
-            if (clashOverlayView != null)
-            {
-                clashOverlayView.UpdateClashProgress(
-                    data.TimeRemaining,
-                    data.PlayerInputs,
-                    data.PlayerMaxInputs,
-                    data.PlayerScore,
-                    data.AiScore,
-                    data.InputAccepted,
-                    data.InputCapped);
-            }
-
-            if (data.InputAccepted && audioManager != null)
-            {
-                float progress = data.PlayerMaxInputs > 0 ? (float)data.PlayerInputs / data.PlayerMaxInputs : 0f;
-                audioManager.PlayClashTap(progress);
-            }
 
             float ceilSec = Mathf.Ceil(data.TimeRemaining);
             if (ceilSec < _lastCountdownSecond && ceilSec > 0f)
             {
                 _lastCountdownSecond = ceilSec;
-                if (audioManager != null) audioManager.PlayClashCountdownTick();
+                RaiseAudioCue(AudioCueType.ClashCountdownTick);
             }
+        }
+
+        private void HandleClashCompleted(ClashFinishedPayload payload)
+        {
+            HandleClashCompleted(payload.PlayerFinalScore, payload.AiFinalScore, payload.Outcome);
         }
 
         private void HandleClashCompleted(int playerFinalScore, int aiFinalScore, MatchOutcome outcome)
@@ -449,18 +452,6 @@ namespace RPSClash.Runtime
             if (CurrentState != GameState.Clash) return;
 
             _lastDebugResolutionLog += $" | Clash Final: {playerFinalScore} vs {aiFinalScore} -> {outcome}";
-
-            if (clashOverlayView != null)
-            {
-                clashOverlayView.ShowClashFinished(playerFinalScore, aiFinalScore, outcome);
-            }
-
-            if (audioManager != null)
-            {
-                if (outcome == MatchOutcome.PlayerWin) audioManager.PlayClashWin();
-                else if (outcome == MatchOutcome.AIWin) audioManager.PlayClashLose();
-                else audioManager.PlayRoundDraw();
-            }
 
             string summary = outcome switch
             {
@@ -478,7 +469,7 @@ namespace RPSClash.Runtime
             try
             {
                 await Awaitable.WaitForSecondsAsync(0.95f, ct);
-                if (clashOverlayView != null) clashOverlayView.Hide();
+                eventChannels.onHideClashOverlayChannel?.Raise();
                 await HandleRoundEndAsync(outcome, wasFromClash: true, summary, ct);
             }
             catch (OperationCanceledException) { }
@@ -493,6 +484,16 @@ namespace RPSClash.Runtime
             try
             {
                 CurrentState = GameState.RoundResult;
+                if (_hasPendingRoundForAI)
+                {
+                    _hasPendingRoundForAI = false;
+                    _aiDecisionEngine.ObserveRoundResult(
+                        _lastPlayerAction,
+                        _lastAiAction,
+                        outcome,
+                        _lastAiLevel - _lastPlayerLevel);
+                }
+
                 tournamentState.RecordRoundOutcome(outcome, wasFromClash);
 
                 if (outcome == MatchOutcome.PlayerWin) onPlayerWinRound?.Invoke();
@@ -501,35 +502,12 @@ namespace RPSClash.Runtime
 
                 RefreshArenaAndDock();
 
-                if (battleArenaView != null)
-                {
-                    battleArenaView.PlayOutcomeFeedback(outcome);
-                    if (outcome == MatchOutcome.PlayerWin)
-                    {
-                        battleArenaView.SetEnemyExpression(NpcExpression.Angry);
-                        if (audioManager != null) audioManager.PlayRoundWin();
-                    }
-                    else if (outcome == MatchOutcome.AIWin)
-                    {
-                        battleArenaView.SetEnemyExpression(NpcExpression.Happy);
-                        if (audioManager != null) audioManager.PlayRoundLose();
-                    }
-                    else
-                    {
-                        battleArenaView.SetEnemyExpression(NpcExpression.Confident);
-                        if (audioManager != null) audioManager.PlayRoundDraw();
-                    }
-                }
-
-                if (commandDock != null)
-                {
-                    string reaction = outcome == MatchOutcome.PlayerWin
-                        ? _currentOpponent.loseRoundDialogue
-                        : outcome == MatchOutcome.AIWin
-                            ? _currentOpponent.winRoundDialogue
-                            : "Tie round — stalemate continues!";
-                    commandDock.SetDialogue("ROUND RESULT", $"{message}\n\"{_currentOpponent.opponentName}: {reaction}\"");
-                }
+                string reaction = outcome == MatchOutcome.PlayerWin
+                    ? _currentOpponent.loseRoundDialogue
+                    : outcome == MatchOutcome.AIWin
+                        ? _currentOpponent.winRoundDialogue
+                        : "Tie round — stalemate continues!";
+                RaiseDialogue("ROUND RESULT", $"{message}\n\"{_currentOpponent.opponentName}: {reaction}\"");
 
                 await Awaitable.WaitForSecondsAsync(balanceConfig.roundResultDuration, ct);
 
@@ -551,24 +529,14 @@ namespace RPSClash.Runtime
             {
                 CurrentState = GameState.StageResult;
                 bool wonStage = tournamentState.CurrentMatch.IsPlayerStageWinner;
+                string stageDialogue = wonStage ? _currentOpponent.defeatDialogue : _currentOpponent.winRoundDialogue;
 
-                if (battleArenaView != null)
-                {
-                    battleArenaView.SetEnemyExpression(wonStage ? NpcExpression.Defeated : NpcExpression.Happy);
-                }
-
-                if (commandDock != null)
-                {
-                    commandDock.SetDialogue(
-                        _currentOpponent.opponentName,
-                        wonStage ? _currentOpponent.defeatDialogue : _currentOpponent.winRoundDialogue);
-                }
-
-                if (audioManager != null)
-                {
-                    if (wonStage) audioManager.PlayStageVictory();
-                    else audioManager.PlayStageDefeat();
-                }
+                eventChannels.onStageResultChannel?.Raise(new StageResultPayload(
+                    wonStage,
+                    _currentOpponent.opponentName,
+                    stageDialogue));
+                RaiseDialogue(_currentOpponent.opponentName, stageDialogue);
+                RaiseAudioCue(wonStage ? AudioCueType.StageVictory : AudioCueType.StageDefeat);
 
                 await Awaitable.WaitForSecondsAsync(balanceConfig.stageResultDuration, ct);
 
@@ -613,7 +581,6 @@ namespace RPSClash.Runtime
             if (CurrentState != GameState.UpgradeSelection || chosen == null) return;
 
             tournamentState.ApplyPlayerUpgrade(chosen);
-            if (audioManager != null) audioManager.PlayUpgradeAcquired();
             if (upgradeSelectionView != null) upgradeSelectionView.Hide();
 
             StartStage(tournamentState.CurrentStageIndex + 1);
@@ -639,7 +606,7 @@ namespace RPSClash.Runtime
         {
             CurrentState = GameState.TournamentVictory;
             HideAllOverlays();
-            if (audioManager != null) audioManager.PlayTournamentVictory();
+            RaiseAudioCue(AudioCueType.TournamentVictory);
 
             if (resultScreenView != null)
             {
@@ -691,46 +658,45 @@ namespace RPSClash.Runtime
         {
             if (tournamentState?.CurrentMatch == null) return;
 
-            if (battleArenaView != null)
-            {
-                battleArenaView.RefreshHudState(
-                    tournamentState.CurrentMatch.PlayerRemainingHp,
-                    tournamentState.CurrentMatch.EnemyRemainingHp,
-                    tournamentState.PlayerActions,
-                    tournamentState.PlayerClashModifiers,
-                    _currentEnemyActions,
-                    _currentEnemyModifiers);
-            }
+            eventChannels.onArenaHudRefreshChannel?.Raise(new ArenaHudRefreshPayload(
+                tournamentState.CurrentStageIndex + 1,
+                stageOpponents.Count,
+                tournamentState.CurrentMatch.RoundNumber,
+                tournamentState.CurrentMatch.PlayerRemainingHp,
+                tournamentState.CurrentMatch.EnemyRemainingHp,
+                tournamentState.PlayerActions,
+                tournamentState.PlayerClashModifiers,
+                _currentEnemyActions,
+                _currentEnemyModifiers,
+                actionVisualSet));
+        }
 
-            if (commandDock != null)
-            {
-                commandDock.RefreshActionCards(tournamentState.PlayerActions, actionVisualSet);
-            }
+        private void RaiseDialogue(string speaker, string message, bool typewriter = true)
+        {
+            eventChannels.onDialogueChannel?.Raise(new DialoguePayload(speaker, message, typewriter));
+        }
+
+        private void RaiseAudioCue(AudioCueType cueType, ActionType actionType = ActionType.Rock, float progress01 = 0f)
+        {
+            eventChannels.onAudioCueChannel?.Raise(new AudioCuePayload(cueType, actionType, progress01));
         }
 
         private string BuildRoundLogText(
             ActionType playerAction,
-            int playerLevel,
             ActionType aiAction,
-            int aiLevel,
             MatchOutcome outcome)
         {
             if (outcome == MatchOutcome.PlayerWin)
             {
-                return playerAction == aiAction
-                    ? $"{playerAction} Lv.{playerLevel} overpowered {_currentOpponent.opponentName}'s Lv.{aiLevel}!"
-                    : $"{playerAction} defeated {_currentOpponent.opponentName}'s {aiAction}!";
+                return $"{playerAction} defeated {_currentOpponent.opponentName}'s {aiAction}!";
             }
 
-            return playerAction == aiAction
-                ? $"{_currentOpponent.opponentName}'s {aiAction} Lv.{aiLevel} outleveled your Lv.{playerLevel}!"
-                : $"{_currentOpponent.opponentName}'s {aiAction} countered your {playerAction}!";
+            return $"{_currentOpponent.opponentName}'s {aiAction} countered your {playerAction}!";
         }
 
         private void HideAllOverlays()
         {
-            if (actionRevealOverlay != null) actionRevealOverlay.Hide();
-            if (clashOverlayView != null) clashOverlayView.Hide();
+            eventChannels.onHideOverlaysChannel?.Raise();
             if (upgradeSelectionView != null) upgradeSelectionView.Hide();
             if (resultScreenView != null) resultScreenView.Hide();
         }
@@ -773,22 +739,194 @@ namespace RPSClash.Runtime
             {
                 stageOpponents = DefaultDataFactory.CreateDefaultOpponents(upgradePool);
             }
+
+            EnsureEventChannels();
+        }
+
+        private void EnsureEventChannels()
+        {
+            if (eventChannels == null)
+            {
+                eventChannels = new GameplayEventChannelBundle();
+            }
+
+            if (eventChannels.onAttackResolvedChannel == null && onAttackResolvedChannel != null)
+            {
+                eventChannels.onAttackResolvedChannel = onAttackResolvedChannel;
+            }
+            if (eventChannels.onClashStartedChannel == null && onClashStartedChannel != null)
+            {
+                eventChannels.onClashStartedChannel = onClashStartedChannel;
+            }
+
+            eventChannels.EnsureRuntimeDefaults();
+
+            onAttackResolvedChannel = eventChannels.onAttackResolvedChannel;
+            onClashStartedChannel = eventChannels.onClashStartedChannel;
+
+            if (tournamentState != null)
+            {
+                tournamentState.BindChannels(
+                    tournamentState.onStageStartedChannel != null ? tournamentState.onStageStartedChannel : eventChannels.onStageStartedChannel,
+                    tournamentState.onRoundResolvedChannel != null ? tournamentState.onRoundResolvedChannel : eventChannels.onRoundResolvedChannel,
+                    tournamentState.onUpgradeAppliedChannel != null ? tournamentState.onUpgradeAppliedChannel : eventChannels.onUpgradeAppliedChannel,
+                    tournamentState.onStageFinishedChannel != null ? tournamentState.onStageFinishedChannel : eventChannels.onStageFinishedChannel);
+            }
+        }
+
+        private void BindChannelsToSubsystems()
+        {
+            if (eventChannels == null) return;
+
+            if (clashController != null)
+            {
+                clashController.BindEventChannels(eventChannels.onClashUpdatedChannel, eventChannels.onClashFinishedChannel);
+            }
+
+            if (audioManager != null)
+            {
+                audioManager.BindEventChannels(eventChannels.onClashUpdatedChannel, eventChannels.onClashFinishedChannel);
+            }
+
+            if (battleArenaView != null)
+            {
+                battleArenaView.BindEventChannels(
+                    eventChannels.onStageSetupChannel,
+                    eventChannels.onArenaHudRefreshChannel,
+                    eventChannels.onStageResultChannel,
+                    eventChannels.onPlayerSelectingChannel);
+            }
+
+            if (commandDock != null)
+            {
+                commandDock.BindEventChannels(
+                    eventChannels.onActionSelectedChannel,
+                    eventChannels.onDialogueChannel,
+                    eventChannels.onStageSetupChannel,
+                    eventChannels.onArenaHudRefreshChannel,
+                    eventChannels.onPlayerSelectingChannel);
+            }
+
+            if (actionRevealOverlay != null)
+            {
+                actionRevealOverlay.BindEventChannels(
+                    eventChannels.onAttackRevealChannel,
+                    eventChannels.onHideOverlaysChannel,
+                    eventChannels.onHideRevealOverlayChannel);
+            }
+
+            if (clashOverlayView != null)
+            {
+                clashOverlayView.BindEventChannels(
+                    eventChannels.onClashStartDataChannel,
+                    eventChannels.onClashUpdatedChannel,
+                    eventChannels.onClashFinishedChannel,
+                    eventChannels.onHideOverlaysChannel,
+                    eventChannels.onHideClashOverlayChannel);
+            }
+        }
+
+        private void SubscribeChannelEvents()
+        {
+            if (eventChannels == null) return;
+
+            if (eventChannels.onActionSelectedChannel != null)
+            {
+                eventChannels.onActionSelectedChannel.OnEventRaised.RemoveListener(HandlePlayerActionSelected);
+                eventChannels.onActionSelectedChannel.OnEventRaised.AddListener(HandlePlayerActionSelected);
+            }
+
+            if (eventChannels.onClashUpdatedChannel != null)
+            {
+                eventChannels.onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashCountdownTick);
+                eventChannels.onClashUpdatedChannel.OnEventRaised.AddListener(HandleClashCountdownTick);
+            }
+
+            if (eventChannels.onClashFinishedChannel != null)
+            {
+                eventChannels.onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashCompleted);
+                eventChannels.onClashFinishedChannel.OnEventRaised.AddListener(HandleClashCompleted);
+            }
+        }
+
+        private void UnsubscribeChannelEvents()
+        {
+            if (eventChannels == null) return;
+
+            if (eventChannels.onActionSelectedChannel != null)
+            {
+                eventChannels.onActionSelectedChannel.OnEventRaised.RemoveListener(HandlePlayerActionSelected);
+            }
+
+            if (eventChannels.onClashUpdatedChannel != null)
+            {
+                eventChannels.onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashCountdownTick);
+            }
+
+            if (eventChannels.onClashFinishedChannel != null)
+            {
+                eventChannels.onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashCompleted);
+            }
+        }
+
+        private void WireFallbackInspectorEventsIfEmpty()
+        {
+            if (_fallbackInspectorEventsWired || audioManager == null)
+            {
+                return;
+            }
+
+            if (onAttackResolved.GetPersistentEventCount() == 0)
+            {
+                onAttackResolved.AddListener(audioManager.HandleAttackResolved);
+            }
+
+            if (onClashStarted.GetPersistentEventCount() == 0)
+            {
+                onClashStarted.AddListener(audioManager.PlayClashStart);
+            }
+
+            if (onPlayerWinRound.GetPersistentEventCount() == 0)
+            {
+                onPlayerWinRound.AddListener(audioManager.PlayRoundWin);
+            }
+
+            if (onAIWinRound.GetPersistentEventCount() == 0)
+            {
+                onAIWinRound.AddListener(audioManager.PlayRoundLose);
+            }
+
+            if (onRoundDraw.GetPersistentEventCount() == 0)
+            {
+                onRoundDraw.AddListener(audioManager.PlayRoundDraw);
+            }
+
+            _fallbackInspectorEventsWired = true;
         }
 
         private void HookViewEvents()
         {
             if (clashController != null)
             {
-                clashController.OnClashUpdated.RemoveListener(HandleClashUpdated);
+                clashController.OnClashUpdated.RemoveListener(HandleClashCountdownTick);
                 clashController.OnClashCompleted.RemoveListener(HandleClashCompleted);
-                clashController.OnClashUpdated.AddListener(HandleClashUpdated);
-                clashController.OnClashCompleted.AddListener(HandleClashCompleted);
+                if (eventChannels?.onClashUpdatedChannel == null)
+                {
+                    clashController.OnClashUpdated.AddListener(HandleClashCountdownTick);
+                }
+                if (eventChannels?.onClashFinishedChannel == null)
+                {
+                    clashController.OnClashCompleted.AddListener(HandleClashCompleted);
+                }
             }
 
             if (commandDock != null)
             {
                 commandDock.OnActionChosen.RemoveListener(HandlePlayerActionSelected);
-                commandDock.OnActionChosen.AddListener(HandlePlayerActionSelected);
+                if (eventChannels?.onActionSelectedChannel == null)
+                {
+                    commandDock.OnActionChosen.AddListener(HandlePlayerActionSelected);
+                }
             }
 
             if (mainMenuView != null)
@@ -820,7 +958,7 @@ namespace RPSClash.Runtime
         {
             if (audioManager == null) return;
             audioManager.SetMuted(!audioManager.IsMuted);
-            audioManager.PlayUiSelect();
+            RaiseAudioCue(AudioCueType.UiSelect);
             if (mainMenuView != null) mainMenuView.UpdateMuteLabel(audioManager.IsMuted);
         }
 

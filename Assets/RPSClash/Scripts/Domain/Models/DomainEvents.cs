@@ -8,8 +8,7 @@ namespace RPSClash.Domain.Models
     public enum ResolutionReason
     {
         StandardCounter = 0,
-        ActionLevelDominance = 1,
-        EqualActionLevelClash = 2
+        SameActionClash = 1
     }
 
     public readonly struct RoundResolution

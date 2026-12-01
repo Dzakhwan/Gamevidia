@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -14,12 +15,20 @@ namespace RPSClash.UI
 
     /// <summary>
     /// Bottom Pokemon-style Command & Dialogue Dock:
-    /// Left: RPG dialogue/battle log box; Right: 3 evolving Action Cards (Rock/Paper/Scissors) + hotkeys 1/2/3.
+    /// Left: RPG dialogue/battle log box; Right: 3 evolving Action Cards (Rock/Paper/Scissors).
+    /// Keyboard shortcuts (1/2/3, A/S/D) are driven via PlayerInput (Invoke Unity Events).
     /// </summary>
     public sealed class ActionCommandDock : MonoBehaviour
     {
-        [Header("Events")]
+        [Header("Local Events")]
         [SerializeField] private ActionChosenEvent onActionChosen = new ActionChosenEvent();
+
+        [Header("Event Channels")]
+        [SerializeField] private ActionSelectedEventChannelSO onActionSelectedChannel;
+        [SerializeField] private DialogueEventChannelSO onDialogueChannel;
+        [SerializeField] private StageSetupEventChannelSO onStageSetupChannel;
+        [SerializeField] private ArenaHudRefreshEventChannelSO onArenaHudRefreshChannel;
+        [SerializeField] private GameEventChannelSO onPlayerSelectingChannel;
 
         public ActionChosenEvent OnActionChosen => onActionChosen;
 
@@ -76,38 +85,80 @@ namespace RPSClash.UI
             WireButtonListeners();
         }
 
+        public void BindEventChannels(
+            ActionSelectedEventChannelSO actionSelectedChannel,
+            DialogueEventChannelSO dialogueChannel,
+            StageSetupEventChannelSO stageSetupChannel,
+            ArenaHudRefreshEventChannelSO arenaHudRefreshChannel,
+            GameEventChannelSO playerSelectingChannel)
+        {
+            UnsubscribeChannels();
+
+            if (actionSelectedChannel != null) onActionSelectedChannel = actionSelectedChannel;
+            if (dialogueChannel != null) onDialogueChannel = dialogueChannel;
+            if (stageSetupChannel != null) onStageSetupChannel = stageSetupChannel;
+            if (arenaHudRefreshChannel != null) onArenaHudRefreshChannel = arenaHudRefreshChannel;
+            if (playerSelectingChannel != null) onPlayerSelectingChannel = playerSelectingChannel;
+
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
         private void Awake()
         {
             WireButtonListeners();
         }
 
+        private void OnEnable()
+        {
+            SubscribeChannels();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeChannels();
+        }
+
         private void Update()
         {
             PulseMaxLevelCards();
+        }
 
-            if (!_inputEnabled)
-            {
-                return;
-            }
+        /// <summary>
+        /// Target for PlayerInput (Invoke Unity Events) on the ChooseRock action.
+        /// </summary>
+        public void OnRockInput(InputAction.CallbackContext context)
+        {
+            if (!context.performed) return;
+            Choose(ActionType.Rock);
+        }
 
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
-            {
-                return;
-            }
+        /// <summary>
+        /// Target for PlayerInput (Invoke Unity Events) on the ChoosePaper action.
+        /// </summary>
+        public void OnPaperInput(InputAction.CallbackContext context)
+        {
+            if (!context.performed) return;
+            Choose(ActionType.Paper);
+        }
 
-            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame)
-            {
-                Choose(ActionType.Rock);
-            }
-            else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame)
-            {
-                Choose(ActionType.Paper);
-            }
-            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame)
-            {
-                Choose(ActionType.Scissors);
-            }
+        /// <summary>
+        /// Target for PlayerInput (Invoke Unity Events) on the ChooseScissors action.
+        /// </summary>
+        public void OnScissorsInput(InputAction.CallbackContext context)
+        {
+            if (!context.performed) return;
+            Choose(ActionType.Scissors);
+        }
+
+        /// <summary>
+        /// Target for GameEventListener on OnStageFinished.asset.
+        /// </summary>
+        public void DisableInput()
+        {
+            SetInputEnabled(false);
         }
 
         public void SetDialogue(string speaker, string message, bool typewriter = true)
@@ -155,6 +206,81 @@ namespace RPSClash.UI
             if (scissorsButton != null) scissorsButton.interactable = enabled;
         }
 
+        private void SubscribeChannels()
+        {
+            if (onDialogueChannel != null)
+            {
+                onDialogueChannel.OnEventRaised.RemoveListener(HandleDialogue);
+                onDialogueChannel.OnEventRaised.AddListener(HandleDialogue);
+            }
+
+            if (onStageSetupChannel != null)
+            {
+                onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
+                onStageSetupChannel.OnEventRaised.AddListener(HandleStageSetup);
+            }
+
+            if (onArenaHudRefreshChannel != null)
+            {
+                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
+                onArenaHudRefreshChannel.OnEventRaised.AddListener(HandleArenaHudRefresh);
+            }
+
+            if (onPlayerSelectingChannel != null)
+            {
+                onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
+                onPlayerSelectingChannel.OnEventRaised.AddListener(HandlePlayerSelecting);
+            }
+        }
+
+        private void UnsubscribeChannels()
+        {
+            if (onDialogueChannel != null)
+            {
+                onDialogueChannel.OnEventRaised.RemoveListener(HandleDialogue);
+            }
+
+            if (onStageSetupChannel != null)
+            {
+                onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
+            }
+
+            if (onArenaHudRefreshChannel != null)
+            {
+                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
+            }
+
+            if (onPlayerSelectingChannel != null)
+            {
+                onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
+            }
+        }
+
+        private void HandleDialogue(DialoguePayload payload)
+        {
+            SetDialogue(payload.Speaker, payload.Message, payload.Typewriter);
+        }
+
+        private void HandleStageSetup(StageSetupPayload payload)
+        {
+            SetInputEnabled(false);
+            RefreshActionCards(payload.PlayerActions, payload.ActionVisualSet);
+            if (payload.Opponent != null)
+            {
+                SetDialogue(payload.Opponent.opponentName, payload.Opponent.introDialogue);
+            }
+        }
+
+        private void HandleArenaHudRefresh(ArenaHudRefreshPayload payload)
+        {
+            RefreshActionCards(payload.PlayerActions, payload.ActionVisualSet);
+        }
+
+        private void HandlePlayerSelecting()
+        {
+            SetInputEnabled(true);
+        }
+
         private void WireButtonListeners()
         {
             if (rockButton != null)
@@ -179,7 +305,12 @@ namespace RPSClash.UI
         private void Choose(ActionType action)
         {
             if (!_inputEnabled) return;
+            SetInputEnabled(false);
             onActionChosen?.Invoke(action);
+            if (onActionSelectedChannel != null)
+            {
+                onActionSelectedChannel.Raise(action);
+            }
         }
 
         private static void ApplyCardVisual(

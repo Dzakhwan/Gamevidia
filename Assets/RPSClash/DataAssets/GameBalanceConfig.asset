@@ -13,11 +13,17 @@ MonoBehaviour:
   m_Name: GameBalanceConfig
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.GameBalanceConfigSO
   clashDuration: 5
-  baseMaxValidInputs: 20
   baseMinInputInterval: 0.12
-  enduranceBonusCap: 6
-  enduranceCooldownReduction: 0.03
+  actionLevelClashFlatBonus: 4
+  enduranceCooldownReduction: 0.05
   preparingMatchDuration: 1
   revealDuration: 1.15
   roundResultDuration: 1.35
   stageResultDuration: 1.6
+  aiDecayFactor: 0.85
+  aiQLearningRate: 0.25
+  aiQDiscountFactor: 0.6
+  aiMediumTemperature: 0.65
+  aiHardTemperature: 0.28
+  aiLevelClashAdvantageWeight: 0.15
+  aiHedgeLearningRate: 0.65

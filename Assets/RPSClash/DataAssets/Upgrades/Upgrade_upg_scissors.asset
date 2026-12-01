@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.UpgradeDefinitionSO
   id: upg_scissors
   displayName: Scissors Upgrade
-  description: Level up SCISSORS (+1 Lv, max Lv.3). Wins same-action duels against
-    lower levels.
+  description: Level up SCISSORS (+1 Lv, max Lv.3). Grants +4 Clash bonus points
+    per level in mirror Clashes.
   category: 0
   rarity: 0
   effectType: 2

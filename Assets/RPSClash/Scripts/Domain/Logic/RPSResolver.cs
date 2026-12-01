@@ -4,8 +4,8 @@ using RPSClash.Domain.Models;
 namespace RPSClash.Domain.Logic
 {
     /// <summary>
-    /// Resolves standard RPS and same-action level matchups using C# 9 tuple & relational pattern matching.
-    /// Action levels never override standard RPS counters.
+    /// Resolves standard RPS and same-action matchups using C# 9 tuple pattern matching.
+    /// Action levels never override standard RPS counters; any mirror matchup triggers Clash.
     /// </summary>
     public static class RPSResolver
     {
@@ -36,14 +36,13 @@ namespace RPSClash.Domain.Logic
                     ResolutionReason.StandardCounter);
             }
 
-            (MatchOutcome outcome, ResolutionReason reason) = (playerLevel - aiLevel) switch
-            {
-                > 0 => (MatchOutcome.PlayerWin, ResolutionReason.ActionLevelDominance),
-                < 0 => (MatchOutcome.AIWin, ResolutionReason.ActionLevelDominance),
-                _ => (MatchOutcome.Clash, ResolutionReason.EqualActionLevelClash)
-            };
-
-            return new RoundResolution(playerAction, playerLevel, aiAction, aiLevel, outcome, reason);
+            return new RoundResolution(
+                playerAction,
+                playerLevel,
+                aiAction,
+                aiLevel,
+                MatchOutcome.Clash,
+                ResolutionReason.SameActionClash);
         }
 
         public static MatchOutcome ResolveStandardRPS(ActionType playerAction, ActionType aiAction) =>

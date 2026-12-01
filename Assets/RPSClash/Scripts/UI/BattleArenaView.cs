@@ -1,6 +1,7 @@
 using System.Collections;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,9 +11,16 @@ namespace RPSClash.UI
     /// Coordinates the Classic Pokemon / PokeRogue diagonal ("Pojok x Pojok") battle arena:
     /// Enemy on Top-Right platform with Enemy HUD on Top-Left;
     /// Player on Bottom-Left platform with Player HUD on Bottom-Right.
+    /// Reacts to ScriptableObject Event Channels and Inspector Event Listeners.
     /// </summary>
     public sealed class BattleArenaView : MonoBehaviour
     {
+        [Header("Event Channels")]
+        [SerializeField] private StageSetupEventChannelSO onStageSetupChannel;
+        [SerializeField] private ArenaHudRefreshEventChannelSO onArenaHudRefreshChannel;
+        [SerializeField] private StageResultEventChannelSO onStageResultChannel;
+        [SerializeField] private GameEventChannelSO onPlayerSelectingChannel;
+
         [Header("HUD Plates (Cross-Corner)")]
         [SerializeField] private CombatantHudPlate enemyHudPlate;
         [SerializeField] private CombatantHudPlate playerHudPlate;
@@ -64,6 +72,162 @@ namespace RPSClash.UI
             playerFallbackBadgeText = playerFallbackTxt;
             playerPlatformImage = playerPlatImg;
             CaptureBasePositions();
+        }
+
+        public void BindEventChannels(
+            StageSetupEventChannelSO stageSetupChannel,
+            ArenaHudRefreshEventChannelSO arenaHudRefreshChannel,
+            StageResultEventChannelSO stageResultChannel,
+            GameEventChannelSO playerSelectingChannel)
+        {
+            UnsubscribeChannels();
+
+            if (stageSetupChannel != null) onStageSetupChannel = stageSetupChannel;
+            if (arenaHudRefreshChannel != null) onArenaHudRefreshChannel = arenaHudRefreshChannel;
+            if (stageResultChannel != null) onStageResultChannel = stageResultChannel;
+            if (playerSelectingChannel != null) onPlayerSelectingChannel = playerSelectingChannel;
+
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
+        private void OnEnable()
+        {
+            SubscribeChannels();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeChannels();
+        }
+
+        /// <summary>
+        /// Target for AttackResolvedEventListener on OnAttackResolved.asset.
+        /// </summary>
+        public void HandleAttackResolved(ActionType playerAction, ActionType aiAction, MatchOutcome outcome)
+        {
+            SetPlayerPose(playerAction.ToString().ToUpperInvariant());
+        }
+
+        /// <summary>
+        /// Target for RoundResolvedEventListener on OnRoundResolved.asset.
+        /// </summary>
+        public void HandleRoundResolved(RoundResolvedEvent evt)
+        {
+            PlayOutcomeFeedback(evt.Outcome);
+            if (evt.Outcome == MatchOutcome.PlayerWin)
+            {
+                SetEnemyExpression(NpcExpression.Angry);
+            }
+            else if (evt.Outcome == MatchOutcome.AIWin)
+            {
+                SetEnemyExpression(NpcExpression.Happy);
+            }
+            else
+            {
+                SetEnemyExpression(NpcExpression.Confident);
+            }
+        }
+
+        /// <summary>
+        /// Target for GameEventListener on OnClashStarted.asset.
+        /// </summary>
+        public void HandleClashStartedFeedback()
+        {
+            SetEnemyExpression(NpcExpression.Surprised);
+            PlayOutcomeFeedback(MatchOutcome.Clash);
+        }
+
+        private void SubscribeChannels()
+        {
+            if (onStageSetupChannel != null)
+            {
+                onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
+                onStageSetupChannel.OnEventRaised.AddListener(HandleStageSetup);
+            }
+
+            if (onArenaHudRefreshChannel != null)
+            {
+                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
+                onArenaHudRefreshChannel.OnEventRaised.AddListener(HandleArenaHudRefresh);
+            }
+
+            if (onStageResultChannel != null)
+            {
+                onStageResultChannel.OnEventRaised.RemoveListener(HandleStageResult);
+                onStageResultChannel.OnEventRaised.AddListener(HandleStageResult);
+            }
+
+            if (onPlayerSelectingChannel != null)
+            {
+                onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
+                onPlayerSelectingChannel.OnEventRaised.AddListener(HandlePlayerSelecting);
+            }
+        }
+
+        private void UnsubscribeChannels()
+        {
+            if (onStageSetupChannel != null)
+            {
+                onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
+            }
+
+            if (onArenaHudRefreshChannel != null)
+            {
+                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
+            }
+
+            if (onStageResultChannel != null)
+            {
+                onStageResultChannel.OnEventRaised.RemoveListener(HandleStageResult);
+            }
+
+            if (onPlayerSelectingChannel != null)
+            {
+                onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
+            }
+        }
+
+        private void HandleStageSetup(StageSetupPayload payload)
+        {
+            SetupStage(
+                payload.Opponent,
+                payload.StageIndex,
+                payload.TotalStages,
+                payload.RoundNumber,
+                payload.PlayerActions,
+                payload.PlayerMods,
+                payload.PlayerHp,
+                payload.PlayerMaxHp,
+                payload.EnemyActions,
+                payload.EnemyMods,
+                payload.EnemyHp,
+                payload.EnemyMaxHp);
+        }
+
+        private void HandleArenaHudRefresh(ArenaHudRefreshPayload payload)
+        {
+            UpdateRoundHeader(payload.StageIndex, payload.TotalStages, payload.RoundNumber);
+            RefreshHudState(
+                payload.PlayerHp,
+                payload.EnemyHp,
+                payload.PlayerActions,
+                payload.PlayerMods,
+                payload.EnemyActions,
+                payload.EnemyMods);
+        }
+
+        private void HandleStageResult(StageResultPayload payload)
+        {
+            SetEnemyExpression(payload.PlayerWon ? NpcExpression.Defeated : NpcExpression.Happy);
+        }
+
+        private void HandlePlayerSelecting()
+        {
+            SetEnemyExpression(NpcExpression.Idle);
+            SetPlayerPose("YOUR MOVE");
         }
 
         public void SetupStage(
@@ -203,6 +367,13 @@ namespace RPSClash.UI
         {
             CaptureBasePositions();
             StopAllCoroutines();
+            if (enemyActorRect != null) enemyActorRect.anchoredPosition = _enemyBasePos;
+            if (playerActorRect != null) playerActorRect.anchoredPosition = _playerBasePos;
+
+            if (!gameObject.activeInHierarchy)
+            {
+                return;
+            }
 
             if (outcome == MatchOutcome.PlayerWin)
             {

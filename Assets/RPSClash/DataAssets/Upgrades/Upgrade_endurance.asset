@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.UpgradeDefinitionSO
   id: endurance
   displayName: Endurance
-  description: Raise Clash valid input cap from 20 to 26 (+6) and speed up tap cooldown.
+  description: Reduce Clash tap cooldown by 0.05s so you can mash SPACE faster.
   category: 1
   rarity: 1
   effectType: 4
-  value: 6
-  secondaryValue: 0.03
+  value: 0
+  secondaryValue: 0.05
   stackRule: 1
   maxStacks: 1
   icon: {fileID: 0}

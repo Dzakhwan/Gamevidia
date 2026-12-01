@@ -28,11 +28,13 @@ namespace RPSClash.Tests.EditMode
         }
 
         [Test]
-        public void Resolve_SameActionDifferentLevels_HigherLevelWins()
+        public void Resolve_SameActionDifferentLevels_AlwaysTriggersClash()
         {
-            Assert.AreEqual(MatchOutcome.PlayerWin, RPSResolver.Resolve(ActionType.Rock, 2, ActionType.Rock, 1));
-            Assert.AreEqual(MatchOutcome.PlayerWin, RPSResolver.Resolve(ActionType.Paper, 3, ActionType.Paper, 2));
-            Assert.AreEqual(MatchOutcome.AIWin, RPSResolver.Resolve(ActionType.Scissors, 1, ActionType.Scissors, 3));
+            Assert.AreEqual(MatchOutcome.Clash, RPSResolver.Resolve(ActionType.Rock, 2, ActionType.Rock, 1));
+            Assert.AreEqual(MatchOutcome.Clash, RPSResolver.Resolve(ActionType.Paper, 3, ActionType.Paper, 2));
+            Assert.AreEqual(MatchOutcome.Clash, RPSResolver.Resolve(ActionType.Scissors, 1, ActionType.Scissors, 2));
+            Assert.AreEqual(MatchOutcome.Clash, RPSResolver.Resolve(ActionType.Scissors, 1, ActionType.Scissors, 3));
+            Assert.AreEqual(MatchOutcome.Clash, RPSResolver.Resolve(ActionType.Rock, 1, ActionType.Rock, 3));
         }
 
         [TestCase(1)]

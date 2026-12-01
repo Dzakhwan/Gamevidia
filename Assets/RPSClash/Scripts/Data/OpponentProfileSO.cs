@@ -49,9 +49,8 @@ namespace RPSClash.Data
 
         public ClashModifiers BuildClashModifiers(GameBalanceConfigSO balance)
         {
-            int maxInputs = balance != null ? balance.baseMaxValidInputs : ClashModifiers.DefaultMaxValidInputs;
             float minInterval = balance != null ? balance.baseMinInputInterval : ClashModifiers.DefaultMinInputInterval;
-            var mods = new ClashModifiers(maxInputs, minInterval);
+            var mods = new ClashModifiers(ClashModifiers.DefaultMaxValidInputs, minInterval);
 
             if (startingUpgrades != null)
             {

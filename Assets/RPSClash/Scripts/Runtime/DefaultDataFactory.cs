@@ -18,7 +18,7 @@ namespace RPSClash.Runtime
                 UpgradeDefinitionSO.CreateRuntime(
                     "upg_rock",
                     "Rock Upgrade",
-                    "Level up ROCK (+1 Lv, max Lv.3). Wins same-action duels against lower levels.",
+                    "Level up ROCK (+1 Lv, max Lv.3). Grants +4 Clash bonus points per level in mirror Clashes.",
                     UpgradeCategory.Action,
                     UpgradeRarity.Common,
                     UpgradeEffectType.UpgradeRock,
@@ -29,7 +29,7 @@ namespace RPSClash.Runtime
                 UpgradeDefinitionSO.CreateRuntime(
                     "upg_paper",
                     "Paper Upgrade",
-                    "Level up PAPER (+1 Lv, max Lv.3). Wins same-action duels against lower levels.",
+                    "Level up PAPER (+1 Lv, max Lv.3). Grants +4 Clash bonus points per level in mirror Clashes.",
                     UpgradeCategory.Action,
                     UpgradeRarity.Common,
                     UpgradeEffectType.UpgradePaper,
@@ -40,7 +40,7 @@ namespace RPSClash.Runtime
                 UpgradeDefinitionSO.CreateRuntime(
                     "upg_scissors",
                     "Scissors Upgrade",
-                    "Level up SCISSORS (+1 Lv, max Lv.3). Wins same-action duels against lower levels.",
+                    "Level up SCISSORS (+1 Lv, max Lv.3). Grants +4 Clash bonus points per level in mirror Clashes.",
                     UpgradeCategory.Action,
                     UpgradeRarity.Common,
                     UpgradeEffectType.UpgradeScissors,
@@ -62,11 +62,11 @@ namespace RPSClash.Runtime
                 UpgradeDefinitionSO.CreateRuntime(
                     "endurance",
                     "Endurance",
-                    "Raise Clash valid input cap from 20 to 26 (+6) and speed up tap cooldown.",
+                    "Reduce Clash tap cooldown by 0.05s so you can mash SPACE faster.",
                     UpgradeCategory.Clash,
                     UpgradeRarity.Uncommon,
                     UpgradeEffectType.Endurance,
-                    6f, 0.03f,
+                    0f, 0.05f,
                     UpgradeStackRule.Unique, 1,
                     new Color(0.38f, 0.84f, 0.80f, 1f)),
 

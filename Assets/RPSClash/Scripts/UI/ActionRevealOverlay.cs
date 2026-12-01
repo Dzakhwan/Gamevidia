@@ -1,5 +1,6 @@
 using System.Collections;
 using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,9 +8,17 @@ namespace RPSClash.UI
 {
     /// <summary>
     /// Displays the diagonal action reveal: Player card slides from bottom-left and AI card slides from top-right.
+    /// Keeps root GameObject active so event listeners remain subscribed, toggling <see cref="visualRoot"/> instead.
     /// </summary>
     public sealed class ActionRevealOverlay : MonoBehaviour
     {
+        [Header("Event Channels")]
+        [SerializeField] private AttackRevealEventChannelSO onAttackRevealChannel;
+        [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
+        [SerializeField] private GameEventChannelSO onHideRevealOverlayChannel;
+
+        [Header("Visual References")]
+        [SerializeField] private GameObject visualRoot;
         [SerializeField] private RectTransform playerCardRect;
         [SerializeField] private Text playerCardTitleText;
         [SerializeField] private Image playerCardBg;
@@ -25,7 +34,8 @@ namespace RPSClash.UI
         public void BindReferences(
             RectTransform pRect, Text pTitle, Image pBg,
             RectTransform aRect, Text aTitle, Image aBg,
-            Text banner)
+            Text banner,
+            GameObject rootVisual = null)
         {
             playerCardRect = pRect;
             playerCardTitleText = pTitle;
@@ -34,6 +44,34 @@ namespace RPSClash.UI
             aiCardTitleText = aTitle;
             aiCardBg = aBg;
             bannerText = banner;
+            if (rootVisual != null) visualRoot = rootVisual;
+        }
+
+        public void BindEventChannels(
+            AttackRevealEventChannelSO attackRevealChannel,
+            GameEventChannelSO hideOverlaysChannel,
+            GameEventChannelSO hideRevealOverlayChannel)
+        {
+            UnsubscribeChannels();
+
+            if (attackRevealChannel != null) onAttackRevealChannel = attackRevealChannel;
+            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
+            if (hideRevealOverlayChannel != null) onHideRevealOverlayChannel = hideRevealOverlayChannel;
+
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
+        private void OnEnable()
+        {
+            SubscribeChannels();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeChannels();
         }
 
         public void ShowReveal(
@@ -43,7 +81,7 @@ namespace RPSClash.UI
             int aiLevel,
             MatchOutcome outcome)
         {
-            gameObject.SetActive(true);
+            SetVisualActive(true);
 
             if (playerCardTitleText != null)
             {
@@ -62,29 +100,93 @@ namespace RPSClash.UI
             {
                 if (outcome == MatchOutcome.Clash)
                 {
-                    bannerText.text = "SAME LEVEL! CLASH!!";
+                    bannerText.text = playerLevel == aiLevel
+                        ? "SAME LEVEL! CLASH!!"
+                        : $"LEVEL CLASH! Lv.{playerLevel} vs Lv.{aiLevel}";
                     bannerText.color = new Color(1f, 0.85f, 0.25f, 1f);
                 }
                 else if (outcome == MatchOutcome.PlayerWin)
                 {
-                    bannerText.text = playerAction == aiAction ? "LEVEL DOMINANCE! YOU WIN!" : "COUNTER HIT! YOU WIN!";
+                    bannerText.text = "COUNTER HIT! YOU WIN!";
                     bannerText.color = new Color(0.36f, 0.92f, 0.55f, 1f);
                 }
                 else
                 {
-                    bannerText.text = playerAction == aiAction ? "OUTLEVELED! AI WINS!" : "COUNTERED! AI WINS!";
+                    bannerText.text = "COUNTERED! AI WINS!";
                     bannerText.color = new Color(0.96f, 0.36f, 0.36f, 1f);
                 }
             }
 
             if (_animRoutine != null) StopCoroutine(_animRoutine);
-            _animRoutine = StartCoroutine(SlideInRoutine());
+            if (gameObject.activeInHierarchy)
+            {
+                _animRoutine = StartCoroutine(SlideInRoutine());
+            }
         }
 
         public void Hide()
         {
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            gameObject.SetActive(false);
+            if (_animRoutine != null)
+            {
+                StopCoroutine(_animRoutine);
+                _animRoutine = null;
+            }
+            SetVisualActive(false);
+        }
+
+        private void SetVisualActive(bool active)
+        {
+            GameObject target = visualRoot != null ? visualRoot : gameObject;
+            target.SetActive(active);
+        }
+
+        private void SubscribeChannels()
+        {
+            if (onAttackRevealChannel != null)
+            {
+                onAttackRevealChannel.OnEventRaised.RemoveListener(HandleAttackReveal);
+                onAttackRevealChannel.OnEventRaised.AddListener(HandleAttackReveal);
+            }
+
+            if (onHideOverlaysChannel != null)
+            {
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(Hide);
+                onHideOverlaysChannel.OnEventRaised.AddListener(Hide);
+            }
+
+            if (onHideRevealOverlayChannel != null)
+            {
+                onHideRevealOverlayChannel.OnEventRaised.RemoveListener(Hide);
+                onHideRevealOverlayChannel.OnEventRaised.AddListener(Hide);
+            }
+        }
+
+        private void UnsubscribeChannels()
+        {
+            if (onAttackRevealChannel != null)
+            {
+                onAttackRevealChannel.OnEventRaised.RemoveListener(HandleAttackReveal);
+            }
+
+            if (onHideOverlaysChannel != null)
+            {
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(Hide);
+            }
+
+            if (onHideRevealOverlayChannel != null)
+            {
+                onHideRevealOverlayChannel.OnEventRaised.RemoveListener(Hide);
+            }
+        }
+
+        private void HandleAttackReveal(AttackRevealPayload payload)
+        {
+            ShowReveal(
+                payload.PlayerAction,
+                payload.PlayerLevel,
+                payload.AiAction,
+                payload.AiLevel,
+                payload.Outcome);
         }
 
         private IEnumerator SlideInRoutine()

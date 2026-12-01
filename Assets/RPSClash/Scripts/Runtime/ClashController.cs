@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RPSClash.Domain.Logic;
 using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -9,50 +10,24 @@ using UnityEngine.InputSystem;
 namespace RPSClash.Runtime
 {
     [Serializable]
-    public struct ClashUpdateData
-    {
-        public float TimeRemaining;
-        public int PlayerInputs;
-        public int PlayerMaxInputs;
-        public int PlayerScore;
-        public int AiScore;
-        public bool InputAccepted;
-        public bool InputCapped;
-
-        public ClashUpdateData(
-            float timeRemaining,
-            int playerInputs,
-            int playerMaxInputs,
-            int playerScore,
-            int aiScore,
-            bool inputAccepted,
-            bool inputCapped)
-        {
-            TimeRemaining = timeRemaining;
-            PlayerInputs = playerInputs;
-            PlayerMaxInputs = playerMaxInputs;
-            PlayerScore = playerScore;
-            AiScore = aiScore;
-            InputAccepted = inputAccepted;
-            InputCapped = inputCapped;
-        }
-    }
-
-    [Serializable]
     public sealed class ClashUpdatedEvent : UnityEvent<ClashUpdateData> { }
 
     [Serializable]
     public sealed class ClashCompletedEvent : UnityEvent<int, int, MatchOutcome> { }
 
     /// <summary>
-    /// Runs the 5-second Clash duel using Unity New Input System (discrete Space presses only)
+    /// Runs the 5-second Clash duel using PlayerInput (Invoke Unity Events) for discrete Space taps
     /// and paces simulated AI inputs in real time so the Tug-of-War bar moves organically.
     /// </summary>
     public sealed class ClashController : MonoBehaviour
     {
-        [Header("Events")]
+        [Header("Local Events")]
         [SerializeField] private ClashUpdatedEvent onClashUpdated = new ClashUpdatedEvent();
         [SerializeField] private ClashCompletedEvent onClashCompleted = new ClashCompletedEvent();
+
+        [Header("Event Channels")]
+        [SerializeField] private ClashUpdateEventChannelSO onClashUpdatedChannel;
+        [SerializeField] private ClashFinishedEventChannelSO onClashFinishedChannel;
 
         public ClashUpdatedEvent OnClashUpdated => onClashUpdated;
         public ClashCompletedEvent OnClashCompleted => onClashCompleted;
@@ -72,6 +47,14 @@ namespace RPSClash.Runtime
         private int _aiTickCursor;
 
         public bool IsActive => _isActive;
+
+        public void BindEventChannels(
+            ClashUpdateEventChannelSO clashUpdatedChannel,
+            ClashFinishedEventChannelSO clashFinishedChannel)
+        {
+            if (clashUpdatedChannel != null) onClashUpdatedChannel = clashUpdatedChannel;
+            if (clashFinishedChannel != null) onClashFinishedChannel = clashFinishedChannel;
+        }
 
         public void BeginClash(
             float durationSeconds,
@@ -106,6 +89,36 @@ namespace RPSClash.Runtime
             _aiTickTimes.Clear();
         }
 
+        /// <summary>
+        /// Target for PlayerInput (Invoke Unity Events) on the ClashTap action.
+        /// </summary>
+        public void OnClashTapInput(InputAction.CallbackContext context)
+        {
+            if (!_isActive || !context.performed)
+            {
+                return;
+            }
+
+            bool inputAccepted = false;
+            bool inputCapped = false;
+
+            if (_playerModifiers.HasInputCap && _playerValidInputs >= _playerModifiers.MaxValidInputs)
+            {
+                inputCapped = true;
+            }
+            else if ((_elapsed - _lastAcceptedInputTime) >= _playerModifiers.MinInputInterval)
+            {
+                _playerValidInputs++;
+                _lastAcceptedInputTime = _elapsed;
+                inputAccepted = true;
+            }
+
+            if (inputAccepted || inputCapped)
+            {
+                NotifyUpdate(inputAccepted, inputCapped);
+            }
+        }
+
         private void Update()
         {
             if (!_isActive)
@@ -115,8 +128,6 @@ namespace RPSClash.Runtime
 
             _elapsed += Time.deltaTime;
             bool stateChanged = false;
-            bool inputAccepted = false;
-            bool inputCapped = false;
 
             // Advance real-time AI ticks along the pre-generated schedule.
             while (_aiTickCursor < _aiTickTimes.Count && _elapsed >= _aiTickTimes[_aiTickCursor])
@@ -126,27 +137,9 @@ namespace RPSClash.Runtime
                 stateChanged = true;
             }
 
-            // Count discrete Space key-down events only (never key hold).
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
-            {
-                if (_playerValidInputs >= _playerModifiers.MaxValidInputs)
-                {
-                    inputCapped = true;
-                    stateChanged = true;
-                }
-                else if ((_elapsed - _lastAcceptedInputTime) >= _playerModifiers.MinInputInterval)
-                {
-                    _playerValidInputs++;
-                    _lastAcceptedInputTime = _elapsed;
-                    inputAccepted = true;
-                    stateChanged = true;
-                }
-            }
-
             if (stateChanged || _elapsed < _duration)
             {
-                NotifyUpdate(inputAccepted, inputCapped);
+                NotifyUpdate(inputAccepted: false, inputCapped: false);
             }
 
             if (_elapsed >= _duration)
@@ -166,6 +159,10 @@ namespace RPSClash.Runtime
 
             NotifyUpdate(inputAccepted: false, inputCapped: false);
             onClashCompleted?.Invoke(playerFinal, aiFinal, outcome);
+            if (onClashFinishedChannel != null)
+            {
+                onClashFinishedChannel.Raise(new ClashFinishedPayload(playerFinal, aiFinal, outcome));
+            }
         }
 
         private void NotifyUpdate(bool inputAccepted, bool inputCapped)
@@ -174,14 +171,20 @@ namespace RPSClash.Runtime
             int playerScore = ClashCalculator.CalculateScore(_playerValidInputs, _playerModifiers);
             int aiScore = ClashCalculator.CalculateScore(_aiCurrentInputs, _aiModifiers);
 
-            onClashUpdated?.Invoke(new ClashUpdateData(
+            var data = new ClashUpdateData(
                 remaining,
                 _playerValidInputs,
                 _playerModifiers.MaxValidInputs,
                 playerScore,
                 aiScore,
                 inputAccepted,
-                inputCapped));
+                inputCapped);
+
+            onClashUpdated?.Invoke(data);
+            if (onClashUpdatedChannel != null)
+            {
+                onClashUpdatedChannel.Raise(data);
+            }
         }
 
         private void BuildAiTickSchedule(int targetInputs, float duration, IRandomProvider rng)

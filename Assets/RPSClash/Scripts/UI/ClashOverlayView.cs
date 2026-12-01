@@ -1,5 +1,6 @@
 using System.Collections;
 using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,9 +9,19 @@ namespace RPSClash.UI
     /// <summary>
     /// Urgent 5-second Clash overlay featuring Countdown, Tug-of-War gauge,
     /// live formula breakdown, and Space prompt pulse.
+    /// Keeps root GameObject active so event listeners remain subscribed, toggling <see cref="visualRoot"/> instead.
     /// </summary>
     public sealed class ClashOverlayView : MonoBehaviour
     {
+        [Header("Event Channels")]
+        [SerializeField] private ClashStartEventChannelSO onClashStartChannel;
+        [SerializeField] private ClashUpdateEventChannelSO onClashUpdatedChannel;
+        [SerializeField] private ClashFinishedEventChannelSO onClashFinishedChannel;
+        [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
+        [SerializeField] private GameEventChannelSO onHideClashOverlayChannel;
+
+        [Header("Visual References")]
+        [SerializeField] private GameObject visualRoot;
         [SerializeField] private RectTransform panelRect;
         [SerializeField] private Text titleText;
         [SerializeField] private Text countdownText;
@@ -24,6 +35,7 @@ namespace RPSClash.UI
         [SerializeField] private RectTransform tugMarker;
 
         private ClashModifiers _playerModifiers;
+        private int _aiLevel = 1;
         private Vector2 _panelBasePos;
         private bool _baseCaptured;
         private Coroutine _shakeRoutine;
@@ -37,7 +49,8 @@ namespace RPSClash.UI
             Text spacePrompt,
             Text resultText,
             RectTransform pBarFill,
-            RectTransform marker)
+            RectTransform marker,
+            GameObject rootVisual = null)
         {
             panelRect = panel;
             titleText = title;
@@ -48,18 +61,56 @@ namespace RPSClash.UI
             clashResultText = resultText;
             playerBarFill = pBarFill;
             tugMarker = marker;
+            if (rootVisual != null) visualRoot = rootVisual;
             CaptureBase();
         }
 
-        public void ShowClashStart(ActionType matchedAction, int level, ClashModifiers playerModifiers)
+        public void BindEventChannels(
+            ClashStartEventChannelSO clashStartChannel,
+            ClashUpdateEventChannelSO clashUpdatedChannel,
+            ClashFinishedEventChannelSO clashFinishedChannel,
+            GameEventChannelSO hideOverlaysChannel,
+            GameEventChannelSO hideClashOverlayChannel)
         {
-            gameObject.SetActive(true);
+            UnsubscribeChannels();
+
+            if (clashStartChannel != null) onClashStartChannel = clashStartChannel;
+            if (clashUpdatedChannel != null) onClashUpdatedChannel = clashUpdatedChannel;
+            if (clashFinishedChannel != null) onClashFinishedChannel = clashFinishedChannel;
+            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
+            if (hideClashOverlayChannel != null) onHideClashOverlayChannel = hideClashOverlayChannel;
+
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
+        private void OnEnable()
+        {
+            SubscribeChannels();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeChannels();
+        }
+
+        public void ShowClashStart(
+            ActionType matchedAction,
+            int playerLevel,
+            int aiLevel,
+            ClashModifiers playerModifiers,
+            ClashModifiers aiModifiers)
+        {
+            SetVisualActive(true);
             CaptureBase();
             _playerModifiers = playerModifiers ?? new ClashModifiers();
+            _aiLevel = Mathf.Max(1, aiLevel);
 
             if (titleText != null)
             {
-                titleText.text = $"CLASH!!  ({matchedAction.ToString().ToUpperInvariant()} Lv.{level} vs Lv.{level})";
+                titleText.text = $"CLASH!!  ({matchedAction.ToString().ToUpperInvariant()} Lv.{playerLevel} vs Lv.{_aiLevel})";
             }
 
             if (clashResultText != null)
@@ -74,7 +125,9 @@ namespace RPSClash.UI
                 spacePromptText.transform.localScale = Vector3.one;
             }
 
-            UpdateClashProgress(5f, 0, _playerModifiers.MaxValidInputs, _playerModifiers.FlatBonus, 0, false, false);
+            int pInitial = _playerModifiers.FlatBonus + _playerModifiers.ActionLevelFlatBonus;
+            int aiInitial = aiModifiers != null ? aiModifiers.FlatBonus + aiModifiers.ActionLevelFlatBonus : 0;
+            UpdateClashProgress(5f, 0, _playerModifiers.MaxValidInputs, pInitial, aiInitial, false, false);
         }
 
         public void UpdateClashProgress(
@@ -99,13 +152,13 @@ namespace RPSClash.UI
                 int critCount = _playerModifiers.CritEveryN > 0 ? playerInputs / _playerModifiers.CritEveryN : 0;
                 int critPts = critCount * _playerModifiers.CritBonus;
                 playerFormulaText.text =
-                    $"YOU: {playerInputs}/{playerMaxInputs} ×{_playerModifiers.InputMultiplier}" +
-                    $" +{_playerModifiers.FlatBonus} +{critPts}crit = {playerScore}";
+                    $"YOU (Lv.{_playerModifiers.ActionLevel}): {playerInputs} taps ×{_playerModifiers.InputMultiplier}" +
+                    $" +{_playerModifiers.FlatBonus} +{_playerModifiers.ActionLevelFlatBonus}lv +{critPts}crit = {playerScore}";
             }
 
             if (aiScoreText != null)
             {
-                aiScoreText.text = $"FOE SCORE: {aiScore}";
+                aiScoreText.text = $"FOE Lv.{_aiLevel} SCORE: {aiScore}";
             }
 
             // Tug-of-War ratio: 0.5 = tie, >0.5 = player pushing right, <0.5 = AI pushing left.
@@ -127,12 +180,7 @@ namespace RPSClash.UI
                 tugMarker.anchoredPosition = Vector2.zero;
             }
 
-            if (inputCapped && spacePromptText != null)
-            {
-                spacePromptText.text = $"MAX INPUT CAP ({playerMaxInputs})!";
-                spacePromptText.color = new Color(0.50f, 0.90f, 1f, 1f);
-            }
-            else if (inputAccepted)
+            if (inputAccepted)
             {
                 TriggerTapJuice();
             }
@@ -166,9 +214,110 @@ namespace RPSClash.UI
 
         public void Hide()
         {
-            if (_shakeRoutine != null) StopCoroutine(_shakeRoutine);
+            if (_shakeRoutine != null)
+            {
+                StopCoroutine(_shakeRoutine);
+                _shakeRoutine = null;
+            }
             if (panelRect != null && _baseCaptured) panelRect.anchoredPosition = _panelBasePos;
-            gameObject.SetActive(false);
+            SetVisualActive(false);
+        }
+
+        private void SetVisualActive(bool active)
+        {
+            GameObject target = visualRoot != null ? visualRoot : gameObject;
+            target.SetActive(active);
+        }
+
+        private void SubscribeChannels()
+        {
+            if (onClashStartChannel != null)
+            {
+                onClashStartChannel.OnEventRaised.RemoveListener(HandleClashStart);
+                onClashStartChannel.OnEventRaised.AddListener(HandleClashStart);
+            }
+
+            if (onClashUpdatedChannel != null)
+            {
+                onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashUpdated);
+                onClashUpdatedChannel.OnEventRaised.AddListener(HandleClashUpdated);
+            }
+
+            if (onClashFinishedChannel != null)
+            {
+                onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashFinished);
+                onClashFinishedChannel.OnEventRaised.AddListener(HandleClashFinished);
+            }
+
+            if (onHideOverlaysChannel != null)
+            {
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(Hide);
+                onHideOverlaysChannel.OnEventRaised.AddListener(Hide);
+            }
+
+            if (onHideClashOverlayChannel != null)
+            {
+                onHideClashOverlayChannel.OnEventRaised.RemoveListener(Hide);
+                onHideClashOverlayChannel.OnEventRaised.AddListener(Hide);
+            }
+        }
+
+        private void UnsubscribeChannels()
+        {
+            if (onClashStartChannel != null)
+            {
+                onClashStartChannel.OnEventRaised.RemoveListener(HandleClashStart);
+            }
+
+            if (onClashUpdatedChannel != null)
+            {
+                onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashUpdated);
+            }
+
+            if (onClashFinishedChannel != null)
+            {
+                onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashFinished);
+            }
+
+            if (onHideOverlaysChannel != null)
+            {
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(Hide);
+            }
+
+            if (onHideClashOverlayChannel != null)
+            {
+                onHideClashOverlayChannel.OnEventRaised.RemoveListener(Hide);
+            }
+        }
+
+        private void HandleClashStart(ClashStartPayload payload)
+        {
+            ShowClashStart(
+                payload.MatchedAction,
+                payload.PlayerLevel,
+                payload.AiLevel,
+                payload.PlayerModifiers,
+                payload.AiModifiers);
+        }
+
+        private void HandleClashUpdated(ClashUpdateData data)
+        {
+            bool isVisible = visualRoot != null ? visualRoot.activeSelf : gameObject.activeSelf;
+            if (!isVisible) return;
+
+            UpdateClashProgress(
+                data.TimeRemaining,
+                data.PlayerInputs,
+                data.PlayerMaxInputs,
+                data.PlayerScore,
+                data.AiScore,
+                data.InputAccepted,
+                data.InputCapped);
+        }
+
+        private void HandleClashFinished(ClashFinishedPayload payload)
+        {
+            ShowClashFinished(payload.PlayerFinalScore, payload.AiFinalScore, payload.Outcome);
         }
 
         private void CaptureBase()

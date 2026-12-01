@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace RPSClash.Runtime
 {
     /// <summary>
-    /// Toggleable dev overlay (F1) for inspecting live state, forcing Clashes, and testing upgrades.
+    /// Toggleable dev overlay (F1 via PlayerInput) for inspecting live state, forcing Clashes, and testing upgrades.
     /// </summary>
     public sealed class DebugPanelController : MonoBehaviour
     {
@@ -47,26 +47,35 @@ namespace RPSClash.Runtime
             if (panelRoot != null) panelRoot.SetActive(false);
         }
 
-        private void Update()
+        /// <summary>
+        /// Target for PlayerInput (Invoke Unity Events) on the ToggleDebug action.
+        /// </summary>
+        public void OnToggleDebugInput(InputAction.CallbackContext context)
         {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.f1Key.wasPressedThisFrame && panelRoot != null)
+            if (!context.performed || panelRoot == null)
             {
-                panelRoot.SetActive(!panelRoot.activeSelf);
+                return;
             }
 
+            panelRoot.SetActive(!panelRoot.activeSelf);
+        }
+
+        private void Update()
+        {
             if (panelRoot != null && panelRoot.activeSelf && debugInfoText != null && flowController != null)
             {
                 TournamentStateSO s = flowController.TournamentState;
                 string actions = s != null ? s.PlayerActions.FormatCompact() : "-";
                 string mods = s != null
-                    ? $"x{s.PlayerClashModifiers.InputMultiplier} +{s.PlayerClashModifiers.FlatBonus} +{s.PlayerClashModifiers.CritBonus}c cap:{s.PlayerClashModifiers.MaxValidInputs}"
+                    ? $"x{s.PlayerClashModifiers.InputMultiplier} +{s.PlayerClashModifiers.FlatBonus} +{s.PlayerClashModifiers.CritBonus}c cd:{s.PlayerClashModifiers.MinInputInterval:0.00}s"
                     : "-";
+                string ml = flowController.LastAITelemetry.FormatCompact();
 
                 debugInfoText.text =
                     $"State: {flowController.CurrentState}\n" +
                     $"Stage: {(s != null ? s.CurrentStageIndex + 1 : 0)} | Actions: {actions}\n" +
                     $"Clash Mods: {mods}\n" +
+                    $"{ml}\n" +
                     $"Log: {flowController.LastDebugResolutionLog}";
             }
         }

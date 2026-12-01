@@ -28,5 +28,5 @@ MonoBehaviour:
   clashMultiplier: 1
   clashFlatBonus: 0
   clashCritBonus: 0
-  clashMaxValidInputs: 20
+  clashMinInputInterval: 0.12
   ownedUpgradeLabels: []

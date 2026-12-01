@@ -1,0 +1,71 @@
+using System;
+using UnityEngine;
+
+namespace RPSClash.Events
+{
+    /// <summary>
+    /// Serializable container grouping all ScriptableObject Event Channels used during Gameplay.
+    /// </summary>
+    [Serializable]
+    public sealed class GameplayEventChannelBundle
+    {
+        [Header("Existing Core Channels")]
+        public GameEventChannelSO onStageStartedChannel;
+        public GameEventChannelSO onStageFinishedChannel;
+        public AttackResolvedEventChannelSO onAttackResolvedChannel;
+        public RoundResolvedEventChannelSO onRoundResolvedChannel;
+        public UpgradeEventChannelSO onUpgradeAppliedChannel;
+        public GameEventChannelSO onClashStartedChannel;
+
+        [Header("Flow & Overlay Control Channels (Void)")]
+        public GameEventChannelSO onPlayerSelectingChannel;
+        public GameEventChannelSO onHideOverlaysChannel;
+        public GameEventChannelSO onHideRevealOverlayChannel;
+        public GameEventChannelSO onHideClashOverlayChannel;
+
+        [Header("Typed Gameplay & Presentation Channels")]
+        public ActionSelectedEventChannelSO onActionSelectedChannel;
+        public StageSetupEventChannelSO onStageSetupChannel;
+        public ArenaHudRefreshEventChannelSO onArenaHudRefreshChannel;
+        public AttackRevealEventChannelSO onAttackRevealChannel;
+        public ClashStartEventChannelSO onClashStartDataChannel;
+        public ClashUpdateEventChannelSO onClashUpdatedChannel;
+        public ClashFinishedEventChannelSO onClashFinishedChannel;
+        public DialogueEventChannelSO onDialogueChannel;
+        public StageResultEventChannelSO onStageResultChannel;
+        public AudioCueEventChannelSO onAudioCueChannel;
+
+        public void EnsureRuntimeDefaults()
+        {
+            if (onStageStartedChannel == null) onStageStartedChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onStageFinishedChannel == null) onStageFinishedChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onAttackResolvedChannel == null) onAttackResolvedChannel = ScriptableObject.CreateInstance<AttackResolvedEventChannelSO>();
+            if (onRoundResolvedChannel == null) onRoundResolvedChannel = ScriptableObject.CreateInstance<RoundResolvedEventChannelSO>();
+            if (onUpgradeAppliedChannel == null) onUpgradeAppliedChannel = ScriptableObject.CreateInstance<UpgradeEventChannelSO>();
+            if (onClashStartedChannel == null) onClashStartedChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+
+            if (onPlayerSelectingChannel == null) onPlayerSelectingChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onHideOverlaysChannel == null) onHideOverlaysChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onHideRevealOverlayChannel == null) onHideRevealOverlayChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onHideClashOverlayChannel == null) onHideClashOverlayChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+
+            if (onActionSelectedChannel == null) onActionSelectedChannel = ScriptableObject.CreateInstance<ActionSelectedEventChannelSO>();
+            if (onStageSetupChannel == null) onStageSetupChannel = ScriptableObject.CreateInstance<StageSetupEventChannelSO>();
+            if (onArenaHudRefreshChannel == null) onArenaHudRefreshChannel = ScriptableObject.CreateInstance<ArenaHudRefreshEventChannelSO>();
+            if (onAttackRevealChannel == null) onAttackRevealChannel = ScriptableObject.CreateInstance<AttackRevealEventChannelSO>();
+            if (onClashStartDataChannel == null) onClashStartDataChannel = ScriptableObject.CreateInstance<ClashStartEventChannelSO>();
+            if (onClashUpdatedChannel == null) onClashUpdatedChannel = ScriptableObject.CreateInstance<ClashUpdateEventChannelSO>();
+            if (onClashFinishedChannel == null) onClashFinishedChannel = ScriptableObject.CreateInstance<ClashFinishedEventChannelSO>();
+            if (onDialogueChannel == null) onDialogueChannel = ScriptableObject.CreateInstance<DialogueEventChannelSO>();
+            if (onStageResultChannel == null) onStageResultChannel = ScriptableObject.CreateInstance<StageResultEventChannelSO>();
+            if (onAudioCueChannel == null) onAudioCueChannel = ScriptableObject.CreateInstance<AudioCueEventChannelSO>();
+        }
+
+        public static GameplayEventChannelBundle CreateRuntimeDefaults()
+        {
+            var bundle = new GameplayEventChannelBundle();
+            bundle.EnsureRuntimeDefaults();
+            return bundle;
+        }
+    }
+}

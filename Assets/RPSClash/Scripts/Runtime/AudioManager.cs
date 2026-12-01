@@ -1,12 +1,20 @@
+using RPSClash.Data;
+using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
 
 namespace RPSClash.Runtime
 {
     /// <summary>
     /// Null-safe audio playback service for UI, RPS reveal, Clash taps, and tournament states.
+    /// Listens to UnityEvent Channels and Inspector UnityEvents without duplicating responses.
     /// </summary>
     public sealed class AudioManager : MonoBehaviour
     {
+        [Header("Event Channels (Direct Subscription)")]
+        [SerializeField] private ClashUpdateEventChannelSO onClashUpdatedChannel;
+        [SerializeField] private ClashFinishedEventChannelSO onClashFinishedChannel;
+
         [Header("Audio Sources")]
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioSource bgmSource;
@@ -44,12 +52,37 @@ namespace RPSClash.Runtime
         [Range(0f, 1f)] public float masterVolume = 0.85f;
         public bool IsMuted { get; private set; }
 
+        public void BindEventChannels(
+            ClashUpdateEventChannelSO clashUpdatedChannel,
+            ClashFinishedEventChannelSO clashFinishedChannel)
+        {
+            UnsubscribeChannels();
+
+            if (clashUpdatedChannel != null) onClashUpdatedChannel = clashUpdatedChannel;
+            if (clashFinishedChannel != null) onClashFinishedChannel = clashFinishedChannel;
+
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
         private void Awake()
         {
             EnsureAudioSources();
             IsMuted = PlayerPrefs.GetInt(MutePrefKey, 0) == 1;
             if (sfxSource != null) sfxSource.mute = IsMuted;
             if (bgmSource != null) bgmSource.mute = IsMuted;
+        }
+
+        private void OnEnable()
+        {
+            SubscribeChannels();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeChannels();
         }
 
         public void SetMuted(bool muted)
@@ -59,6 +92,80 @@ namespace RPSClash.Runtime
             PlayerPrefs.Save();
             if (sfxSource != null) sfxSource.mute = muted;
             if (bgmSource != null) bgmSource.mute = muted;
+        }
+
+        /// <summary>
+        /// Target for GameFlowController.onAttackResolved Inspector UnityEvent.
+        /// </summary>
+        public void HandleAttackResolved(ActionType playerAction, ActionType aiAction, MatchOutcome outcome)
+        {
+            PlayReveal();
+        }
+
+        /// <summary>
+        /// Target for UpgradeEventListener on OnUpgradeApplied.asset.
+        /// </summary>
+        public void HandleUpgradeApplied(UpgradeDefinitionSO upgrade)
+        {
+            PlayUpgradeAcquired();
+        }
+
+        /// <summary>
+        /// Target for AudioCueEventListener on OnAudioCue.asset.
+        /// </summary>
+        public void HandleAudioCue(AudioCuePayload cue)
+        {
+            switch (cue.CueType)
+            {
+                case AudioCueType.UiSelect:
+                    PlayUiSelect();
+                    break;
+                case AudioCueType.UiHover:
+                    PlayUiHover();
+                    break;
+                case AudioCueType.ClashCountdownTick:
+                    PlayClashCountdownTick();
+                    break;
+                case AudioCueType.StageVictory:
+                    PlayStageVictory();
+                    break;
+                case AudioCueType.StageDefeat:
+                    PlayStageDefeat();
+                    break;
+                case AudioCueType.TournamentVictory:
+                    PlayTournamentVictory();
+                    break;
+                case AudioCueType.MenuMusic:
+                    PlayMenuMusic();
+                    break;
+                case AudioCueType.BattleMusic:
+                    PlayBattleMusic();
+                    break;
+                case AudioCueType.Reveal:
+                    PlayReveal();
+                    break;
+                case AudioCueType.RoundWin:
+                    PlayRoundWin();
+                    break;
+                case AudioCueType.RoundLose:
+                    PlayRoundLose();
+                    break;
+                case AudioCueType.RoundDraw:
+                    PlayRoundDraw();
+                    break;
+                case AudioCueType.ClashStart:
+                    PlayClashStart();
+                    break;
+                case AudioCueType.ClashWin:
+                    PlayClashWin();
+                    break;
+                case AudioCueType.ClashLose:
+                    PlayClashLose();
+                    break;
+                case AudioCueType.UpgradeAcquired:
+                    PlayUpgradeAcquired();
+                    break;
+            }
         }
 
         public void PlayUiSelect() => PlayOneShot(uiSelectClip, 0.8f, 1f);
@@ -76,13 +183,13 @@ namespace RPSClash.Runtime
         public void PlayStageDefeat() => PlayOneShot(stageDefeatClip, 1f, 1f);
         public void PlayTournamentVictory() => PlayOneShot(tournamentVictoryClip, 1f, 1f);
 
-        public void PlayActionSelected(RPSClash.Domain.Models.ActionType action)
+        public void PlayActionSelected(ActionType action)
         {
             AudioClip clip = action switch
             {
-                RPSClash.Domain.Models.ActionType.Rock => actionRockClip,
-                RPSClash.Domain.Models.ActionType.Paper => actionPaperClip,
-                RPSClash.Domain.Models.ActionType.Scissors => actionScissorsClip,
+                ActionType.Rock => actionRockClip,
+                ActionType.Paper => actionPaperClip,
+                ActionType.Scissors => actionScissorsClip,
                 _ => uiSelectClip
             };
             PlayOneShot(clip != null ? clip : uiSelectClip, 0.85f, 1f);
@@ -96,6 +203,50 @@ namespace RPSClash.Runtime
 
         public void PlayMenuMusic() => PlayMusic(menuBgm);
         public void PlayBattleMusic() => PlayMusic(battleBgm);
+
+        private void SubscribeChannels()
+        {
+            if (onClashUpdatedChannel != null)
+            {
+                onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashUpdated);
+                onClashUpdatedChannel.OnEventRaised.AddListener(HandleClashUpdated);
+            }
+
+            if (onClashFinishedChannel != null)
+            {
+                onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashFinished);
+                onClashFinishedChannel.OnEventRaised.AddListener(HandleClashFinished);
+            }
+        }
+
+        private void UnsubscribeChannels()
+        {
+            if (onClashUpdatedChannel != null)
+            {
+                onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashUpdated);
+            }
+
+            if (onClashFinishedChannel != null)
+            {
+                onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashFinished);
+            }
+        }
+
+        private void HandleClashUpdated(ClashUpdateData data)
+        {
+            if (!data.InputAccepted) return;
+            float progress = data.PlayerMaxInputs > 0
+                ? (float)data.PlayerInputs / data.PlayerMaxInputs
+                : Mathf.Clamp01(data.PlayerInputs / 20f);
+            PlayClashTap(progress);
+        }
+
+        private void HandleClashFinished(ClashFinishedPayload payload)
+        {
+            if (payload.Outcome == MatchOutcome.PlayerWin) PlayClashWin();
+            else if (payload.Outcome == MatchOutcome.AIWin) PlayClashLose();
+            else PlayRoundDraw();
+        }
 
         private void PlayMusic(AudioClip clip)
         {
