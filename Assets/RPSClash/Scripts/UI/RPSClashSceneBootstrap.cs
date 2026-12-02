@@ -442,8 +442,8 @@ namespace RPSClash.UI
             laughObj.SetActive(false);
 
             // HUD Overlay Layer (can slide/fade out cleanly during Clash)
-            var hudLayerObj = new GameObject("ArenaHudLayer", typeof(RectTransform));
-            hudLayerObj.transform.SetParent(arenaRect, false);
+            var hudLayerObj = new GameObject("HUD", typeof(RectTransform));
+            hudLayerObj.transform.SetParent(root, false);
             var hudLayerRect = hudLayerObj.GetComponent<RectTransform>();
             StretchFull(hudLayerRect);
 
@@ -473,7 +473,12 @@ namespace RPSClash.UI
             var pHudCg = playerPlate.gameObject.AddComponent<CanvasGroup>();
 
             // Cinematic Letterbox Bars & Winner Callout Banner
-            GameObject topBarObj = CreatePanel("CinematicLetterboxTop", arenaRect, Color.black);
+            var cinematicLayerObj = new GameObject("CinematicLayer", typeof(RectTransform));
+            cinematicLayerObj.transform.SetParent(root, false);
+            var cinematicRect = cinematicLayerObj.GetComponent<RectTransform>();
+            StretchFull(cinematicRect);
+
+            GameObject topBarObj = CreatePanel("CinematicLetterboxTop", cinematicRect, Color.black);
             var topBarRect = topBarObj.GetComponent<RectTransform>();
             topBarRect.anchorMin = new Vector2(0f, 1f);
             topBarRect.anchorMax = new Vector2(1f, 1f);
@@ -482,7 +487,7 @@ namespace RPSClash.UI
             topBarRect.sizeDelta = new Vector2(0f, 0f);
             topBarObj.GetComponent<Image>().raycastTarget = false;
 
-            GameObject bottomBarObj = CreatePanel("CinematicLetterboxBottom", arenaRect, Color.black);
+            GameObject bottomBarObj = CreatePanel("CinematicLetterboxBottom", cinematicRect, Color.black);
             var bottomBarRect = bottomBarObj.GetComponent<RectTransform>();
             bottomBarRect.anchorMin = new Vector2(0f, 0f);
             bottomBarRect.anchorMax = new Vector2(1f, 0f);
@@ -491,7 +496,7 @@ namespace RPSClash.UI
             bottomBarRect.sizeDelta = new Vector2(0f, 0f);
             bottomBarObj.GetComponent<Image>().raycastTarget = false;
 
-            GameObject bannerObj = CreateImageObj("CinematicWinnerBanner", arenaRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.14f, 0.62f, 0.36f, 0.94f));
+            GameObject bannerObj = CreateImageObj("CinematicWinnerBanner", cinematicRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.14f, 0.62f, 0.36f, 0.94f));
             var bannerRect = bannerObj.GetComponent<RectTransform>();
             SetAnchors(bannerRect, 0.24f, 0.84f, 0.76f, 0.93f);
             bannerObj.GetComponent<Image>().raycastTarget = false;
@@ -500,11 +505,20 @@ namespace RPSClash.UI
             StretchFull(bannerTxt.GetComponent<RectTransform>());
             bannerObj.SetActive(false);
 
+            var hudView = hudLayerObj.AddComponent<ArenaHudView>();
+            hudView.BindReferences(enemyPlate, playerPlate, headerText, eHudCg, pHudCg, hdrCg);
+
+            var cinematicView = cinematicLayerObj.AddComponent<CinematicLetterboxView>();
+            cinematicView.BindReferences(
+                topBarRect,
+                bottomBarRect,
+                bannerObj,
+                bannerObj.GetComponent<Image>(),
+                bannerTxt);
+
             var arena = arenaObj.AddComponent<BattleArenaView>();
+            arena.BindLayers(hudView, cinematicView);
             arena.BindReferences(
-                enemyPlate,
-                playerPlate,
-                headerText,
                 enemyActorRect,
                 enemyActorObj.GetComponent<Image>(),
                 enemyBadge,
@@ -515,14 +529,6 @@ namespace RPSClash.UI
                 playerPlatObj.GetComponent<Image>());
             arena.BindCinematicReferences(
                 stageRect,
-                eHudCg,
-                enemyPlate.GetComponent<RectTransform>(),
-                pHudCg,
-                playerPlate.GetComponent<RectTransform>(),
-                hdrCg,
-                hdrRect,
-                topBarRect,
-                bottomBarRect,
                 pBadgeObj,
                 pBadgeObj.GetComponent<Image>(),
                 pBadgeTxt,
@@ -532,10 +538,7 @@ namespace RPSClash.UI
                 laughObj,
                 laughRect,
                 laughObj.GetComponent<Image>(),
-                laughTxt,
-                bannerObj,
-                bannerObj.GetComponent<Image>(),
-                bannerTxt);
+                laughTxt);
 
             return arena;
         }

@@ -8,28 +8,22 @@ using UnityEngine.UI;
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Coordinates the Classic Pokemon / PokeRogue diagonal ("Pojok x Pojok") battle arena:
-    /// Enemy on Top-Right platform with Enemy HUD on Top-Left;
-    /// Player on Bottom-Left platform with Player HUD on Bottom-Right.
-    /// Handles HUD slide/fade visibility, RPS semantic action animations, outcome reactions,
-    /// camera-like stage zoom-in on winners, cinematic letterbox bars, and post-Clash laugh animation.
+    /// Battle stage presentation for the diagonal ("Pojok x Pojok") arena: enemy on the top-right platform,
+    /// player on the bottom-left. Drives RPS semantic action animations, outcome reactions,
+    /// camera-like zoom on winners and the post-Clash laugh. Screen-space HUD lives in
+    /// <see cref="ArenaHudView"/>; letterbox and winner banner in <see cref="CinematicLetterboxView"/>.
     /// </summary>
     public sealed class BattleArenaView : MonoBehaviour
     {
         [Header("Event Channels")]
         [SerializeField] private StageSetupEventChannelSO onStageSetupChannel;
-        [SerializeField] private ArenaHudRefreshEventChannelSO onArenaHudRefreshChannel;
         [SerializeField] private StageResultEventChannelSO onStageResultChannel;
         [SerializeField] private GameEventChannelSO onPlayerSelectingChannel;
-        [SerializeField] private HudVisibilityEventChannelSO onHudVisibilityChannel;
         [SerializeField] private ReactionCinematicEventChannelSO onReactionCinematicChannel;
 
-        [Header("HUD Plates (Cross-Corner)")]
-        [SerializeField] private CombatantHudPlate enemyHudPlate;
-        [SerializeField] private CombatantHudPlate playerHudPlate;
-
-        [Header("Header")]
-        [SerializeField] private Text stageRoundHeaderText;
+        [Header("Screen-Space Layers")]
+        [SerializeField] private ArenaHudView hudView;
+        [SerializeField] private CinematicLetterboxView cinematicLayer;
 
         [Header("Corner Characters & Platforms")]
         [SerializeField] private RectTransform enemyActorRect;
@@ -42,18 +36,10 @@ namespace RPSClash.UI
         [SerializeField] private Text playerFallbackBadgeText;
         [SerializeField] private Image playerPlatformImage;
 
-        [Header("Cinematic Zoom & HUD Layers")]
+        [Header("Cinematic Zoom")]
         [SerializeField] private RectTransform arenaStageContainer;
-        [SerializeField] private CanvasGroup enemyHudCanvasGroup;
-        [SerializeField] private RectTransform enemyHudRect;
-        [SerializeField] private CanvasGroup playerHudCanvasGroup;
-        [SerializeField] private RectTransform playerHudRect;
-        [SerializeField] private CanvasGroup headerCanvasGroup;
-        [SerializeField] private RectTransform headerRect;
-        [SerializeField] private RectTransform letterboxTopRect;
-        [SerializeField] private RectTransform letterboxBottomRect;
 
-        [Header("Reaction Badges, Laugh Bubble & Winner Banner")]
+        [Header("Reaction Badges & Laugh Bubble")]
         [SerializeField] private GameObject playerReactionBadgeRoot;
         [SerializeField] private Image playerReactionBadgeBg;
         [SerializeField] private Text playerReactionBadgeText;
@@ -67,33 +53,20 @@ namespace RPSClash.UI
         [SerializeField] private Image laughBubbleBg;
         [SerializeField] private Text laughBubbleText;
 
-        [SerializeField] private GameObject cinematicBannerRoot;
-        [SerializeField] private Image cinematicBannerBg;
-        [SerializeField] private Text cinematicBannerText;
-
         private OpponentProfileSO _currentOpponent;
         private Vector2 _enemyBasePos;
         private Vector2 _playerBasePos;
-        private Vector2 _enemyHudBasePos;
-        private Vector2 _playerHudBasePos;
-        private Vector2 _headerBasePos;
         private bool _basePosCaptured;
-        private bool _hudBaseCaptured;
         private bool _reactionCinematicPlayedThisRound;
 
-        private Coroutine _hudVisibilityRoutine;
         private Coroutine _zoomRoutine;
         private Coroutine _playerActorRoutine;
         private Coroutine _enemyActorRoutine;
         private Coroutine _laughRoutine;
 
-        public CombatantHudPlate EnemyHudPlate => enemyHudPlate;
-        public CombatantHudPlate PlayerHudPlate => playerHudPlate;
+        public ArenaHudView HudView => hudView;
 
         public void BindReferences(
-            CombatantHudPlate enemyPlate,
-            CombatantHudPlate playerPlate,
-            Text headerText,
             RectTransform enemyRect,
             Image enemyImg,
             Text enemyFallbackTxt,
@@ -103,9 +76,6 @@ namespace RPSClash.UI
             Text playerFallbackTxt,
             Image playerPlatImg)
         {
-            enemyHudPlate = enemyPlate;
-            playerHudPlate = playerPlate;
-            stageRoundHeaderText = headerText;
             enemyActorRect = enemyRect;
             enemySpriteImage = enemyImg;
             enemyFallbackBadgeText = enemyFallbackTxt;
@@ -115,19 +85,16 @@ namespace RPSClash.UI
             playerFallbackBadgeText = playerFallbackTxt;
             playerPlatformImage = playerPlatImg;
             CaptureBasePositions();
-            CaptureHudBasePositions();
+        }
+
+        public void BindLayers(ArenaHudView hud, CinematicLetterboxView cinematic)
+        {
+            hudView = hud;
+            cinematicLayer = cinematic;
         }
 
         public void BindCinematicReferences(
             RectTransform stageContainer,
-            CanvasGroup eHudCg,
-            RectTransform eHudRect,
-            CanvasGroup pHudCg,
-            RectTransform pHudRect,
-            CanvasGroup hdrCg,
-            RectTransform hdrRect,
-            RectTransform topLetterbox,
-            RectTransform bottomLetterbox,
             GameObject pBadgeRoot,
             Image pBadgeBg,
             Text pBadgeTxt,
@@ -137,20 +104,9 @@ namespace RPSClash.UI
             GameObject laughRoot,
             RectTransform laughRect,
             Image laughBg,
-            Text laughTxt,
-            GameObject bannerRoot,
-            Image bannerBg,
-            Text bannerTxt)
+            Text laughTxt)
         {
             arenaStageContainer = stageContainer;
-            enemyHudCanvasGroup = eHudCg;
-            enemyHudRect = eHudRect;
-            playerHudCanvasGroup = pHudCg;
-            playerHudRect = pHudRect;
-            headerCanvasGroup = hdrCg;
-            headerRect = hdrRect;
-            letterboxTopRect = topLetterbox;
-            letterboxBottomRect = bottomLetterbox;
             playerReactionBadgeRoot = pBadgeRoot;
             playerReactionBadgeBg = pBadgeBg;
             playerReactionBadgeText = pBadgeTxt;
@@ -161,11 +117,7 @@ namespace RPSClash.UI
             laughBubbleRect = laughRect;
             laughBubbleBg = laughBg;
             laughBubbleText = laughTxt;
-            cinematicBannerRoot = bannerRoot;
-            cinematicBannerBg = bannerBg;
-            cinematicBannerText = bannerTxt;
 
-            CaptureHudBasePositions();
             EnsureProceduralSprites();
             ResetCinematicVisualsImmediate();
         }
@@ -181,22 +133,24 @@ namespace RPSClash.UI
             UnsubscribeChannels();
 
             if (stageSetupChannel != null) onStageSetupChannel = stageSetupChannel;
-            if (arenaHudRefreshChannel != null) onArenaHudRefreshChannel = arenaHudRefreshChannel;
             if (stageResultChannel != null) onStageResultChannel = stageResultChannel;
             if (playerSelectingChannel != null) onPlayerSelectingChannel = playerSelectingChannel;
-            if (hudVisibilityChannel != null) onHudVisibilityChannel = hudVisibilityChannel;
             if (reactionCinematicChannel != null) onReactionCinematicChannel = reactionCinematicChannel;
 
             if (isActiveAndEnabled)
             {
                 SubscribeChannels();
             }
+
+            if (hudView != null)
+            {
+                hudView.BindEventChannels(stageSetupChannel, arenaHudRefreshChannel, hudVisibilityChannel);
+            }
         }
 
         private void Awake()
         {
             CaptureBasePositions();
-            CaptureHudBasePositions();
             EnsureProceduralSprites();
             ResetCinematicVisualsImmediate();
         }
@@ -263,12 +217,6 @@ namespace RPSClash.UI
                 onStageSetupChannel.OnEventRaised.AddListener(HandleStageSetup);
             }
 
-            if (onArenaHudRefreshChannel != null)
-            {
-                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
-                onArenaHudRefreshChannel.OnEventRaised.AddListener(HandleArenaHudRefresh);
-            }
-
             if (onStageResultChannel != null)
             {
                 onStageResultChannel.OnEventRaised.RemoveListener(HandleStageResult);
@@ -279,12 +227,6 @@ namespace RPSClash.UI
             {
                 onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
                 onPlayerSelectingChannel.OnEventRaised.AddListener(HandlePlayerSelecting);
-            }
-
-            if (onHudVisibilityChannel != null)
-            {
-                onHudVisibilityChannel.OnEventRaised.RemoveListener(HandleHudVisibility);
-                onHudVisibilityChannel.OnEventRaised.AddListener(HandleHudVisibility);
             }
 
             if (onReactionCinematicChannel != null)
@@ -301,11 +243,6 @@ namespace RPSClash.UI
                 onStageSetupChannel.OnEventRaised.RemoveListener(HandleStageSetup);
             }
 
-            if (onArenaHudRefreshChannel != null)
-            {
-                onArenaHudRefreshChannel.OnEventRaised.RemoveListener(HandleArenaHudRefresh);
-            }
-
             if (onStageResultChannel != null)
             {
                 onStageResultChannel.OnEventRaised.RemoveListener(HandleStageResult);
@@ -316,11 +253,6 @@ namespace RPSClash.UI
                 onPlayerSelectingChannel.OnEventRaised.RemoveListener(HandlePlayerSelecting);
             }
 
-            if (onHudVisibilityChannel != null)
-            {
-                onHudVisibilityChannel.OnEventRaised.RemoveListener(HandleHudVisibility);
-            }
-
             if (onReactionCinematicChannel != null)
             {
                 onReactionCinematicChannel.OnEventRaised.RemoveListener(HandleReactionCinematic);
@@ -329,31 +261,7 @@ namespace RPSClash.UI
 
         private void HandleStageSetup(StageSetupPayload payload)
         {
-            SetupStage(
-                payload.Opponent,
-                payload.StageIndex,
-                payload.TotalStages,
-                payload.RoundNumber,
-                payload.PlayerActions,
-                payload.PlayerMods,
-                payload.PlayerHp,
-                payload.PlayerMaxHp,
-                payload.EnemyActions,
-                payload.EnemyMods,
-                payload.EnemyHp,
-                payload.EnemyMaxHp);
-        }
-
-        private void HandleArenaHudRefresh(ArenaHudRefreshPayload payload)
-        {
-            UpdateRoundHeader(payload.StageIndex, payload.TotalStages, payload.RoundNumber);
-            RefreshHudState(
-                payload.PlayerHp,
-                payload.EnemyHp,
-                payload.PlayerActions,
-                payload.PlayerMods,
-                payload.EnemyActions,
-                payload.EnemyMods);
+            SetupStage(payload.Opponent);
         }
 
         private void HandleStageResult(StageResultPayload payload)
@@ -366,30 +274,6 @@ namespace RPSClash.UI
             _reactionCinematicPlayedThisRound = false;
             SetEnemyExpression(NpcExpression.Idle);
             SetPlayerPose("YOUR MOVE");
-        }
-
-        private void HandleHudVisibility(HudVisibilityPayload payload)
-        {
-            SetHudVisible(payload.Visible, payload.Duration);
-        }
-
-        public void SetHudVisible(bool visible, float duration)
-        {
-            CaptureHudBasePositions();
-
-            if (_hudVisibilityRoutine != null)
-            {
-                StopCoroutine(_hudVisibilityRoutine);
-                _hudVisibilityRoutine = null;
-            }
-
-            if (duration <= 0.01f || !gameObject.activeInHierarchy)
-            {
-                ApplyHudVisibilityImmediate(visible);
-                return;
-            }
-
-            _hudVisibilityRoutine = StartCoroutine(PlayHudVisibilityRoutine(visible, duration));
         }
 
         private void HandleReactionCinematic(ReactionCinematicPayload payload)
@@ -417,53 +301,15 @@ namespace RPSClash.UI
             }
         }
 
-        public void SetupStage(
-            OpponentProfileSO opponent,
-            int stageIndex,
-            int totalStages,
-            int roundNumber,
-            ActionSet playerActions,
-            ClashModifiers playerMods,
-            int playerHp,
-            int playerMaxHp,
-            ActionSet enemyActions,
-            ClashModifiers enemyMods,
-            int enemyHp,
-            int enemyMaxHp)
+        public void SetupStage(OpponentProfileSO opponent)
         {
             _currentOpponent = opponent;
             _reactionCinematicPlayedThisRound = false;
             CaptureBasePositions();
-            CaptureHudBasePositions();
             EnsureProceduralSprites();
 
             StopCinematicActorAndZoomCoroutines();
             ResetCinematicVisualsImmediate();
-            SetHudVisible(true, 0f);
-
-            if (enemyHudPlate != null && opponent != null)
-            {
-                enemyHudPlate.SetupCombatant(
-                    opponent.opponentName,
-                    $"{opponent.stageTitle} · {opponent.difficulty}",
-                    enemyMaxHp,
-                    enemyHp,
-                    enemyActions,
-                    enemyMods,
-                    opponent.themeColor);
-            }
-
-            if (playerHudPlate != null)
-            {
-                playerHudPlate.SetupCombatant(
-                    "CHALLENGER",
-                    "Player",
-                    playerMaxHp,
-                    playerHp,
-                    playerActions,
-                    playerMods,
-                    new Color(0.32f, 0.74f, 0.98f, 1f));
-            }
 
             if (enemyPlatformImage != null && opponent != null)
             {
@@ -475,38 +321,8 @@ namespace RPSClash.UI
                 playerPlatformImage.color = new Color(0.22f, 0.34f, 0.44f, 1f);
             }
 
-            UpdateRoundHeader(stageIndex, totalStages, roundNumber);
             SetEnemyExpression(NpcExpression.Confident);
             SetPlayerPose("READY");
-        }
-
-        public void UpdateRoundHeader(int stageIndex, int totalStages, int roundNumber)
-        {
-            if (stageRoundHeaderText != null && _currentOpponent != null)
-            {
-                stageRoundHeaderText.text = $"{_currentOpponent.stageTitle}/{totalStages}  ·  Round {roundNumber}";
-            }
-        }
-
-        public void RefreshHudState(
-            int playerHp,
-            int enemyHp,
-            ActionSet playerActions,
-            ClashModifiers playerMods,
-            ActionSet enemyActions,
-            ClashModifiers enemyMods)
-        {
-            if (playerHudPlate != null)
-            {
-                playerHudPlate.UpdateHp(playerHp);
-                playerHudPlate.UpdateActionAndUpgrades(playerActions, playerMods);
-            }
-
-            if (enemyHudPlate != null)
-            {
-                enemyHudPlate.UpdateHp(enemyHp);
-                enemyHudPlate.UpdateActionAndUpgrades(enemyActions, enemyMods);
-            }
         }
 
         public void SetEnemyExpression(NpcExpression expression)
@@ -603,7 +419,7 @@ namespace RPSClash.UI
             StopActorRoutines();
             ResetActorTransformsImmediate();
             SetBadgeActive(laughBubbleRoot, false);
-            SetBadgeActive(cinematicBannerRoot, false);
+            if (cinematicLayer != null) cinematicLayer.HideBanner();
 
             SetPlayerPose(payload.PlayerAction.ToString().ToUpperInvariant() + "!");
             SetEnemyExpression(NpcExpression.Surprised);
@@ -764,7 +580,7 @@ namespace RPSClash.UI
             SetBadgeActive(playerReactionBadgeRoot, false);
             SetBadgeActive(enemyReactionBadgeRoot, false);
             SetBadgeActive(laughBubbleRoot, false);
-            SetBadgeActive(cinematicBannerRoot, false);
+            if (cinematicLayer != null) cinematicLayer.HideBanner();
 
             if (!gameObject.activeInHierarchy || duration <= 0.01f)
             {
@@ -831,20 +647,15 @@ namespace RPSClash.UI
             SetBadgeActive(playerReactionBadgeRoot, false);
             SetBadgeActive(enemyReactionBadgeRoot, false);
             SetBadgeActive(laughBubbleRoot, false);
-            SetBadgeActive(cinematicBannerRoot, false);
+            if (cinematicLayer != null) cinematicLayer.HideBanner();
         }
 
         private void SetLetterboxHeight(float height)
         {
-            if (letterboxTopRect != null)
-            {
-                letterboxTopRect.sizeDelta = new Vector2(letterboxTopRect.sizeDelta.x, height);
-            }
-            if (letterboxBottomRect != null)
-            {
-                letterboxBottomRect.sizeDelta = new Vector2(letterboxBottomRect.sizeDelta.x, height);
-            }
+            if (cinematicLayer != null) cinematicLayer.SetLetterboxHeight(height);
         }
+
+        private float CurrentLetterboxHeight => cinematicLayer != null ? cinematicLayer.LetterboxHeight : 0f;
 
         private void SetReactionBadge(GameObject rootObj, Image bgImg, Text txt, ActionType action)
         {
@@ -862,16 +673,7 @@ namespace RPSClash.UI
 
         private void SetCinematicBanner(string label, Color bgColor)
         {
-            if (cinematicBannerRoot != null) cinematicBannerRoot.SetActive(true);
-            if (cinematicBannerBg != null)
-            {
-                EnsureRoundedSliced(cinematicBannerBg);
-                cinematicBannerBg.color = bgColor;
-            }
-            if (cinematicBannerText != null)
-            {
-                cinematicBannerText.text = label;
-            }
+            if (cinematicLayer != null) cinematicLayer.ShowBanner(label, bgColor);
         }
 
         private static void SetBadgeActive(GameObject obj, bool active)
@@ -884,7 +686,6 @@ namespace RPSClash.UI
             EnsureRoundedSliced(playerReactionBadgeBg);
             EnsureRoundedSliced(enemyReactionBadgeBg);
             EnsureRoundedSliced(laughBubbleBg);
-            EnsureRoundedSliced(cinematicBannerBg);
             EnsureRoundedSliced(playerSpriteImage);
             if (enemySpriteImage != null && enemySpriteImage.sprite == null)
             {
@@ -906,69 +707,6 @@ namespace RPSClash.UI
             if (enemyActorRect != null) _enemyBasePos = enemyActorRect.anchoredPosition;
             if (playerActorRect != null) _playerBasePos = playerActorRect.anchoredPosition;
             _basePosCaptured = true;
-        }
-
-        private void CaptureHudBasePositions()
-        {
-            if (_hudBaseCaptured) return;
-            if (enemyHudRect != null) _enemyHudBasePos = enemyHudRect.anchoredPosition;
-            if (playerHudRect != null) _playerHudBasePos = playerHudRect.anchoredPosition;
-            if (headerRect != null) _headerBasePos = headerRect.anchoredPosition;
-            if (enemyHudRect != null || playerHudRect != null || headerRect != null)
-            {
-                _hudBaseCaptured = true;
-            }
-        }
-
-        private void ApplyHudVisibilityImmediate(bool visible)
-        {
-            if (enemyHudRect != null) enemyHudRect.anchoredPosition = visible ? _enemyHudBasePos : _enemyHudBasePos + new Vector2(-260f, 80f);
-            if (playerHudRect != null) playerHudRect.anchoredPosition = visible ? _playerHudBasePos : _playerHudBasePos + new Vector2(260f, -80f);
-            if (headerRect != null) headerRect.anchoredPosition = visible ? _headerBasePos : _headerBasePos + new Vector2(0f, 90f);
-
-            SetCanvasGroup(enemyHudCanvasGroup, visible ? 1f : 0f, visible);
-            SetCanvasGroup(playerHudCanvasGroup, visible ? 1f : 0f, visible);
-            SetCanvasGroup(headerCanvasGroup, visible ? 1f : 0f, visible);
-        }
-
-        private static void SetCanvasGroup(CanvasGroup cg, float alpha, bool interactable)
-        {
-            if (cg == null) return;
-            cg.alpha = alpha;
-            cg.interactable = interactable;
-            cg.blocksRaycasts = interactable;
-        }
-
-        private IEnumerator PlayHudVisibilityRoutine(bool visible, float duration)
-        {
-            Vector2 eStart = enemyHudRect != null ? enemyHudRect.anchoredPosition : _enemyHudBasePos;
-            Vector2 eTarget = visible ? _enemyHudBasePos : _enemyHudBasePos + new Vector2(-260f, 80f);
-            Vector2 pStart = playerHudRect != null ? playerHudRect.anchoredPosition : _playerHudBasePos;
-            Vector2 pTarget = visible ? _playerHudBasePos : _playerHudBasePos + new Vector2(260f, -80f);
-            Vector2 hStart = headerRect != null ? headerRect.anchoredPosition : _headerBasePos;
-            Vector2 hTarget = visible ? _headerBasePos : _headerBasePos + new Vector2(0f, 90f);
-
-            float startAlpha = enemyHudCanvasGroup != null ? enemyHudCanvasGroup.alpha : (visible ? 0f : 1f);
-            float targetAlpha = visible ? 1f : 0f;
-
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-                if (enemyHudRect != null) enemyHudRect.anchoredPosition = Vector2.Lerp(eStart, eTarget, t);
-                if (playerHudRect != null) playerHudRect.anchoredPosition = Vector2.Lerp(pStart, pTarget, t);
-                if (headerRect != null) headerRect.anchoredPosition = Vector2.Lerp(hStart, hTarget, t);
-
-                float a = Mathf.Lerp(startAlpha, targetAlpha, t);
-                SetCanvasGroup(enemyHudCanvasGroup, a, false);
-                SetCanvasGroup(playerHudCanvasGroup, a, false);
-                SetCanvasGroup(headerCanvasGroup, a, false);
-                yield return null;
-            }
-
-            ApplyHudVisibilityImmediate(visible);
-            _hudVisibilityRoutine = null;
         }
 
         private Vector2 ComputeClampedZoomOffset(RectTransform targetActor, float targetScale)
@@ -993,7 +731,7 @@ namespace RPSClash.UI
             Vector3 startScale = arenaStageContainer.localScale;
             Vector2 endPos = ComputeClampedZoomOffset(targetActor, targetScale);
             Vector3 endScale = new Vector3(targetScale, targetScale, 1f);
-            float startBar = letterboxTopRect != null ? letterboxTopRect.sizeDelta.y : 0f;
+            float startBar = CurrentLetterboxHeight;
 
             float elapsed = 0f;
             float dur = Mathf.Max(0.15f, zoomDuration);
@@ -1034,7 +772,7 @@ namespace RPSClash.UI
 
             Vector2 startPos = arenaStageContainer.anchoredPosition;
             Vector3 startScale = arenaStageContainer.localScale;
-            float startBar = letterboxTopRect != null ? letterboxTopRect.sizeDelta.y : 0f;
+            float startBar = CurrentLetterboxHeight;
 
             float elapsed = 0f;
             float dur = Mathf.Max(0.1f, duration);

@@ -37,6 +37,17 @@ namespace RPSClash.Editor
         [MenuItem("RPS Clash/Setup Complete Project (Data + Scene)")]
         public static void SetupCompleteProject()
         {
+            // The scenes are now hand-maintained (World / UI / Systems split); regenerating them discards that layout.
+            if (File.Exists(GameplayScenePath)
+                && !EditorUtility.DisplayDialog(
+                    "RPS Clash Setup",
+                    "Gameplay.unity and MainMenu.unity already exist and will be REGENERATED from code, discarding every manual hierarchy change.\n\nContinue?",
+                    "Regenerate",
+                    "Cancel"))
+            {
+                return;
+            }
+
             EnsureFolders();
 
             GameBalanceConfigSO balance = CreateOrLoadAsset<GameBalanceConfigSO>($"{DataRoot}/GameBalanceConfig.asset");
