@@ -31,6 +31,7 @@ namespace RPSClash.Editor
         private const string StateDir = DataRoot + "/RuntimeState";
         private const string MainMenuArtDir = "Assets/RPSClash/Art/MainMenu";
         private const string MainMenuAudioDir = "Assets/RPSClash/Audio/MainMenu";
+        private const string BackgroundArtDir = "Assets/RPSClash/Art/Background";
         private const string RpsHandArtDir = "Assets/RPSClash/Art/RPSHand";
         private const string PlayerCharArtDir = "Assets/RPSClash/Art/Char/Player";
         private const string PriestCharArtDir = "Assets/RPSClash/Art/Char/Priest";
@@ -164,6 +165,9 @@ namespace RPSClash.Editor
             OpponentProfileSO stage1Priest = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage1_Priest.asset");
             OpponentProfileSO stage2 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage2_Trickster.asset");
             OpponentProfileSO stage3 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage3_Champion.asset");
+            Sprite arenaBgSprite = LoadFirstSpriteInFolder(BackgroundArtDir);
+
+            SpriteRenderer arenaBackdropRenderer = EnsureArenaBackdrop(scene, arenaBgSprite);
 
             var stageView = Object.FindFirstObjectByType<BattleStageView>(FindObjectsInactive.Include);
             if (stageView != null)
@@ -171,6 +175,10 @@ namespace RPSClash.Editor
                 var so = new SerializedObject(stageView);
                 AssignPropertyIfPresent(so, "actionVisualSet", visuals);
                 AssignPropertyIfPresent(so, "playerEmotSet", playerEmots);
+                if (arenaBackdropRenderer != null)
+                {
+                    AssignPropertyIfPresent(so, "arenaBackdrop", arenaBackdropRenderer);
+                }
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(stageView);
             }
@@ -997,6 +1005,83 @@ namespace RPSClash.Editor
             return null;
         }
 
+        private static Sprite LoadFirstSpriteInFolder(string folder)
+        {
+            if (!Directory.Exists(folder)) return null;
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                Sprite s = LoadPrimarySpriteAtPath(path);
+                if (s != null) return s;
+            }
+            return null;
+        }
+
+        private static SpriteRenderer EnsureArenaBackdrop(Scene scene, Sprite bgSprite)
+        {
+            GameObject worldRoot = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "World");
+            if (worldRoot == null)
+            {
+                worldRoot = new GameObject("World");
+            }
+
+            Transform envTr = worldRoot.transform.Find("Environment");
+            if (envTr == null)
+            {
+                var envObj = new GameObject("Environment");
+                envObj.transform.SetParent(worldRoot.transform, false);
+                envTr = envObj.transform;
+            }
+
+            Transform skyTr = envTr.Find("SkyBackdrop");
+            if (skyTr != null) skyTr.gameObject.SetActive(bgSprite == null);
+
+            Transform groundTr = envTr.Find("GroundBackdrop");
+            if (groundTr != null) groundTr.gameObject.SetActive(bgSprite == null);
+
+            if (bgSprite == null) return null;
+
+            Transform backdropTr = envTr.Find("ArenaBackdrop");
+            GameObject backdropObj;
+            if (backdropTr != null)
+            {
+                backdropObj = backdropTr.gameObject;
+            }
+            else
+            {
+                backdropObj = new GameObject("ArenaBackdrop", typeof(SpriteRenderer));
+                backdropObj.transform.SetParent(envTr, false);
+            }
+
+            backdropObj.SetActive(true);
+            var sr = backdropObj.GetComponent<SpriteRenderer>();
+            sr.sprite = bgSprite;
+            sr.color = Color.white;
+            sr.sortingOrder = -95;
+
+            Camera cam = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+            float orthoSize = cam != null ? cam.orthographicSize : 5.4f;
+            const float defaultAspect = 16f / 9f;
+            float camHeight = orthoSize * 2f;
+            float camWidth = camHeight * defaultAspect;
+
+            Bounds spriteBounds = bgSprite.bounds;
+            float scale = Mathf.Max(
+                camWidth / Mathf.Max(0.01f, spriteBounds.size.x),
+                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.02f;
+
+            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
+            backdropObj.transform.localScale = new Vector3(scale, scale, 1f);
+            backdropObj.transform.position = new Vector3(
+                camPos.x - spriteBounds.center.x * scale,
+                camPos.y - spriteBounds.center.y * scale,
+                0f);
+
+            EditorUtility.SetDirty(backdropObj);
+            return sr;
+        }
+
         private static T CreateOrLoadAsset<T>(string assetPath) where T : ScriptableObject
         {
             T existing = AssetDatabase.LoadAssetAtPath<T>(assetPath);
@@ -1012,7 +1097,7 @@ namespace RPSClash.Editor
             string[] dirs =
             {
                 "Assets/RPSClash", DataRoot, UpgradesDir, OpponentsDir, EventsDir, StateDir,
-                MainMenuArtDir, MainMenuAudioDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir, PriestAnimDir
+                MainMenuArtDir, MainMenuAudioDir, BackgroundArtDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir, PriestAnimDir
             };
             foreach (string dir in dirs)
             {

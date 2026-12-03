@@ -34,6 +34,7 @@ namespace RPSClash.World
 
         [Header("World")]
         [SerializeField] private Camera battleCamera;
+        [SerializeField] private SpriteRenderer arenaBackdrop;
         [SerializeField] private CharacterView playerCharacter;
         [SerializeField] private CharacterView enemyCharacter;
         [SerializeField] private SpriteRenderer playerPlatform;
@@ -61,6 +62,7 @@ namespace RPSClash.World
         private void Awake()
         {
             CaptureCameraBase();
+            FitBackdropToCamera();
             EnsureProceduralSprites();
             ResetCinematicVisualsImmediate();
         }
@@ -202,6 +204,7 @@ namespace RPSClash.World
             _currentOpponent = opponent;
             _reactionCinematicPlayedThisRound = false;
             CaptureCameraBase();
+            FitBackdropToCamera();
             EnsureProceduralSprites();
 
             StopCinematicActorAndZoomCoroutines();
@@ -681,6 +684,32 @@ namespace RPSClash.World
             _cameraBasePosition = cam.transform.position;
             _cameraBaseSize = cam.orthographicSize;
             _cameraBaseCaptured = true;
+        }
+
+        private void FitBackdropToCamera()
+        {
+            if (arenaBackdrop == null || arenaBackdrop.sprite == null) return;
+
+            Camera cam = ResolveCamera();
+            float orthoSize = _cameraBaseCaptured ? _cameraBaseSize : (cam != null ? cam.orthographicSize : 5.4f);
+            float aspect = cam != null && cam.aspect > 0.01f ? cam.aspect : (16f / 9f);
+            float camHeight = orthoSize * 2f;
+            float camWidth = camHeight * aspect;
+
+            Bounds spriteBounds = arenaBackdrop.sprite.bounds;
+            float scale = Mathf.Max(
+                camWidth / Mathf.Max(0.01f, spriteBounds.size.x),
+                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.02f;
+
+            Vector3 camPos = _cameraBaseCaptured
+                ? _cameraBasePosition
+                : (cam != null ? cam.transform.position : Vector3.zero);
+
+            arenaBackdrop.transform.localScale = new Vector3(scale, scale, 1f);
+            arenaBackdrop.transform.position = new Vector3(
+                camPos.x - spriteBounds.center.x * scale,
+                camPos.y - spriteBounds.center.y * scale,
+                0f);
         }
 
         private Vector3 ComputeClampedCameraTarget(CharacterView target, float zoomScale)
