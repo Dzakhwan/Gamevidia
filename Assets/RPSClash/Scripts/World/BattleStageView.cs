@@ -28,6 +28,10 @@ namespace RPSClash.World
         [Header("Screen-Space Layers")]
         [SerializeField] private CinematicLetterboxView cinematicLayer;
 
+        [Header("Visual Sets")]
+        [SerializeField] private ActionVisualSetSO actionVisualSet;
+        [SerializeField] private CharacterEmotSetSO playerEmotSet;
+
         [Header("World")]
         [SerializeField] private Camera battleCamera;
         [SerializeField] private CharacterView playerCharacter;
@@ -103,6 +107,7 @@ namespace RPSClash.World
         public void HandleClashStartedFeedback()
         {
             SetEnemyExpression(NpcExpression.Surprised);
+            ShowPlayerEmot(NpcExpression.Angry);
             if (!_reactionCinematicPlayedThisRound)
             {
                 PlayOutcomeFeedback(MatchOutcome.Clash);
@@ -146,17 +151,24 @@ namespace RPSClash.World
 
         private void HandleStageSetup(StageSetupPayload payload)
         {
+            if (payload.ActionVisualSet != null)
+            {
+                actionVisualSet = payload.ActionVisualSet;
+            }
             SetupStage(payload.Opponent);
         }
 
         private void HandleStageResult(StageResultPayload payload)
         {
             SetEnemyExpression(payload.PlayerWon ? NpcExpression.Defeated : NpcExpression.Happy);
+            ShowPlayerEmot(payload.PlayerWon ? NpcExpression.Laugh : NpcExpression.Defeated);
+            ShowEnemyEmotIfDedicated(payload.PlayerWon ? NpcExpression.Defeated : NpcExpression.Laugh);
         }
 
         private void HandlePlayerSelecting()
         {
             _reactionCinematicPlayedThisRound = false;
+            HideEmotBubbles();
             SetEnemyExpression(NpcExpression.Idle);
             SetPlayerPose("YOUR MOVE");
         }
@@ -194,6 +206,8 @@ namespace RPSClash.World
 
             StopCinematicActorAndZoomCoroutines();
             ResetCinematicVisualsImmediate();
+            HideEmotBubbles();
+            enemyCharacter?.ConfigureFromOpponent(opponent);
 
             if (enemyPlatform != null && opponent != null)
             {
@@ -213,6 +227,21 @@ namespace RPSClash.World
         {
             if (_currentOpponent == null || enemyCharacter == null)
             {
+                return;
+            }
+
+            if (enemyCharacter.HasPoseSprites)
+            {
+                CharacterPose pose = expression switch
+                {
+                    NpcExpression.Defeated => CharacterPose.Defeated,
+                    NpcExpression.Angry => CharacterPose.Hit,
+                    NpcExpression.Happy or NpcExpression.Laugh => CharacterPose.Win,
+                    _ => CharacterPose.Idle
+                };
+                enemyCharacter.SetPose(pose);
+                enemyCharacter.Tint = Color.white;
+                enemyCharacter.SetLabel(null);
                 return;
             }
 
@@ -303,14 +332,30 @@ namespace RPSClash.World
             _reactionCinematicPlayedThisRound = true;
             StopActorRoutines();
             ResetActorMotionImmediate();
+            HideEmotBubbles();
             SetActive(laughBubbleRoot, false);
             if (cinematicLayer != null) cinematicLayer.HideBanner();
 
             SetPlayerPose(payload.PlayerAction.ToString().ToUpperInvariant() + "!");
             SetEnemyExpression(NpcExpression.Surprised);
-            if (enemyCharacter != null && _currentOpponent != null && _currentOpponent.GetExpressionSprite(NpcExpression.Surprised) == null)
+            if (enemyCharacter != null && _currentOpponent != null)
             {
-                enemyCharacter.SetLabel($"{_currentOpponent.opponentName.ToUpperInvariant()}\n[{payload.AiAction.ToString().ToUpperInvariant()}!]");
+                if (enemyCharacter.HasAnimatorController)
+                {
+                    enemyCharacter.PlayAction(payload.AiAction);
+                }
+                else
+                {
+                    Sprite[] actionFrames = _currentOpponent.GetActionFrames(payload.AiAction);
+                    if (actionFrames != null && actionFrames.Length > 0)
+                    {
+                        enemyCharacter.PlayActionFrames(actionFrames, Mathf.Max(6f, _currentOpponent.idleFramesPerSecond * 1.3f));
+                    }
+                    else if (!enemyCharacter.HasPoseSprites && _currentOpponent.GetExpressionSprite(NpcExpression.Surprised) == null)
+                    {
+                        enemyCharacter.SetLabel($"{_currentOpponent.opponentName.ToUpperInvariant()}\n[{payload.AiAction.ToString().ToUpperInvariant()}!]");
+                    }
+                }
             }
 
             SetReactionBadge(playerCharacter, payload.PlayerAction);
@@ -339,6 +384,8 @@ namespace RPSClash.World
             {
                 SetPlayerPose("GUARDED!");
                 SetEnemyExpression(NpcExpression.Surprised);
+                ShowPlayerEmot(NpcExpression.Surprised);
+                ShowEnemyEmotIfDedicated(NpcExpression.Surprised);
                 SetCinematicBanner("GUARD SAVED YOU!", new Color(0.14f, 0.56f, 0.72f, 0.94f));
                 _playerRoutine = StartCoroutine(FlashAndBounceRoutine(playerCharacter, new Color(0.32f, 0.90f, 1f, 1f), 0.45f));
                 _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-24f, -14f)));
@@ -349,6 +396,8 @@ namespace RPSClash.World
             {
                 SetPlayerPose("WIN!");
                 SetEnemyExpression(NpcExpression.Angry);
+                ShowPlayerEmot(NpcExpression.Happy);
+                ShowEnemyEmotIfDedicated(NpcExpression.Angry);
                 SetCinematicBanner(payload.IsReversed ? "REVERSED! YOU WIN!" : "COUNTER HIT! YOU WIN!", new Color(0.14f, 0.60f, 0.34f, 0.94f));
                 TryTriggerAnimator(playerCharacter, "Win");
                 TryTriggerAnimator(enemyCharacter, "Lose");
@@ -360,6 +409,8 @@ namespace RPSClash.World
             {
                 SetPlayerPose("HIT!");
                 SetEnemyExpression(NpcExpression.Happy);
+                ShowPlayerEmot(NpcExpression.Surprised);
+                ShowEnemyEmotIfDedicated(NpcExpression.Happy);
                 SetCinematicBanner(payload.IsReversed ? "REVERSED! AI WINS!" : "COUNTERED! AI WINS!", new Color(0.72f, 0.18f, 0.22f, 0.94f));
                 TryTriggerAnimator(playerCharacter, "Lose");
                 TryTriggerAnimator(enemyCharacter, "Win");
@@ -371,6 +422,8 @@ namespace RPSClash.World
             {
                 SetPlayerPose("DRAW!");
                 SetEnemyExpression(NpcExpression.Confident);
+                ShowPlayerEmot(NpcExpression.Angry);
+                ShowEnemyEmotIfDedicated(NpcExpression.Confident);
                 SetCinematicBanner("DRAW! NO DAMAGE", new Color(0.54f, 0.46f, 0.16f, 0.94f));
                 _playerRoutine = StartCoroutine(LungeRoutine(playerCharacter, new Vector2(18f, 10f)));
                 _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-18f, -10f)));
@@ -389,14 +442,18 @@ namespace RPSClash.World
 
             if (payload.GuardTriggered)
             {
+                ShowPlayerEmot(NpcExpression.Happy);
                 SetCinematicBanner("GUARD SHIELD ACTIVATED!", new Color(0.14f, 0.56f, 0.72f, 0.94f));
             }
             else if (payload.Outcome == MatchOutcome.PlayerWin)
             {
+                ShowPlayerEmot(NpcExpression.Laugh);
                 SetCinematicBanner("CHALLENGER WINS THE ROUND!", new Color(0.14f, 0.62f, 0.36f, 0.95f));
             }
             else if (aiWon)
             {
+                ShowPlayerEmot(NpcExpression.Defeated);
+                ShowEnemyEmotIfDedicated(NpcExpression.Laugh);
                 string foe = _currentOpponent != null ? _currentOpponent.opponentName.ToUpperInvariant() : "OPPONENT";
                 SetCinematicBanner($"{foe} WINS THE ROUND!", new Color(0.76f, 0.18f, 0.22f, 0.95f));
             }
@@ -425,12 +482,16 @@ namespace RPSClash.World
             {
                 SetEnemyExpression(NpcExpression.Laugh);
                 SetPlayerPose("DEFEATED...");
+                ShowPlayerEmot(NpcExpression.Defeated);
+                ShowEnemyEmotIfDedicated(NpcExpression.Laugh);
                 SetCinematicBanner($"{foeName} LAUGHS IN VICTORY!", new Color(0.78f, 0.20f, 0.24f, 0.95f));
             }
             else
             {
                 SetPlayerPose("HAHAHA!");
                 SetEnemyExpression(NpcExpression.Angry);
+                ShowPlayerEmot(NpcExpression.Laugh);
+                ShowEnemyEmotIfDedicated(NpcExpression.Angry);
                 SetCinematicBanner("CHALLENGER LAUGHS IN VICTORY!", new Color(0.14f, 0.64f, 0.36f, 0.95f));
             }
 
@@ -460,6 +521,8 @@ namespace RPSClash.World
             StopActorRoutines();
             ResetActorMotionImmediate();
             HideReactionBadges();
+            HideEmotBubbles();
+            SetEnemyExpression(NpcExpression.Idle);
             SetActive(laughBubbleRoot, false);
             if (cinematicLayer != null) cinematicLayer.HideBanner();
 
@@ -529,6 +592,47 @@ namespace RPSClash.World
             {
                 character.ReactionBadgeText.text = $"{action.ToString().ToUpperInvariant()}!";
             }
+            if (character.ReactionBadgeIcon != null)
+            {
+                Sprite handSprite = actionVisualSet != null ? actionVisualSet.GetSprite(action, 1) : null;
+                if (handSprite != null)
+                {
+                    character.ReactionBadgeIcon.sprite = handSprite;
+                    character.ReactionBadgeIcon.type = Image.Type.Simple;
+                    character.ReactionBadgeIcon.preserveAspect = true;
+                    character.ReactionBadgeIcon.color = Color.white;
+                    character.ReactionBadgeIcon.gameObject.SetActive(true);
+                }
+                else
+                {
+                    character.ReactionBadgeIcon.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private void ShowPlayerEmot(NpcExpression expression)
+        {
+            if (playerCharacter == null || playerEmotSet == null) return;
+            playerCharacter.ShowEmot(playerEmotSet.GetEmot(expression));
+        }
+
+        private void ShowEnemyEmotIfDedicated(NpcExpression expression)
+        {
+            if (enemyCharacter == null) return;
+            if (_currentOpponent != null && _currentOpponent.HasDedicatedEmotSprites)
+            {
+                enemyCharacter.ShowEmot(_currentOpponent.GetExpressionSprite(expression));
+            }
+            else
+            {
+                enemyCharacter.HideEmot();
+            }
+        }
+
+        private void HideEmotBubbles()
+        {
+            playerCharacter?.HideEmot();
+            enemyCharacter?.HideEmot();
         }
 
         private void SetCinematicBanner(string label, Color bgColor)

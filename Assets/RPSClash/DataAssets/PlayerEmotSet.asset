@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5d4a0b552fdf9449922cd5b4bbf8c4e, type: 3}
+  m_Name: PlayerEmotSet
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.CharacterEmotSetSO
+  idleEmot: {fileID: -4459292135320827877, guid: 5afd45eaa5f00884fa829e777a44be8f, type: 3}
+  confidentEmot: {fileID: -4459292135320827877, guid: 5afd45eaa5f00884fa829e777a44be8f, type: 3}
+  happyEmot: {fileID: -4459292135320827877, guid: 5afd45eaa5f00884fa829e777a44be8f, type: 3}
+  laughEmot: {fileID: -6785129360610239893, guid: f54de9364cfb86c4f99fed7c9b706a69, type: 3}
+  angryEmot: {fileID: -2096723753473950367, guid: 07defa59bdb4bc74bae289fa966cae6d, type: 3}
+  surprisedEmot: {fileID: 5105723840959391136, guid: d7406774b877f6f41b6dcfb77bb370af, type: 3}
+  defeatedEmot: {fileID: -7093562931107346662, guid: 1e50c3996c7e206489a9ec6da1e42944, type: 3}

@@ -133,6 +133,7 @@ namespace RPSClash.Events
         public MatchOutcome Outcome;
         public string OpponentName;
         public bool IsReversed;
+        public ActionVisualSetSO ActionVisualSet;
 
         public AttackRevealPayload(
             ActionType playerAction,
@@ -141,7 +142,8 @@ namespace RPSClash.Events
             int aiLevel,
             MatchOutcome outcome,
             string opponentName,
-            bool isReversed = false)
+            bool isReversed = false,
+            ActionVisualSetSO actionVisualSet = null)
         {
             PlayerAction = playerAction;
             PlayerLevel = playerLevel;
@@ -150,6 +152,7 @@ namespace RPSClash.Events
             Outcome = outcome;
             OpponentName = opponentName;
             IsReversed = isReversed;
+            ActionVisualSet = actionVisualSet;
         }
     }
 

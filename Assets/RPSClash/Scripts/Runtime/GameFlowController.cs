@@ -661,7 +661,7 @@ namespace RPSClash.Runtime
             _stage.SetOpponents(stageOpponents);
 
             EnsureEventChannels();
-            _battle ??= new BattleManager(this, eventChannels, balanceConfig, clashController, _cards, _stage, tournamentState, _aiDecisionEngine, _rng);
+            _battle ??= new BattleManager(this, eventChannels, balanceConfig, clashController, _cards, _stage, tournamentState, _aiDecisionEngine, _rng, actionVisualSet);
         }
 
         private void EnsureEventChannels()

@@ -1,3 +1,4 @@
+using RPSClash.Data;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
 using UnityEngine;
@@ -31,11 +32,18 @@ namespace RPSClash.UI
         [SerializeField] private Button scissorsButton;
         [SerializeField] private Button cancelButton;
 
+        [Header("Hand Visuals")]
+        [SerializeField] private ActionVisualSetSO actionVisualSet;
+        [SerializeField] private Image rockIconImage;
+        [SerializeField] private Image paperIconImage;
+        [SerializeField] private Image scissorsIconImage;
+
         public bool IsOpen => visualRoot != null && visualRoot.activeSelf;
 
         private void Awake()
         {
             WireButtons();
+            ApplyActionIcons();
             Hide();
         }
 
@@ -51,6 +59,7 @@ namespace RPSClash.UI
 
         public void Show(string title)
         {
+            ApplyActionIcons();
             if (titleText != null)
             {
                 titleText.text = string.IsNullOrEmpty(title) ? DefaultTitle : title;
@@ -136,6 +145,24 @@ namespace RPSClash.UI
         {
             Hide();
             onActionChoiceCancelledChannel?.Raise();
+        }
+
+        private void ApplyActionIcons()
+        {
+            ApplyActionIcon(rockIconImage, ActionType.Rock);
+            ApplyActionIcon(paperIconImage, ActionType.Paper);
+            ApplyActionIcon(scissorsIconImage, ActionType.Scissors);
+        }
+
+        private void ApplyActionIcon(Image iconImg, ActionType action)
+        {
+            if (iconImg == null) return;
+            Sprite sprite = actionVisualSet != null ? actionVisualSet.GetSprite(action, 1) : null;
+            iconImg.sprite = sprite;
+            iconImg.type = Image.Type.Simple;
+            iconImg.preserveAspect = true;
+            iconImg.color = Color.white;
+            iconImg.gameObject.SetActive(sprite != null);
         }
     }
 }

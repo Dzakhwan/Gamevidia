@@ -38,4 +38,14 @@ MonoBehaviour:
   angrySprite: {fileID: 0}
   defeatedSprite: {fileID: 0}
   laughSprite: {fileID: 0}
+  animatorController: {fileID: 0}
+  idleFrames: []
+  idleFramesPerSecond: 6
+  rockActionFrames: []
+  paperActionFrames: []
+  scissorsActionFrames: []
+  winPoseSprite: {fileID: 0}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 0
   laughAudioClip: {fileID: 0}

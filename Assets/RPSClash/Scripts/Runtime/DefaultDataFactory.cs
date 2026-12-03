@@ -109,23 +109,24 @@ namespace RPSClash.Runtime
             UpgradeDefinitionSO quickReflex = FindUpgrade("quick_reflex");
             UpgradeDefinitionSO criticalTap = FindUpgrade("critical_tap");
 
-            var rookie = ScriptableObject.CreateInstance<OpponentProfileSO>();
-            rookie.opponentName = "Rookie";
-            rookie.stageTitle = "Stage 1";
-            rookie.difficulty = AIDifficulty.Easy;
-            rookie.themeColor = new Color(0.32f, 0.78f, 0.46f, 1f);
-            rookie.targetWins = 3;
-            rookie.eliminationLosses = 2;
-            rookie.rockLevel = 1;
-            rookie.paperLevel = 1;
-            rookie.scissorsLevel = 1;
-            rookie.rawClashInputsMin = 6;
-            rookie.rawClashInputsMax = 9;
-            rookie.introDialogue = "Hehe... this should be easy. I always pick Rock!";
-            rookie.winRoundDialogue = "Wait, that actually worked?!";
-            rookie.loseRoundDialogue = "Whoa! You read me like an open book!";
-            rookie.clashStartDialogue = "Same move! Mash SPACE if you dare!";
-            rookie.defeatDialogue = "Aw man... alright, go grab an upgrade!";
+            var priest = ScriptableObject.CreateInstance<OpponentProfileSO>();
+            priest.opponentName = "Priest";
+            priest.stageTitle = "Stage 1";
+            priest.difficulty = AIDifficulty.Easy;
+            priest.themeColor = new Color(0.68f, 0.34f, 0.24f, 1f);
+            priest.portraitFocusTopCrop = true;
+            priest.targetWins = 3;
+            priest.eliminationLosses = 2;
+            priest.rockLevel = 1;
+            priest.paperLevel = 1;
+            priest.scissorsLevel = 1;
+            priest.rawClashInputsMin = 6;
+            priest.rawClashInputsMax = 9;
+            priest.introDialogue = "Fate has already spoken. Come, challenger—show me your hand!";
+            priest.winRoundDialogue = "The tides favor faith over haste.";
+            priest.loseRoundDialogue = "A sharp strike! You read the currents well.";
+            priest.clashStartDialogue = "Identical convictions! Let the Clash judge us!";
+            priest.defeatDialogue = "Well fought, challenger. Take this blessing before Stage 2.";
 
             var trickster = ScriptableObject.CreateInstance<OpponentProfileSO>();
             trickster.opponentName = "Trickster";
@@ -166,7 +167,7 @@ namespace RPSClash.Runtime
             champion.clashStartDialogue = "A true Clash! Give me everything you've got!";
             champion.defeatDialogue = "Unbelievable! You are the new RPS Clash Champion!";
 
-            return new List<OpponentProfileSO> { rookie, trickster, champion };
+            return new List<OpponentProfileSO> { priest, trickster, champion };
         }
     }
 }

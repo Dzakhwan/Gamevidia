@@ -724,6 +724,7 @@ namespace RPSClash.UI
                     {
                         slot.iconImage.sprite = externalSprite;
                         slot.iconImage.type = Image.Type.Simple;
+                        slot.iconImage.preserveAspect = true;
                         slot.iconImage.color = Color.white;
                         if (slot.iconSymbolText != null) slot.iconSymbolText.text = string.Empty;
                     }
@@ -731,6 +732,7 @@ namespace RPSClash.UI
                     {
                         slot.iconImage.sprite = UiFontHelper.GetCircleSprite();
                         slot.iconImage.type = Image.Type.Simple;
+                        slot.iconImage.preserveAspect = false;
                         slot.iconImage.color = actionTint;
                         if (slot.iconSymbolText != null)
                         {
@@ -783,6 +785,7 @@ namespace RPSClash.UI
             {
                 slot.iconImage.sprite = UiFontHelper.GetCircleSprite();
                 slot.iconImage.type = Image.Type.Simple;
+                slot.iconImage.preserveAspect = false;
                 slot.iconImage.color = accent;
             }
 

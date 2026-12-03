@@ -18,6 +18,9 @@ namespace RPSClash.UI
         [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
         [SerializeField] private GameEventChannelSO onHideClashCinematicChannel;
 
+        [Header("Player Emots")]
+        [SerializeField] private CharacterEmotSetSO playerEmotSet;
+
         [Header("Visual References")]
         [SerializeField] private GameObject visualRoot;
         [SerializeField] private RectTransform letterboxTop;
@@ -73,24 +76,45 @@ namespace RPSClash.UI
 
             if (playerNameText != null) playerNameText.text = "CHALLENGER";
             if (playerMoveText != null) playerMoveText.text = $"{actionUpper}\nLv.{payload.PlayerLevel}";
-            if (playerPortraitImage != null) playerPortraitImage.color = new Color(0.22f, 0.56f, 0.88f, 1f);
+            if (playerPortraitImage != null)
+            {
+                Sprite playerEmot = playerEmotSet != null ? playerEmotSet.GetEmot(NpcExpression.Angry) : null;
+                if (playerEmot != null)
+                {
+                    playerPortraitImage.sprite = playerEmot;
+                    playerPortraitImage.type = Image.Type.Simple;
+                    playerPortraitImage.preserveAspect = true;
+                    playerPortraitImage.color = Color.white;
+                }
+                else
+                {
+                    Sprite rounded = UiFontHelper.GetRoundedRectSprite();
+                    playerPortraitImage.sprite = rounded;
+                    playerPortraitImage.type = rounded != null && rounded.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    playerPortraitImage.preserveAspect = false;
+                    playerPortraitImage.color = new Color(0.22f, 0.56f, 0.88f, 1f);
+                }
+            }
 
             if (enemyNameText != null) enemyNameText.text = foeName;
             if (enemyMoveText != null) enemyMoveText.text = $"{actionUpper}\nLv.{payload.AiLevel}";
 
             if (enemyPortraitImage != null)
             {
-                Sprite foeSprite = opponent != null ? opponent.GetExpressionSprite(NpcExpression.Surprised) : null;
+                Sprite foeSprite = opponent != null ? opponent.GetPortraitSprite(NpcExpression.Surprised) : null;
                 if (foeSprite != null)
                 {
                     enemyPortraitImage.sprite = foeSprite;
                     enemyPortraitImage.type = Image.Type.Simple;
+                    enemyPortraitImage.preserveAspect = true;
                     enemyPortraitImage.color = Color.white;
                 }
                 else
                 {
-                    enemyPortraitImage.sprite = UiFontHelper.GetRoundedRectSprite();
-                    enemyPortraitImage.type = Image.Type.Sliced;
+                    Sprite rounded = UiFontHelper.GetRoundedRectSprite();
+                    enemyPortraitImage.sprite = rounded;
+                    enemyPortraitImage.type = rounded != null && rounded.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    enemyPortraitImage.preserveAspect = false;
                     enemyPortraitImage.color = foeTheme;
                 }
             }

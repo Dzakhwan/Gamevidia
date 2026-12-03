@@ -67,6 +67,7 @@ namespace RPSClash.Runtime
         private readonly TournamentStateSO _tournament;
         private readonly AIDecisionEngine _ai;
         private readonly IRandomProvider _rng;
+        private readonly ActionVisualSetSO _actionVisualSet;
 
         private float _lastCountdownSecond = -1f;
 
@@ -79,7 +80,8 @@ namespace RPSClash.Runtime
             StageManager stage,
             TournamentStateSO tournament,
             AIDecisionEngine ai,
-            IRandomProvider rng)
+            IRandomProvider rng,
+            ActionVisualSetSO actionVisualSet = null)
         {
             _host = host;
             _channels = channels;
@@ -90,6 +92,7 @@ namespace RPSClash.Runtime
             _tournament = tournament;
             _ai = ai;
             _rng = rng;
+            _actionVisualSet = actionVisualSet;
         }
 
         public string LastResolutionLog { get; private set; } = "No rounds played yet.";
@@ -113,7 +116,8 @@ namespace RPSClash.Runtime
                 attack.AiLevel,
                 outcome,
                 opponent.opponentName,
-                attack.IsReversed));
+                attack.IsReversed,
+                _actionVisualSet));
 
             RaiseReaction(ReactionCinematicPhase.SemanticAction, attack, outcome, false, _balance.semanticActionReactionDuration);
             await Awaitable.WaitForSecondsAsync(_balance.semanticActionReactionDuration, ct);

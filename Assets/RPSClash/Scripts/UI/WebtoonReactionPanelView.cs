@@ -23,6 +23,9 @@ namespace RPSClash.UI
         [Header("Visual Root")]
         [SerializeField] private GameObject visualRoot;
 
+        [Header("Player Emots")]
+        [SerializeField] private CharacterEmotSetSO playerEmotSet;
+
         [Header("Left Panel (Player)")]
         [SerializeField] private RectTransform leftPanelRect;
         [SerializeField] private Image leftFillImage;
@@ -99,6 +102,7 @@ namespace RPSClash.UI
 
                 ApplyLeftPanelVisual(
                     new Color(0.10f, 0.56f, 0.78f, 1f),
+                    NpcExpression.Surprised,
                     new Color(0.24f, 0.80f, 0.98f, 1f),
                     "CHALLENGER",
                     "BLOCKED!",
@@ -129,6 +133,7 @@ namespace RPSClash.UI
 
                 ApplyLeftPanelVisual(
                     new Color(0.12f, 0.60f, 0.36f, 1f),
+                    payload.IsReversed ? NpcExpression.Laugh : NpcExpression.Happy,
                     new Color(0.24f, 0.62f, 0.92f, 1f),
                     "CHALLENGER",
                     payload.IsReversed ? "FLIPPED IT!" : "GOTCHA!",
@@ -159,6 +164,7 @@ namespace RPSClash.UI
 
                 ApplyLeftPanelVisual(
                     new Color(0.46f, 0.14f, 0.22f, 1f),
+                    NpcExpression.Surprised,
                     new Color(0.68f, 0.26f, 0.30f, 1f),
                     "CHALLENGER",
                     "UH OH!!",
@@ -183,6 +189,7 @@ namespace RPSClash.UI
             {
                 ApplyLeftPanelVisual(
                     new Color(0.24f, 0.34f, 0.48f, 1f),
+                    NpcExpression.Angry,
                     new Color(0.24f, 0.62f, 0.92f, 1f),
                     "CHALLENGER",
                     "EVEN!",
@@ -365,6 +372,7 @@ namespace RPSClash.UI
 
         private void ApplyLeftPanelVisual(
             Color fillColor,
+            NpcExpression playerExpression,
             Color portraitColor,
             string speaker,
             string dialogue,
@@ -376,10 +384,29 @@ namespace RPSClash.UI
             if (leftFillImage != null) leftFillImage.color = fillColor;
             if (leftPortraitImage != null)
             {
-                EnsureRoundedSliced(leftPortraitImage);
-                leftPortraitImage.color = portraitColor;
+                Sprite emotSprite = playerEmotSet != null ? playerEmotSet.GetEmot(playerExpression) : null;
+                if (emotSprite != null)
+                {
+                    leftPortraitImage.sprite = emotSprite;
+                    leftPortraitImage.type = Image.Type.Simple;
+                    leftPortraitImage.preserveAspect = true;
+                    leftPortraitImage.color = Color.white;
+                    if (leftPortraitFallbackText != null) leftPortraitFallbackText.text = string.Empty;
+                }
+                else
+                {
+                    Sprite rounded = UiFontHelper.GetRoundedRectSprite();
+                    leftPortraitImage.sprite = rounded;
+                    leftPortraitImage.type = rounded != null && rounded.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    leftPortraitImage.preserveAspect = false;
+                    leftPortraitImage.color = portraitColor;
+                    if (leftPortraitFallbackText != null) leftPortraitFallbackText.text = $"PLAYER\n{portraitFallbackTag}";
+                }
             }
-            if (leftPortraitFallbackText != null) leftPortraitFallbackText.text = $"PLAYER\n{portraitFallbackTag}";
+            else if (leftPortraitFallbackText != null)
+            {
+                leftPortraitFallbackText.text = $"PLAYER\n{portraitFallbackTag}";
+            }
             if (leftSpeakerText != null) leftSpeakerText.text = speaker;
             if (leftDialogueText != null) leftDialogueText.text = dialogue;
             if (leftSfxBg != null) leftSfxBg.color = sfxColor;
@@ -404,11 +431,12 @@ namespace RPSClash.UI
             if (rightFillImage != null) rightFillImage.color = fillColor;
             if (rightPortraitImage != null)
             {
-                Sprite exprSprite = _currentOpponent != null ? _currentOpponent.GetExpressionSprite(expression) : null;
+                Sprite exprSprite = _currentOpponent != null ? _currentOpponent.GetPortraitSprite(expression) : null;
                 if (exprSprite != null)
                 {
                     rightPortraitImage.sprite = exprSprite;
                     rightPortraitImage.type = Image.Type.Simple;
+                    rightPortraitImage.preserveAspect = true;
                     rightPortraitImage.color = Color.white;
                     if (rightPortraitFallbackText != null) rightPortraitFallbackText.text = string.Empty;
                 }
@@ -417,6 +445,7 @@ namespace RPSClash.UI
                     Sprite rounded = UiFontHelper.GetRoundedRectSprite();
                     rightPortraitImage.sprite = rounded;
                     rightPortraitImage.type = rounded != null && rounded.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    rightPortraitImage.preserveAspect = false;
                     rightPortraitImage.color = Color.Lerp(foeTheme, expression == NpcExpression.Angry ? new Color(0.95f, 0.25f, 0.25f, 1f) : Color.white, 0.25f);
                     if (rightPortraitFallbackText != null) rightPortraitFallbackText.text = $"{speaker}\n{portraitFallbackTag}";
                 }

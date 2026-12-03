@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Priest
+  stageTitle: Stage 1
+  difficulty: 0
+  themeColor: {r: 0.68, g: 0.34, b: 0.24, a: 1}
+  targetWins: 3
+  eliminationLosses: 2
+  rockLevel: 1
+  paperLevel: 1
+  scissorsLevel: 1
+  rawClashInputsMin: 6
+  rawClashInputsMax: 9
+  startingUpgrades: []
+  introDialogue: "Fate has already spoken. Come, challenger\u2014show me your hand!"
+  winRoundDialogue: The tides favor faith over haste.
+  loseRoundDialogue: A sharp strike! You read the currents well.
+  clashStartDialogue: Identical convictions! Let the Clash judge us!
+  defeatDialogue: Well fought, challenger. Take this blessing before Stage 2.
+  idleSprite: {fileID: 0}
+  confidentSprite: {fileID: 0}
+  surprisedSprite: {fileID: 0}
+  happySprite: {fileID: 0}
+  angrySprite: {fileID: 0}
+  defeatedSprite: {fileID: 0}
+  laughSprite: {fileID: 0}
+  animatorController: {fileID: 22100000, guid: 66428d68d33610e4ab500d49267a0c61, type: 2}
+  idleFrames:
+  - {fileID: -2944625616493784899, guid: e7807c76fb3a93e4b9ecdd1463785f77, type: 3}
+  - {fileID: 4805730092097147459, guid: e7807c76fb3a93e4b9ecdd1463785f77, type: 3}
+  - {fileID: -7259427043013204670, guid: e7807c76fb3a93e4b9ecdd1463785f77, type: 3}
+  - {fileID: -9013871139987603456, guid: e7807c76fb3a93e4b9ecdd1463785f77, type: 3}
+  idleFramesPerSecond: 6
+  rockActionFrames:
+  - {fileID: -7722243013406025668, guid: 04814ee32b76c1947bcd1e71544ef43f, type: 3}
+  - {fileID: -7330726968613316101, guid: 04814ee32b76c1947bcd1e71544ef43f, type: 3}
+  - {fileID: 3255947313516187642, guid: 04814ee32b76c1947bcd1e71544ef43f, type: 3}
+  - {fileID: 6872165226377289885, guid: 04814ee32b76c1947bcd1e71544ef43f, type: 3}
+  paperActionFrames:
+  - {fileID: 8189656105583989721, guid: c77a7e83e37bd244d836bc4cbdc874a6, type: 3}
+  - {fileID: 3063689884337827608, guid: c77a7e83e37bd244d836bc4cbdc874a6, type: 3}
+  - {fileID: -4880913218603775612, guid: c77a7e83e37bd244d836bc4cbdc874a6, type: 3}
+  - {fileID: -5132348595610206950, guid: c77a7e83e37bd244d836bc4cbdc874a6, type: 3}
+  scissorsActionFrames:
+  - {fileID: 8593024678865203308, guid: 54d4cdd93dec67e46ab9b5a665b9dca8, type: 3}
+  - {fileID: 8124995468634700811, guid: 54d4cdd93dec67e46ab9b5a665b9dca8, type: 3}
+  - {fileID: 9216714781103841930, guid: 54d4cdd93dec67e46ab9b5a665b9dca8, type: 3}
+  - {fileID: -2798544371582264151, guid: 54d4cdd93dec67e46ab9b5a665b9dca8, type: 3}
+  winPoseSprite: {fileID: 0}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 1
+  laughAudioClip: {fileID: 0}

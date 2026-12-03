@@ -1,4 +1,5 @@
 using System.Collections;
+using RPSClash.Data;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
 using UnityEngine;
@@ -28,6 +29,11 @@ namespace RPSClash.UI
         [SerializeField] private Image aiCardBg;
 
         [SerializeField] private Text bannerText;
+
+        [Header("Hand Visuals")]
+        [SerializeField] private ActionVisualSetSO actionVisualSet;
+        [SerializeField] private Image playerHandIconImage;
+        [SerializeField] private Image aiHandIconImage;
 
         private Coroutine _animRoutine;
 
@@ -63,6 +69,8 @@ namespace RPSClash.UI
 
             if (playerCardBg != null) playerCardBg.color = GetActionColor(playerAction);
             if (aiCardBg != null) aiCardBg.color = GetActionColor(aiAction);
+            ApplyHandIcon(playerHandIconImage, playerAction, playerLevel);
+            ApplyHandIcon(aiHandIconImage, aiAction, aiLevel);
 
             if (bannerText != null)
             {
@@ -149,6 +157,11 @@ namespace RPSClash.UI
 
         private void HandleAttackReveal(AttackRevealPayload payload)
         {
+            if (payload.ActionVisualSet != null)
+            {
+                actionVisualSet = payload.ActionVisualSet;
+            }
+
             ShowReveal(
                 payload.PlayerAction,
                 payload.PlayerLevel,
@@ -156,6 +169,17 @@ namespace RPSClash.UI
                 payload.AiLevel,
                 payload.Outcome,
                 payload.IsReversed);
+        }
+
+        private void ApplyHandIcon(Image iconImg, ActionType action, int level)
+        {
+            if (iconImg == null) return;
+            Sprite sprite = actionVisualSet != null ? actionVisualSet.GetSprite(action, level) : null;
+            iconImg.sprite = sprite;
+            iconImg.type = Image.Type.Simple;
+            iconImg.preserveAspect = true;
+            iconImg.color = Color.white;
+            iconImg.gameObject.SetActive(sprite != null);
         }
 
         private IEnumerator SlideInRoutine()
