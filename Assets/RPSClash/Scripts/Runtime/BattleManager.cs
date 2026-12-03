@@ -125,6 +125,9 @@ namespace RPSClash.Runtime
                 return await PlayClashAsync(attack, ct);
             }
 
+            // The exchange plays as a cinematic too: HUD and hand slide away like the Clash branch.
+            await SetHudVisibleAsync(false, ct);
+
             bool guardTriggered = outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
             MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
             if (guardTriggered)
@@ -150,14 +153,16 @@ namespace RPSClash.Runtime
             RaiseReaction(ReactionCinematicPhase.Reset, attack, effectiveOutcome, guardTriggered, 0.25f);
             await Awaitable.WaitForSecondsAsync(0.25f, ct);
 
+            // Restore HP bars & command dock before the HP damage readout.
+            await SetHudVisibleAsync(true, ct);
+
             return new RoundResolution(effectiveOutcome, wasFromClash: false, BuildRoundLogText(attack, effectiveOutcome));
         }
 
         private async Awaitable<RoundResolution> PlayClashAsync(RoundAttack attack, CancellationToken ct)
         {
             _host.SetState(GameState.ClashIntro);
-            _channels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(false, _balance.hudFadeDuration));
-            await Awaitable.WaitForSecondsAsync(_balance.hudFadeDuration, ct);
+            await SetHudVisibleAsync(false, ct);
 
             RaiseAudioCue(AudioCueType.ClashIntro);
             _channels.onClashCinematicChannel?.Raise(new ClashCinematicPayload(
@@ -221,10 +226,15 @@ namespace RPSClash.Runtime
             }
 
             // Restore HP bars & command dock before the HP damage readout.
-            _channels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, _balance.hudFadeDuration));
-            await Awaitable.WaitForSecondsAsync(_balance.hudFadeDuration, ct);
+            await SetHudVisibleAsync(true, ct);
 
             return new RoundResolution(effectiveOutcome, wasFromClash: true, summary);
+        }
+
+        private async Awaitable SetHudVisibleAsync(bool visible, CancellationToken ct)
+        {
+            _channels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(visible, _balance.hudFadeDuration));
+            await Awaitable.WaitForSecondsAsync(_balance.hudFadeDuration, ct);
         }
 
         private async Awaitable<ClashFinishedPayload> RunClashDuelAsync(RoundAttack attack, CancellationToken ct)
