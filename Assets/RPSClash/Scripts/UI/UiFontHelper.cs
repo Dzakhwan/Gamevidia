@@ -3,13 +3,10 @@ using UnityEngine;
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Safely provides a built-in Unity font without requiring TextMeshPro Essentials import,
-    /// plus procedural sprites for Pokemon-style oval platforms and clean UI frames.
+    /// Procedural sprites for clean UI frames (rounded rects, circles, webtoon panels) used by the views at runtime.
     /// </summary>
     public static class UiFontHelper
     {
-        private static Font _cachedFont;
-        private static Sprite _ovalSprite;
         private static Sprite _roundedRectSprite;
         private static Sprite _solidSprite;
         private static Sprite _circleSprite;
@@ -17,22 +14,6 @@ namespace RPSClash.UI
         private static Sprite _webtoonLeftBorderSprite;
         private static Sprite _webtoonRightFillSprite;
         private static Sprite _webtoonRightBorderSprite;
-
-        public static Font GetDefaultFont()
-        {
-            if (_cachedFont != null)
-            {
-                return _cachedFont;
-            }
-
-            _cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_cachedFont == null)
-            {
-                _cachedFont = Font.CreateDynamicFontFromOSFont("Arial", 16);
-            }
-
-            return _cachedFont;
-        }
 
         public static Sprite GetSolidSprite()
         {
@@ -43,44 +24,6 @@ namespace RPSClash.UI
             tex.Apply();
             _solidSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f));
             return _solidSprite;
-        }
-
-        public static Sprite GetOvalSprite()
-        {
-            if (_ovalSprite != null) return _ovalSprite;
-
-            const int w = 128;
-            const int h = 64;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-
-            float rx = w * 0.5f;
-            float ry = h * 0.5f;
-
-            for (int y = 0; y < h; y++)
-            {
-                for (int x = 0; x < w; x++)
-                {
-                    float dx = (x + 0.5f - rx) / (rx - 2f);
-                    float dy = (y + 0.5f - ry) / (ry - 2f);
-                    float dist = (dx * dx) + (dy * dy);
-
-                    if (dist <= 1f)
-                    {
-                        float alpha = dist > 0.88f ? Mathf.InverseLerp(1f, 0.88f, dist) : 1f;
-                        float shade = dist > 0.72f ? 0.72f : 1f;
-                        tex.SetPixel(x, y, new Color(shade, shade, shade, alpha));
-                    }
-                    else
-                    {
-                        tex.SetPixel(x, y, Color.clear);
-                    }
-                }
-            }
-
-            tex.Apply();
-            _ovalSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-            return _ovalSprite;
         }
 
         public static Sprite GetRoundedRectSprite()
