@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using RPSClash.Data;
 using RPSClash.Events;
 using RPSClash.Runtime;
+using RPSClash.World;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -19,7 +20,7 @@ namespace RPSClash.UI
         public DebugPanelController DebugPanel;
         public PlayerInput PlayerInput;
         public InputRouter InputRouter;
-        public BattleArenaView BattleArena;
+        public BattleStageView BattleArena;
         public ActionCommandDock CommandDock;
         public WebtoonReactionPanelView WebtoonReactionPanels;
         public ActionRevealOverlay RevealOverlay;
@@ -118,7 +119,8 @@ namespace RPSClash.UI
             GameEventChannelSO clashChannel = null,
             GameplayEventChannelBundle eventChannels = null,
             InputActionAsset inputActions = null,
-            bool wireRuntimeFallbackListeners = true)
+            bool wireRuntimeFallbackListeners = true,
+            BattleWorldFactory.Art worldArt = null)
         {
             EnsureCameraAndEventSystem();
 
@@ -148,7 +150,7 @@ namespace RPSClash.UI
             RectTransform root = CreateRootCanvas("Gameplay_Canvas");
 
             // 1. Battle Arena (Diagonal Pojok x Pojok)
-            BattleArenaView arena = CreateBattleArena(root);
+            BattleStageView arena = CreateBattleArena(root, worldArt);
 
             // 2. Bottom Command & Dialogue Dock + Wildcard/Lockdown picker
             ActionCommandDock dock = CreateCommandDock(root);
@@ -419,93 +421,18 @@ namespace RPSClash.UI
             return canvas.GetComponent<RectTransform>();
         }
 
-        private static BattleArenaView CreateBattleArena(RectTransform root)
+        private static BattleStageView CreateBattleArena(RectTransform root, BattleWorldFactory.Art art)
         {
-            GameObject arenaObj = CreatePanel("BattleArena", root, new Color(0.11f, 0.16f, 0.24f, 1f));
-            var arenaRect = arenaObj.GetComponent<RectTransform>();
-            StretchFull(arenaRect);
+            // 2D world: backdrop, platforms and characters render through the camera behind the overlay canvas.
+            var worldRoot = new GameObject("World").transform;
+            var environment = new GameObject("Environment").transform;
+            environment.SetParent(worldRoot, false);
+            var arenaRoot = new GameObject("Arena").transform;
+            arenaRoot.SetParent(worldRoot, false);
+            var characters = new GameObject("Characters").transform;
+            characters.SetParent(worldRoot, false);
 
-            // Zoomable stage layer (sky, ground, platforms, actors, reaction badges, laugh bubble)
-            var stageObj = new GameObject("ArenaStageContainer", typeof(RectTransform));
-            stageObj.transform.SetParent(arenaRect, false);
-            var stageRect = stageObj.GetComponent<RectTransform>();
-            stageRect.pivot = new Vector2(0.5f, 0.5f);
-            StretchFull(stageRect);
-
-            // Sky & Ground split (full-screen Pokemon battle backdrop, ground extends under floating cards)
-            GameObject sky = CreatePanel("SkyBackdrop", stageRect, new Color(0.56f, 0.76f, 0.90f, 1f));
-            var skyRect = sky.GetComponent<RectTransform>();
-            skyRect.anchorMin = new Vector2(0f, 0.60f);
-            skyRect.anchorMax = new Vector2(1f, 1f);
-            skyRect.offsetMin = Vector2.zero;
-            skyRect.offsetMax = Vector2.zero;
-
-            GameObject ground = CreatePanel("GroundBackdrop", stageRect, new Color(0.28f, 0.54f, 0.36f, 1f));
-            var groundRect = ground.GetComponent<RectTransform>();
-            groundRect.anchorMin = new Vector2(0f, 0f);
-            groundRect.anchorMax = new Vector2(1f, 0.60f);
-            groundRect.offsetMin = Vector2.zero;
-            groundRect.offsetMax = Vector2.zero;
-
-            // TOP-RIGHT: Enemy Oval Platform + Sprite
-            GameObject enemyPlatObj = CreateImageObj("EnemyPlatform", stageRect, UiFontHelper.GetOvalSprite(), new Color(0.22f, 0.32f, 0.28f, 0.95f));
-            var enemyPlatRect = enemyPlatObj.GetComponent<RectTransform>();
-            enemyPlatRect.anchorMin = new Vector2(0.76f, 0.66f);
-            enemyPlatRect.anchorMax = new Vector2(0.76f, 0.66f);
-            enemyPlatRect.sizeDelta = new Vector2(350f, 98f);
-
-            GameObject enemyActorObj = CreateImageObj("EnemyActor", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.32f, 0.78f, 0.46f, 1f));
-            var enemyActorRect = enemyActorObj.GetComponent<RectTransform>();
-            enemyActorRect.anchorMin = new Vector2(0.76f, 0.78f);
-            enemyActorRect.anchorMax = new Vector2(0.76f, 0.78f);
-            enemyActorRect.sizeDelta = new Vector2(200f, 204f);
-            Text enemyBadge = CreateText("EnemyBadge", enemyActorRect, "ROOKIE\n[READY]", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            StretchFull(enemyBadge.GetComponent<RectTransform>());
-
-            // Enemy Floating Reaction Badge
-            GameObject eBadgeObj = CreateImageObj("EnemyReactionBadge", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.84f, 0.23f, 0.19f, 0.96f));
-            var eBadgeRect = eBadgeObj.GetComponent<RectTransform>();
-            eBadgeRect.anchorMin = new Vector2(0.76f, 0.91f);
-            eBadgeRect.anchorMax = new Vector2(0.76f, 0.91f);
-            eBadgeRect.sizeDelta = new Vector2(170f, 44f);
-            Text eBadgeTxt = CreateText("Label", eBadgeRect, "ROCK!", 20, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            StretchFull(eBadgeTxt.GetComponent<RectTransform>());
-            eBadgeObj.SetActive(false);
-
-            // MID-LEFT: Player Oval Platform + Sprite (cleanly above raised hand cards)
-            GameObject playerPlatObj = CreateImageObj("PlayerPlatform", stageRect, UiFontHelper.GetOvalSprite(), new Color(0.20f, 0.30f, 0.40f, 0.95f));
-            var playerPlatRect = playerPlatObj.GetComponent<RectTransform>();
-            playerPlatRect.anchorMin = new Vector2(0.22f, 0.43f);
-            playerPlatRect.anchorMax = new Vector2(0.22f, 0.43f);
-            playerPlatRect.sizeDelta = new Vector2(400f, 110f);
-
-            GameObject playerActorObj = CreateImageObj("PlayerActor", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.22f, 0.56f, 0.88f, 1f));
-            var playerActorRect = playerActorObj.GetComponent<RectTransform>();
-            playerActorRect.anchorMin = new Vector2(0.22f, 0.56f);
-            playerActorRect.anchorMax = new Vector2(0.22f, 0.56f);
-            playerActorRect.sizeDelta = new Vector2(220f, 220f);
-            Text playerBadge = CreateText("PlayerBadge", playerActorRect, "PLAYER\n[READY]", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            StretchFull(playerBadge.GetComponent<RectTransform>());
-
-            // Player Floating Reaction Badge
-            GameObject pBadgeObj = CreateImageObj("PlayerReactionBadge", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(0.12f, 0.49f, 0.88f, 0.96f));
-            var pBadgeRect = pBadgeObj.GetComponent<RectTransform>();
-            pBadgeRect.anchorMin = new Vector2(0.22f, 0.70f);
-            pBadgeRect.anchorMax = new Vector2(0.22f, 0.70f);
-            pBadgeRect.sizeDelta = new Vector2(170f, 44f);
-            Text pBadgeTxt = CreateText("Label", pBadgeRect, "PAPER!", 20, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            StretchFull(pBadgeTxt.GetComponent<RectTransform>());
-            pBadgeObj.SetActive(false);
-
-            // Comic Laugh Speech Bubble (positioned dynamically beside Clash winner)
-            GameObject laughObj = CreateImageObj("LaughBubble", stageRect, UiFontHelper.GetRoundedRectSprite(), new Color(1f, 0.95f, 0.80f, 0.98f));
-            var laughRect = laughObj.GetComponent<RectTransform>();
-            laughRect.anchorMin = new Vector2(0.5f, 0.5f);
-            laughRect.anchorMax = new Vector2(0.5f, 0.5f);
-            laughRect.sizeDelta = new Vector2(190f, 78f);
-            Text laughTxt = CreateText("Label", laughRect, "HA! HA! HA!", 22, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(0.14f, 0.14f, 0.18f, 1f));
-            StretchFull(laughTxt.GetComponent<RectTransform>());
-            laughObj.SetActive(false);
+            BattleStageView stage = BattleWorldFactory.Build(environment, arenaRoot, characters, Camera.main, art);
 
             // HUD Overlay Layer (can slide/fade out cleanly during Clash)
             var hudLayerObj = new GameObject("HUD", typeof(RectTransform));
@@ -582,31 +509,8 @@ namespace RPSClash.UI
                 bannerObj.GetComponent<Image>(),
                 bannerTxt);
 
-            var arena = arenaObj.AddComponent<BattleArenaView>();
-            arena.BindLayers(hudView, cinematicView);
-            arena.BindReferences(
-                enemyActorRect,
-                enemyActorObj.GetComponent<Image>(),
-                enemyBadge,
-                enemyPlatObj.GetComponent<Image>(),
-                playerActorRect,
-                playerActorObj.GetComponent<Image>(),
-                playerBadge,
-                playerPlatObj.GetComponent<Image>());
-            arena.BindCinematicReferences(
-                stageRect,
-                pBadgeObj,
-                pBadgeObj.GetComponent<Image>(),
-                pBadgeTxt,
-                eBadgeObj,
-                eBadgeObj.GetComponent<Image>(),
-                eBadgeTxt,
-                laughObj,
-                laughRect,
-                laughObj.GetComponent<Image>(),
-                laughTxt);
-
-            return arena;
+            stage.BindLayers(hudView, cinematicView);
+            return stage;
         }
 
         private static CombatantHudPlate CreateHudPlate(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax)

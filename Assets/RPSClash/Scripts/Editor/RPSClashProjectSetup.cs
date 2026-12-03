@@ -5,6 +5,7 @@ using RPSClash.Domain.Models;
 using RPSClash.Events;
 using RPSClash.Runtime;
 using RPSClash.UI;
+using RPSClash.World;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
@@ -222,7 +223,8 @@ namespace RPSClash.Editor
                 channels.onClashStartedChannel,
                 channels,
                 gameplayInputActions,
-                wireRuntimeFallbackListeners: false);
+                wireRuntimeFallbackListeners: false,
+                worldArt: LoadBattleWorldArt());
 
             WirePersistentGameplayListeners(refs, gameplayInputActions);
 
@@ -236,6 +238,44 @@ namespace RPSClash.Editor
             EditorSceneManager.SaveScene(menuScene, MainMenuScenePath);
 
             RegisterBuildScenes(MainMenuScenePath, GameplayScenePath);
+        }
+
+        private const string ShapeSpritesDir = "Packages/com.unity.2d.sprite/Editor/ObjectMenuCreation/DefaultAssets/Textures/v2";
+        private const string PlayerArtDir = "Assets/Char";
+
+        /// <summary>Asset-backed sprites for the 2D battle world, so the generated scene serializes them.</summary>
+        public static BattleWorldFactory.Art LoadBattleWorldArt()
+        {
+            BattleWorldFactory.Art fallback = BattleWorldFactory.Art.RuntimeDefaults();
+            Sprite square = AssetDatabase.LoadAssetAtPath<Sprite>($"{ShapeSpritesDir}/Square.png");
+            Sprite circle = AssetDatabase.LoadAssetAtPath<Sprite>($"{ShapeSpritesDir}/Circle.png");
+
+            return new BattleWorldFactory.Art
+            {
+                Square = square != null ? square : fallback.Square,
+                Circle = circle != null ? circle : fallback.Circle,
+                PlayerIdle = LoadSprites($"{PlayerArtDir}/mc.png"),
+                PlayerWin = LoadFirstSprite($"{PlayerArtDir}/MC_win.png"),
+                PlayerHit = LoadFirstSprite($"{PlayerArtDir}/MC_hit.png"),
+                PlayerDefeated = LoadFirstSprite($"{PlayerArtDir}/MC_hit2.png")
+            };
+        }
+
+        private static Sprite[] LoadSprites(string path)
+        {
+            var sprites = new List<Sprite>();
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (asset is Sprite sprite) sprites.Add(sprite);
+            }
+            sprites.Sort((a, b) => EditorUtility.NaturalCompare(a.name, b.name));
+            return sprites.ToArray();
+        }
+
+        private static Sprite LoadFirstSprite(string path)
+        {
+            Sprite[] sprites = LoadSprites(path);
+            return sprites.Length > 0 ? sprites[0] : null;
         }
 
         private static void WirePersistentGameplayListeners(GameplaySceneRefs refs, InputActionAsset inputActions)
