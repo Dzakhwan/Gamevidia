@@ -78,43 +78,6 @@ namespace RPSClash.Runtime
         public string LastDebugResolutionLog => _battle != null ? _battle.LastResolutionLog : "No rounds played yet.";
         public AIMLTelemetry LastAITelemetry => _aiDecisionEngine.LastTelemetry;
 
-        public void BindDependencies(
-            GameBalanceConfigSO balance,
-            ActionVisualSetSO visuals,
-            TournamentStateSO stateAsset,
-            AttackResolvedEventChannelSO attackChannel,
-            GameEventChannelSO clashChannel,
-            List<OpponentProfileSO> opponents,
-            List<UpgradeDefinitionSO> upgrades,
-            ClashController clash,
-            AudioManager audio,
-            GameplayEventChannelBundle channels = null)
-        {
-            UnsubscribeChannelEvents();
-
-            if (balance != null) balanceConfig = balance;
-            if (visuals != null) actionVisualSet = visuals;
-            if (stateAsset != null) tournamentState = stateAsset;
-            if (attackChannel != null) onAttackResolvedChannel = attackChannel;
-            if (clashChannel != null) onClashStartedChannel = clashChannel;
-            if (channels != null) eventChannels = channels;
-            if (opponents != null && opponents.Count > 0) stageOpponents = opponents;
-            if (upgrades != null && upgrades.Count > 0) upgradePool = upgrades;
-
-            clashController = clash;
-            audioManager = audio;
-
-            // Channels or systems may have changed: rebuild the battle sequence on next EnsureDefaultData.
-            _battle = null;
-            EnsureEventChannels();
-            BindChannelsToSubsystems();
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannelEvents();
-            }
-            WireFallbackInspectorEventsIfEmpty();
-        }
-
         private void Awake()
         {
             if (clashController == null) clashController = GetComponent<ClashController>() ?? gameObject.AddComponent<ClashController>();

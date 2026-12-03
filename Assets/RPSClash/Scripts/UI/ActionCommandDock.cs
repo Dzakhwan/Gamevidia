@@ -108,64 +108,6 @@ namespace RPSClash.UI
             scale = isHovered ? HoverScale : 1f;
         }
 
-        public void BindReferences(
-            Image intelBg,
-            Text intelTxt,
-            List<CardSlotUI> slots)
-        {
-            intelBannerBackground = intelBg;
-            intelBannerText = intelTxt;
-            cardSlots = slots ?? new List<CardSlotUI>();
-
-            EnsureProceduralSprites();
-            BindHoverHandlers();
-            WireButtonListeners();
-            ApplyFanLayoutImmediate();
-            UpdateCardSiblingOrder();
-        }
-
-        public void BindEventChannels(
-            HandUpdatedEventChannelSO handUpdatedChannel,
-            IntelBannerEventChannelSO intelBannerChannel,
-            GameEventChannelSO playerSelectingChannel,
-            GameEventChannelSO hideOverlaysChannel,
-            HudVisibilityEventChannelSO hudVisibilityChannel = null)
-        {
-            UnsubscribeChannels();
-
-            if (handUpdatedChannel != null) onHandUpdatedChannel = handUpdatedChannel;
-            if (intelBannerChannel != null) onIntelBannerChannel = intelBannerChannel;
-            if (playerSelectingChannel != null) onPlayerSelectingChannel = playerSelectingChannel;
-            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
-            if (hudVisibilityChannel != null) onHudVisibilityChannel = hudVisibilityChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
-        public void BindIntentChannels(
-            CardSlotEventChannelSO cardPlayRequestedChannel,
-            CardSlotEventChannelSO cardDiscardRequestedChannel,
-            ActionChoiceRequestEventChannelSO actionChoiceRequestedChannel,
-            ActionSelectedEventChannelSO actionChoicePickedChannel,
-            GameEventChannelSO actionChoiceCancelledChannel)
-        {
-            UnsubscribeChannels();
-
-            if (cardPlayRequestedChannel != null) onCardPlayRequestedChannel = cardPlayRequestedChannel;
-            if (cardDiscardRequestedChannel != null) onCardDiscardRequestedChannel = cardDiscardRequestedChannel;
-            if (actionChoiceRequestedChannel != null) onActionChoiceRequestedChannel = actionChoiceRequestedChannel;
-            if (actionChoicePickedChannel != null) onActionChoicePickedChannel = actionChoicePickedChannel;
-            if (actionChoiceCancelledChannel != null) onActionChoiceCancelledChannel = actionChoiceCancelledChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void Awake()
         {
             EnsureDockCanvasGroup();

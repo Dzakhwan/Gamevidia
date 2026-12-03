@@ -31,30 +31,6 @@ namespace RPSClash.UI
         [SerializeField] private Button exitButton;
         [SerializeField] private Image exitButtonImage;
 
-        public void BindReferences(
-            Image bgImage,
-            Image logoImage,
-            Text titleLbl,
-            Text taglineLbl,
-            Button playBtn,
-            Button muteBtn,
-            Text muteTxt,
-            Button exitBtn)
-        {
-            backgroundImage = bgImage;
-            titleLogoImage = logoImage;
-            titleText = titleLbl;
-            taglineText = taglineLbl;
-            playButton = playBtn;
-            playButtonImage = playBtn != null ? playBtn.GetComponent<Image>() : null;
-            muteButton = muteBtn;
-            muteButtonImage = muteBtn != null ? muteBtn.GetComponent<Image>() : null;
-            muteButtonText = muteTxt;
-            exitButton = exitBtn;
-            exitButtonImage = exitBtn != null ? exitBtn.GetComponent<Image>() : null;
-            WireButtons();
-        }
-
         private void Awake()
         {
             WireButtons();

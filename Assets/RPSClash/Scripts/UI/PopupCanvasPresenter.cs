@@ -25,37 +25,6 @@ namespace RPSClash.UI
         [SerializeField] private GameEventChannelSO onResultPrimaryActionChannel;
         [SerializeField] private GameEventChannelSO onResultMainMenuChannel;
 
-        public void BindViews(UpgradeSelectionView upgradeView, ResultScreenView resultView)
-        {
-            UnhookViews();
-            upgradeSelectionView = upgradeView;
-            resultScreenView = resultView;
-            HookViews();
-        }
-
-        public void BindEventChannels(
-            UpgradeChoicesEventChannelSO upgradeChoicesOfferedChannel,
-            ResultScreenEventChannelSO resultScreenRequestedChannel,
-            GameEventChannelSO hideOverlaysChannel,
-            UpgradeEventChannelSO upgradeChosenChannel,
-            GameEventChannelSO resultPrimaryActionChannel,
-            GameEventChannelSO resultMainMenuChannel)
-        {
-            UnsubscribeChannels();
-
-            if (upgradeChoicesOfferedChannel != null) onUpgradeChoicesOfferedChannel = upgradeChoicesOfferedChannel;
-            if (resultScreenRequestedChannel != null) onResultScreenRequestedChannel = resultScreenRequestedChannel;
-            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
-            if (upgradeChosenChannel != null) onUpgradeChosenChannel = upgradeChosenChannel;
-            if (resultPrimaryActionChannel != null) onResultPrimaryActionChannel = resultPrimaryActionChannel;
-            if (resultMainMenuChannel != null) onResultMainMenuChannel = resultMainMenuChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void OnEnable()
         {
             HookViews();

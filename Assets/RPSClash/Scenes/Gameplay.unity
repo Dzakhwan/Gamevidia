@@ -6268,7 +6268,6 @@ MonoBehaviour:
   onStageResultChannel: {fileID: 870884539}
   onPlayerSelectingChannel: {fileID: 1342914770}
   onReactionCinematicChannel: {fileID: 1896793763}
-  hudView: {fileID: 554210572}
   cinematicLayer: {fileID: 672593053}
   battleCamera: {fileID: 85882485}
   playerCharacter: {fileID: 920920929}

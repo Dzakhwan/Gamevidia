@@ -40,52 +40,6 @@ namespace RPSClash.UI
         private bool _baseCaptured;
         private Coroutine _shakeRoutine;
 
-        public void BindReferences(
-            RectTransform panel,
-            Text title,
-            Text countdown,
-            Text playerFormula,
-            Text aiScore,
-            Text spacePrompt,
-            Text resultText,
-            RectTransform pBarFill,
-            RectTransform marker,
-            GameObject rootVisual = null)
-        {
-            panelRect = panel;
-            titleText = title;
-            countdownText = countdown;
-            playerFormulaText = playerFormula;
-            aiScoreText = aiScore;
-            spacePromptText = spacePrompt;
-            clashResultText = resultText;
-            playerBarFill = pBarFill;
-            tugMarker = marker;
-            if (rootVisual != null) visualRoot = rootVisual;
-            CaptureBase();
-        }
-
-        public void BindEventChannels(
-            ClashStartEventChannelSO clashStartChannel,
-            ClashUpdateEventChannelSO clashUpdatedChannel,
-            ClashFinishedEventChannelSO clashFinishedChannel,
-            GameEventChannelSO hideOverlaysChannel,
-            GameEventChannelSO hideClashOverlayChannel)
-        {
-            UnsubscribeChannels();
-
-            if (clashStartChannel != null) onClashStartChannel = clashStartChannel;
-            if (clashUpdatedChannel != null) onClashUpdatedChannel = clashUpdatedChannel;
-            if (clashFinishedChannel != null) onClashFinishedChannel = clashFinishedChannel;
-            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
-            if (hideClashOverlayChannel != null) onHideClashOverlayChannel = hideClashOverlayChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void OnEnable()
         {
             SubscribeChannels();

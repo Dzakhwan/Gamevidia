@@ -18,22 +18,6 @@ namespace RPSClash.UI
 
         public float LetterboxHeight => letterboxTopRect != null ? letterboxTopRect.sizeDelta.y : 0f;
 
-        public void BindReferences(
-            RectTransform topLetterbox,
-            RectTransform bottomLetterbox,
-            GameObject bannerRoot,
-            Image bannerBg,
-            Text bannerTxt)
-        {
-            letterboxTopRect = topLetterbox;
-            letterboxBottomRect = bottomLetterbox;
-            cinematicBannerRoot = bannerRoot;
-            cinematicBannerBg = bannerBg;
-            cinematicBannerText = bannerTxt;
-            EnsureBannerSprite();
-            ResetImmediate();
-        }
-
         private void Awake()
         {
             EnsureBannerSprite();
@@ -68,12 +52,6 @@ namespace RPSClash.UI
         public void HideBanner()
         {
             if (cinematicBannerRoot != null) cinematicBannerRoot.SetActive(false);
-        }
-
-        public void ResetImmediate()
-        {
-            SetLetterboxHeight(0f);
-            HideBanner();
         }
 
         private void EnsureBannerSprite()

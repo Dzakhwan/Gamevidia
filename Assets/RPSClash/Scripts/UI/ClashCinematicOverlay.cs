@@ -42,64 +42,6 @@ namespace RPSClash.UI
 
         private Coroutine _animRoutine;
 
-        public void BindReferences(
-            GameObject rootVisual,
-            RectTransform topBar,
-            RectTransform bottomBar,
-            Image leftBg,
-            Image rightBg,
-            RectTransform pCardRect,
-            Image pPortrait,
-            Text pName,
-            Text pMove,
-            RectTransform eCardRect,
-            Image ePortrait,
-            Text eName,
-            Text eMove,
-            RectTransform vsRect,
-            Text vsTxt,
-            Text subBannerTxt,
-            Image flashImg)
-        {
-            visualRoot = rootVisual;
-            letterboxTop = topBar;
-            letterboxBottom = bottomBar;
-            leftSplitBg = leftBg;
-            rightSplitBg = rightBg;
-            playerCardRect = pCardRect;
-            playerPortraitImage = pPortrait;
-            playerNameText = pName;
-            playerMoveText = pMove;
-            enemyCardRect = eCardRect;
-            enemyPortraitImage = ePortrait;
-            enemyNameText = eName;
-            enemyMoveText = eMove;
-            vsBadgeRect = vsRect;
-            vsBadgeText = vsTxt;
-            clashSubBannerText = subBannerTxt;
-            impactFlashImage = flashImg;
-
-            EnsureProceduralSprites();
-            Hide();
-        }
-
-        public void BindEventChannels(
-            ClashCinematicEventChannelSO clashCinematicChannel,
-            GameEventChannelSO hideOverlaysChannel,
-            GameEventChannelSO hideClashCinematicChannel = null)
-        {
-            UnsubscribeChannels();
-
-            if (clashCinematicChannel != null) onClashCinematicChannel = clashCinematicChannel;
-            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
-            if (hideClashCinematicChannel != null) onHideClashCinematicChannel = hideClashCinematicChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void Awake()
         {
             EnsureProceduralSprites();

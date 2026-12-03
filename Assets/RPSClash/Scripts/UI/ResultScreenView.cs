@@ -19,21 +19,6 @@ namespace RPSClash.UI
         [SerializeField] private Text primaryButtonText;
         [SerializeField] private Button mainMenuButton;
 
-        public void BindReferences(
-            Text title,
-            Text summary,
-            Button primaryBtn,
-            Text primaryBtnText,
-            Button menuBtn)
-        {
-            titleText = title;
-            summaryText = summary;
-            primaryButton = primaryBtn;
-            primaryButtonText = primaryBtnText;
-            mainMenuButton = menuBtn;
-            WireButtons();
-        }
-
         private void Awake()
         {
             WireButtons();

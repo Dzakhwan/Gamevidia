@@ -33,45 +33,6 @@ namespace RPSClash.UI
 
         public bool IsOpen => visualRoot != null && visualRoot.activeSelf;
 
-        public void BindReferences(
-            GameObject root,
-            Text title,
-            Button rockBtn,
-            Button paperBtn,
-            Button scissorsBtn,
-            Button cancelBtn)
-        {
-            visualRoot = root;
-            titleText = title;
-            rockButton = rockBtn;
-            paperButton = paperBtn;
-            scissorsButton = scissorsBtn;
-            cancelButton = cancelBtn;
-            WireButtons();
-            Hide();
-        }
-
-        public void BindEventChannels(
-            ActionChoiceRequestEventChannelSO actionChoiceRequestedChannel,
-            GameEventChannelSO hideOverlaysChannel,
-            HudVisibilityEventChannelSO hudVisibilityChannel,
-            ActionSelectedEventChannelSO actionChoicePickedChannel,
-            GameEventChannelSO actionChoiceCancelledChannel)
-        {
-            UnsubscribeChannels();
-
-            if (actionChoiceRequestedChannel != null) onActionChoiceRequestedChannel = actionChoiceRequestedChannel;
-            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
-            if (hudVisibilityChannel != null) onHudVisibilityChannel = hudVisibilityChannel;
-            if (actionChoicePickedChannel != null) onActionChoicePickedChannel = actionChoicePickedChannel;
-            if (actionChoiceCancelledChannel != null) onActionChoiceCancelledChannel = actionChoiceCancelledChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void Awake()
         {
             WireButtons();

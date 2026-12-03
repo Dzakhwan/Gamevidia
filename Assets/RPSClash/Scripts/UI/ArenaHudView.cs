@@ -44,46 +44,6 @@ namespace RPSClash.UI
         private bool _hudBaseCaptured;
         private Coroutine _hudVisibilityRoutine;
 
-        public CombatantHudPlate EnemyHudPlate => enemyHudPlate;
-        public CombatantHudPlate PlayerHudPlate => playerHudPlate;
-
-        public void BindReferences(
-            CombatantHudPlate enemyPlate,
-            CombatantHudPlate playerPlate,
-            Text headerText,
-            CanvasGroup eHudCg,
-            CanvasGroup pHudCg,
-            CanvasGroup hdrCg)
-        {
-            enemyHudPlate = enemyPlate;
-            playerHudPlate = playerPlate;
-            stageRoundHeaderText = headerText;
-            enemyHudCanvasGroup = eHudCg;
-            enemyHudRect = enemyPlate != null ? enemyPlate.GetComponent<RectTransform>() : null;
-            playerHudCanvasGroup = pHudCg;
-            playerHudRect = playerPlate != null ? playerPlate.GetComponent<RectTransform>() : null;
-            headerCanvasGroup = hdrCg;
-            headerRect = headerText != null ? headerText.rectTransform : null;
-            CaptureHudBasePositions();
-        }
-
-        public void BindEventChannels(
-            StageSetupEventChannelSO stageSetupChannel,
-            ArenaHudRefreshEventChannelSO arenaHudRefreshChannel,
-            HudVisibilityEventChannelSO hudVisibilityChannel)
-        {
-            UnsubscribeChannels();
-
-            if (stageSetupChannel != null) onStageSetupChannel = stageSetupChannel;
-            if (arenaHudRefreshChannel != null) onArenaHudRefreshChannel = arenaHudRefreshChannel;
-            if (hudVisibilityChannel != null) onHudVisibilityChannel = hudVisibilityChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void Awake()
         {
             CaptureHudBasePositions();

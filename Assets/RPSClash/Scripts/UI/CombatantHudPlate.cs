@@ -26,24 +26,6 @@ namespace RPSClash.UI
         private readonly List<Image> _hpSegments = new List<Image>();
         private int _maxHp;
 
-        public void BindReferences(
-            Text nameLbl,
-            Text subtitleLbl,
-            Text hpValLbl,
-            Text actionLvlsLbl,
-            Text upgradesLbl,
-            Transform hpContainer,
-            Image bg)
-        {
-            nameText = nameLbl;
-            subtitleText = subtitleLbl;
-            hpValueText = hpValLbl;
-            actionLevelsText = actionLvlsLbl;
-            upgradesText = upgradesLbl;
-            hpSegmentsContainer = hpContainer;
-            plateBackground = bg;
-        }
-
         public void SetupCombatant(
             string displayName,
             string subtitle,

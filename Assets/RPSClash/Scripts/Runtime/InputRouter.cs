@@ -17,17 +17,6 @@ namespace RPSClash.Runtime
         [SerializeField] private CardSlotEventChannelSO onCardPlayRequestedChannel;
         [SerializeField] private GameEventChannelSO onToggleDebugRequestedChannel;
 
-        public void BindReferences(ClashController clash)
-        {
-            clashController = clash;
-        }
-
-        public void BindEventChannels(CardSlotEventChannelSO cardPlayRequestedChannel, GameEventChannelSO toggleDebugRequestedChannel)
-        {
-            if (cardPlayRequestedChannel != null) onCardPlayRequestedChannel = cardPlayRequestedChannel;
-            if (toggleDebugRequestedChannel != null) onToggleDebugRequestedChannel = toggleDebugRequestedChannel;
-        }
-
         public void OnChooseCard1(InputAction.CallbackContext context) => RequestCard(context, 0);
         public void OnChooseCard2(InputAction.CallbackContext context) => RequestCard(context, 1);
         public void OnChooseCard3(InputAction.CallbackContext context) => RequestCard(context, 2);

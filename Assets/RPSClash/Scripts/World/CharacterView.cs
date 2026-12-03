@@ -52,8 +52,6 @@ namespace RPSClash.World
         public GameObject ReactionBadgeRoot => reactionBadgeRoot;
         public Image ReactionBadgeBackground => reactionBadgeBackground;
         public Text ReactionBadgeText => reactionBadgeText;
-        public Text Label => label;
-
         public Vector3 BasePosition
         {
             get
@@ -73,36 +71,6 @@ namespace RPSClash.World
         public Vector3 HeadPosition => body != null
             ? new Vector3(transform.position.x, body.bounds.max.y, transform.position.z)
             : transform.position;
-
-        public void BindReferences(
-            SpriteRenderer bodyRenderer,
-            float height,
-            Sprite placeholder,
-            Text nameLabel,
-            GameObject badgeRoot,
-            Image badgeBackground,
-            Text badgeText)
-        {
-            body = bodyRenderer;
-            targetHeight = height;
-            placeholderSprite = placeholder;
-            label = nameLabel;
-            reactionBadgeRoot = badgeRoot;
-            reactionBadgeBackground = badgeBackground;
-            reactionBadgeText = badgeText;
-            _bodyScale = -1f;
-            ApplyPose();
-        }
-
-        public void BindPoseSprites(Sprite[] idle, Sprite win, Sprite hit, Sprite defeated)
-        {
-            idleFrames = idle ?? new Sprite[0];
-            winSprite = win;
-            hitSprite = hit;
-            defeatedSprite = defeated;
-            _bodyScale = -1f;
-            ApplyPose();
-        }
 
         private void Awake()
         {

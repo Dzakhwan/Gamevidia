@@ -26,7 +26,6 @@ namespace RPSClash.World
         [SerializeField] private ReactionCinematicEventChannelSO onReactionCinematicChannel;
 
         [Header("Screen-Space Layers")]
-        [SerializeField] private ArenaHudView hudView;
         [SerializeField] private CinematicLetterboxView cinematicLayer;
 
         [Header("World")]
@@ -54,66 +53,6 @@ namespace RPSClash.World
         private Coroutine _playerRoutine;
         private Coroutine _enemyRoutine;
         private Coroutine _laughRoutine;
-
-        public ArenaHudView HudView => hudView;
-        public CharacterView PlayerCharacter => playerCharacter;
-        public CharacterView EnemyCharacter => enemyCharacter;
-
-        public void BindLayers(ArenaHudView hud, CinematicLetterboxView cinematic)
-        {
-            hudView = hud;
-            cinematicLayer = cinematic;
-        }
-
-        public void BindWorld(
-            Camera cam,
-            CharacterView player,
-            CharacterView enemy,
-            SpriteRenderer playerPlatformRenderer,
-            SpriteRenderer enemyPlatformRenderer,
-            GameObject laughRoot,
-            RectTransform laughRect,
-            Image laughBg,
-            Text laughTxt)
-        {
-            battleCamera = cam;
-            playerCharacter = player;
-            enemyCharacter = enemy;
-            playerPlatform = playerPlatformRenderer;
-            enemyPlatform = enemyPlatformRenderer;
-            laughBubbleRoot = laughRoot;
-            laughBubbleRect = laughRect;
-            laughBubbleBg = laughBg;
-            laughBubbleText = laughTxt;
-            EnsureProceduralSprites();
-            ResetCinematicVisualsImmediate();
-        }
-
-        public void BindEventChannels(
-            StageSetupEventChannelSO stageSetupChannel,
-            ArenaHudRefreshEventChannelSO arenaHudRefreshChannel,
-            StageResultEventChannelSO stageResultChannel,
-            GameEventChannelSO playerSelectingChannel,
-            HudVisibilityEventChannelSO hudVisibilityChannel = null,
-            ReactionCinematicEventChannelSO reactionCinematicChannel = null)
-        {
-            UnsubscribeChannels();
-
-            if (stageSetupChannel != null) onStageSetupChannel = stageSetupChannel;
-            if (stageResultChannel != null) onStageResultChannel = stageResultChannel;
-            if (playerSelectingChannel != null) onPlayerSelectingChannel = playerSelectingChannel;
-            if (reactionCinematicChannel != null) onReactionCinematicChannel = reactionCinematicChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-
-            if (hudView != null)
-            {
-                hudView.BindEventChannels(stageSetupChannel, arenaHudRefreshChannel, hudVisibilityChannel);
-            }
-        }
 
         private void Awake()
         {

@@ -22,37 +22,6 @@ namespace RPSClash.Runtime
         [SerializeField] private Button winStageButton;
         [SerializeField] private Button addUpgradeButton;
 
-        public void BindReferences(
-            GameFlowController flow,
-            GameObject root,
-            Text infoText,
-            Button forceClashBtn,
-            Button winRoundBtn,
-            Button loseRoundBtn,
-            Button winStageBtn,
-            Button addUpgradeBtn)
-        {
-            flowController = flow;
-            panelRoot = root;
-            debugInfoText = infoText;
-            forceClashButton = forceClashBtn;
-            winRoundButton = winRoundBtn;
-            loseRoundButton = loseRoundBtn;
-            winStageButton = winStageBtn;
-            addUpgradeButton = addUpgradeBtn;
-            WireButtons();
-        }
-
-        public void BindEventChannels(GameEventChannelSO toggleDebugRequestedChannel)
-        {
-            UnsubscribeChannels();
-            if (toggleDebugRequestedChannel != null) onToggleDebugRequestedChannel = toggleDebugRequestedChannel;
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void Awake()
         {
             WireButtons();

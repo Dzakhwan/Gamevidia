@@ -35,12 +35,6 @@ namespace RPSClash.UI
         [SerializeField] private Text headerText;
         [SerializeField] private List<UpgradeCardSlot> cardSlots = new List<UpgradeCardSlot>();
 
-        public void BindReferences(Text header, List<UpgradeCardSlot> slots)
-        {
-            headerText = header;
-            cardSlots = slots ?? new List<UpgradeCardSlot>();
-        }
-
         public void ShowChoices(int completedStageNumber, IReadOnlyList<UpgradeDefinitionSO> choices)
         {
             gameObject.SetActive(true);

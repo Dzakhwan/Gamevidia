@@ -31,39 +31,6 @@ namespace RPSClash.UI
 
         private Coroutine _animRoutine;
 
-        public void BindReferences(
-            RectTransform pRect, Text pTitle, Image pBg,
-            RectTransform aRect, Text aTitle, Image aBg,
-            Text banner,
-            GameObject rootVisual = null)
-        {
-            playerCardRect = pRect;
-            playerCardTitleText = pTitle;
-            playerCardBg = pBg;
-            aiCardRect = aRect;
-            aiCardTitleText = aTitle;
-            aiCardBg = aBg;
-            bannerText = banner;
-            if (rootVisual != null) visualRoot = rootVisual;
-        }
-
-        public void BindEventChannels(
-            AttackRevealEventChannelSO attackRevealChannel,
-            GameEventChannelSO hideOverlaysChannel,
-            GameEventChannelSO hideRevealOverlayChannel)
-        {
-            UnsubscribeChannels();
-
-            if (attackRevealChannel != null) onAttackRevealChannel = attackRevealChannel;
-            if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
-            if (hideRevealOverlayChannel != null) onHideRevealOverlayChannel = hideRevealOverlayChannel;
-
-            if (isActiveAndEnabled)
-            {
-                SubscribeChannels();
-            }
-        }
-
         private void OnEnable()
         {
             SubscribeChannels();

@@ -19,21 +19,6 @@ namespace RPSClash.Runtime
         [SerializeField] private MainMenuView mainMenuView;
         [SerializeField] private AudioManager audioManager;
 
-        public void BindReferences(
-            MainMenuView view,
-            AudioManager audio,
-            MainMenuThemeSO theme = null,
-            string targetGameplayScene = "Gameplay")
-        {
-            mainMenuView = view;
-            audioManager = audio;
-            if (theme != null) menuTheme = theme;
-            if (!string.IsNullOrWhiteSpace(targetGameplayScene))
-            {
-                gameplaySceneName = targetGameplayScene;
-            }
-        }
-
         private void Awake()
         {
             if (audioManager == null)
