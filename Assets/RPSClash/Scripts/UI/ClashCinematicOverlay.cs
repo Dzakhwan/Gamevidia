@@ -16,6 +16,7 @@ namespace RPSClash.UI
         [Header("Event Channels")]
         [SerializeField] private ClashCinematicEventChannelSO onClashCinematicChannel;
         [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
+        [SerializeField] private GameEventChannelSO onHideClashCinematicChannel;
 
         [Header("Visual References")]
         [SerializeField] private GameObject visualRoot;
@@ -84,12 +85,14 @@ namespace RPSClash.UI
 
         public void BindEventChannels(
             ClashCinematicEventChannelSO clashCinematicChannel,
-            GameEventChannelSO hideOverlaysChannel)
+            GameEventChannelSO hideOverlaysChannel,
+            GameEventChannelSO hideClashCinematicChannel = null)
         {
             UnsubscribeChannels();
 
             if (clashCinematicChannel != null) onClashCinematicChannel = clashCinematicChannel;
             if (hideOverlaysChannel != null) onHideOverlaysChannel = hideOverlaysChannel;
+            if (hideClashCinematicChannel != null) onHideClashCinematicChannel = hideClashCinematicChannel;
 
             if (isActiveAndEnabled)
             {
@@ -203,6 +206,12 @@ namespace RPSClash.UI
                 onHideOverlaysChannel.OnEventRaised.RemoveListener(Hide);
                 onHideOverlaysChannel.OnEventRaised.AddListener(Hide);
             }
+
+            if (onHideClashCinematicChannel != null)
+            {
+                onHideClashCinematicChannel.OnEventRaised.RemoveListener(Hide);
+                onHideClashCinematicChannel.OnEventRaised.AddListener(Hide);
+            }
         }
 
         private void UnsubscribeChannels()
@@ -215,6 +224,11 @@ namespace RPSClash.UI
             if (onHideOverlaysChannel != null)
             {
                 onHideOverlaysChannel.OnEventRaised.RemoveListener(Hide);
+            }
+
+            if (onHideClashCinematicChannel != null)
+            {
+                onHideClashCinematicChannel.OnEventRaised.RemoveListener(Hide);
             }
         }
 

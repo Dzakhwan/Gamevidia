@@ -5,23 +5,14 @@ using RPSClash.Data;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
-    [Serializable]
-    public sealed class ActionChosenEvent : UnityEvent<ActionType> { }
-
-    [Serializable]
-    public sealed class CardSlotEvent : UnityEvent<int> { }
-
     /// <summary>
     /// Box-free, raised 5-card fanned Hand Dock with white-framed playing cards,
-    /// per-card Discard buttons, smooth pointer hover-lift animation, a floating Intel pill,
-    /// and a Rock/Paper/Scissors picker modal for Wildcard &amp; Lockdown.
-    /// Hotkeys [1]-[5] are driven via PlayerInput (Invoke Unity Events).
+    /// per-card Discard buttons, smooth pointer hover-lift animation and a floating Intel pill.
+    /// Card clicks are published as play / discard intents; hotkeys arrive through the InputRouter.
     /// </summary>
     public sealed class ActionCommandDock : MonoBehaviour
     {
@@ -54,12 +45,6 @@ namespace RPSClash.UI
         private const float HoverScale = 1.08f;
         private const float AnimSpeed = 14f;
 
-        [Header("Local Events")]
-        [SerializeField] private CardSlotEvent onCardSlotClicked = new CardSlotEvent();
-        [SerializeField] private CardSlotEvent onCardDiscardClicked = new CardSlotEvent();
-        [SerializeField] private ActionChosenEvent onModalActionPicked = new ActionChosenEvent();
-        [SerializeField] private UnityEvent onModalCancelled = new UnityEvent();
-
         [Header("Event Channels")]
         [SerializeField] private HandUpdatedEventChannelSO onHandUpdatedChannel;
         [SerializeField] private IntelBannerEventChannelSO onIntelBannerChannel;
@@ -67,13 +52,17 @@ namespace RPSClash.UI
         [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
         [SerializeField] private HudVisibilityEventChannelSO onHudVisibilityChannel;
 
+        [Header("Action Choice Tracking")]
+        [SerializeField] private ActionChoiceRequestEventChannelSO onActionChoiceRequestedChannel;
+        [SerializeField] private ActionSelectedEventChannelSO onActionChoicePickedChannel;
+        [SerializeField] private GameEventChannelSO onActionChoiceCancelledChannel;
+
+        [Header("Intents")]
+        [SerializeField] private CardSlotEventChannelSO onCardPlayRequestedChannel;
+        [SerializeField] private CardSlotEventChannelSO onCardDiscardRequestedChannel;
+
         [Header("HUD Visibility Transition")]
         [SerializeField] private CanvasGroup dockCanvasGroup;
-
-        public CardSlotEvent OnCardSlotClicked => onCardSlotClicked;
-        public CardSlotEvent OnCardDiscardClicked => onCardDiscardClicked;
-        public ActionChosenEvent OnModalActionPicked => onModalActionPicked;
-        public UnityEvent OnModalCancelled => onModalCancelled;
 
         [Header("Intel & Buff Strip")]
         [SerializeField] private Image intelBannerBackground;
@@ -82,15 +71,8 @@ namespace RPSClash.UI
         [Header("Centered 5-Card Hand Slots")]
         [SerializeField] private List<CardSlotUI> cardSlots = new List<CardSlotUI>();
 
-        [Header("Action Choice Modal (Wildcard / Lockdown)")]
-        [SerializeField] private GameObject choiceModalVisualRoot;
-        [SerializeField] private Text choiceModalTitleText;
-        [SerializeField] private Button modalRockButton;
-        [SerializeField] private Button modalPaperButton;
-        [SerializeField] private Button modalScissorsButton;
-        [SerializeField] private Button modalCancelButton;
-
         private bool _inputEnabled;
+        private bool _choicePending;
         private IReadOnlyList<CardInstance> _cachedHand;
         private ActionSet _cachedActions;
         private float _pulseTimer;
@@ -129,30 +111,17 @@ namespace RPSClash.UI
         public void BindReferences(
             Image intelBg,
             Text intelTxt,
-            List<CardSlotUI> slots,
-            GameObject modalRoot,
-            Text modalTitle,
-            Button rockBtn,
-            Button paperBtn,
-            Button scissorsBtn,
-            Button cancelBtn)
+            List<CardSlotUI> slots)
         {
             intelBannerBackground = intelBg;
             intelBannerText = intelTxt;
             cardSlots = slots ?? new List<CardSlotUI>();
-            choiceModalVisualRoot = modalRoot;
-            choiceModalTitleText = modalTitle;
-            modalRockButton = rockBtn;
-            modalPaperButton = paperBtn;
-            modalScissorsButton = scissorsBtn;
-            modalCancelButton = cancelBtn;
 
             EnsureProceduralSprites();
             BindHoverHandlers();
             WireButtonListeners();
             ApplyFanLayoutImmediate();
             UpdateCardSiblingOrder();
-            HideChoiceModal();
         }
 
         public void BindEventChannels(
@@ -176,6 +145,27 @@ namespace RPSClash.UI
             }
         }
 
+        public void BindIntentChannels(
+            CardSlotEventChannelSO cardPlayRequestedChannel,
+            CardSlotEventChannelSO cardDiscardRequestedChannel,
+            ActionChoiceRequestEventChannelSO actionChoiceRequestedChannel,
+            ActionSelectedEventChannelSO actionChoicePickedChannel,
+            GameEventChannelSO actionChoiceCancelledChannel)
+        {
+            UnsubscribeChannels();
+
+            if (cardPlayRequestedChannel != null) onCardPlayRequestedChannel = cardPlayRequestedChannel;
+            if (cardDiscardRequestedChannel != null) onCardDiscardRequestedChannel = cardDiscardRequestedChannel;
+            if (actionChoiceRequestedChannel != null) onActionChoiceRequestedChannel = actionChoiceRequestedChannel;
+            if (actionChoicePickedChannel != null) onActionChoicePickedChannel = actionChoicePickedChannel;
+            if (actionChoiceCancelledChannel != null) onActionChoiceCancelledChannel = actionChoiceCancelledChannel;
+
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
         private void Awake()
         {
             EnsureDockCanvasGroup();
@@ -185,7 +175,6 @@ namespace RPSClash.UI
             WireButtonListeners();
             ApplyFanLayoutImmediate();
             UpdateCardSiblingOrder();
-            HideChoiceModal();
             SetDockVisibleImmediate(true);
         }
 
@@ -204,15 +193,9 @@ namespace RPSClash.UI
             AnimateCardFan();
         }
 
-        public void OnCard1Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(0); }
-        public void OnCard2Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(1); }
-        public void OnCard3Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(2); }
-        public void OnCard4Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(3); }
-        public void OnCard5Input(InputAction.CallbackContext context) { if (context.performed) TriggerCardSlot(4); }
-
         public void SetHoveredSlot(int slotIndex)
         {
-            if (!_inputEnabled || (choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf))
+            if (!_inputEnabled || _choicePending)
             {
                 return;
             }
@@ -257,12 +240,12 @@ namespace RPSClash.UI
         }
 
         /// <summary>
-        /// Target for GameEventListener on OnStageFinished.asset.
+        /// Target for the GameEventListener on the stage-finished channel.
         /// </summary>
         public void DisableInput()
         {
             SetInputEnabled(false);
-            HideChoiceModal();
+            _choicePending = false;
         }
 
         public void SetInputEnabled(bool enabled)
@@ -280,30 +263,6 @@ namespace RPSClash.UI
                 if (slot == null) continue;
                 if (slot.playButton != null) slot.playButton.interactable = enabled;
                 if (slot.discardButton != null) slot.discardButton.interactable = enabled;
-            }
-        }
-
-        public void ShowChoiceModal(string title)
-        {
-            _hoveredSlotIndex = -1;
-            UpdateCardSiblingOrder();
-
-            if (choiceModalTitleText != null)
-            {
-                choiceModalTitleText.text = string.IsNullOrEmpty(title) ? "CHOOSE AN ACTION" : title;
-            }
-
-            if (choiceModalVisualRoot != null)
-            {
-                choiceModalVisualRoot.SetActive(true);
-            }
-        }
-
-        public void HideChoiceModal()
-        {
-            if (choiceModalVisualRoot != null)
-            {
-                choiceModalVisualRoot.SetActive(false);
             }
         }
 
@@ -403,14 +362,32 @@ namespace RPSClash.UI
 
             if (onHideOverlaysChannel != null)
             {
-                onHideOverlaysChannel.OnEventRaised.RemoveListener(HideChoiceModal);
-                onHideOverlaysChannel.OnEventRaised.AddListener(HideChoiceModal);
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(ClearChoicePending);
+                onHideOverlaysChannel.OnEventRaised.AddListener(ClearChoicePending);
             }
 
             if (onHudVisibilityChannel != null)
             {
                 onHudVisibilityChannel.OnEventRaised.RemoveListener(HandleHudVisibility);
                 onHudVisibilityChannel.OnEventRaised.AddListener(HandleHudVisibility);
+            }
+
+            if (onActionChoiceRequestedChannel != null)
+            {
+                onActionChoiceRequestedChannel.OnEventRaised.RemoveListener(HandleChoiceRequested);
+                onActionChoiceRequestedChannel.OnEventRaised.AddListener(HandleChoiceRequested);
+            }
+
+            if (onActionChoicePickedChannel != null)
+            {
+                onActionChoicePickedChannel.OnEventRaised.RemoveListener(HandleChoicePicked);
+                onActionChoicePickedChannel.OnEventRaised.AddListener(HandleChoicePicked);
+            }
+
+            if (onActionChoiceCancelledChannel != null)
+            {
+                onActionChoiceCancelledChannel.OnEventRaised.RemoveListener(ClearChoicePending);
+                onActionChoiceCancelledChannel.OnEventRaised.AddListener(ClearChoicePending);
             }
         }
 
@@ -433,13 +410,34 @@ namespace RPSClash.UI
 
             if (onHideOverlaysChannel != null)
             {
-                onHideOverlaysChannel.OnEventRaised.RemoveListener(HideChoiceModal);
+                onHideOverlaysChannel.OnEventRaised.RemoveListener(ClearChoicePending);
             }
 
             if (onHudVisibilityChannel != null)
             {
                 onHudVisibilityChannel.OnEventRaised.RemoveListener(HandleHudVisibility);
             }
+
+            if (onActionChoiceRequestedChannel != null) onActionChoiceRequestedChannel.OnEventRaised.RemoveListener(HandleChoiceRequested);
+            if (onActionChoicePickedChannel != null) onActionChoicePickedChannel.OnEventRaised.RemoveListener(HandleChoicePicked);
+            if (onActionChoiceCancelledChannel != null) onActionChoiceCancelledChannel.OnEventRaised.RemoveListener(ClearChoicePending);
+        }
+
+        private void HandleChoiceRequested(ActionChoiceRequestPayload payload)
+        {
+            _choicePending = true;
+            _hoveredSlotIndex = -1;
+            UpdateCardSiblingOrder();
+        }
+
+        private void HandleChoicePicked(ActionType action)
+        {
+            ClearChoicePending();
+        }
+
+        private void ClearChoicePending()
+        {
+            _choicePending = false;
         }
 
         private void HandleHudVisibility(HudVisibilityPayload payload)
@@ -451,7 +449,7 @@ namespace RPSClash.UI
             {
                 _hoveredSlotIndex = -1;
                 UpdateCardSiblingOrder();
-                HideChoiceModal();
+                ClearChoicePending();
             }
 
             if (_hudVisibilityRoutine != null)
@@ -625,66 +623,28 @@ namespace RPSClash.UI
                     slot.discardButton.onClick.AddListener(() => TriggerDiscardSlot(slotIndex));
                 }
             }
-
-            if (modalRockButton != null)
-            {
-                modalRockButton.onClick.RemoveAllListeners();
-                modalRockButton.onClick.AddListener(() => PickModalAction(ActionType.Rock));
-            }
-
-            if (modalPaperButton != null)
-            {
-                modalPaperButton.onClick.RemoveAllListeners();
-                modalPaperButton.onClick.AddListener(() => PickModalAction(ActionType.Paper));
-            }
-
-            if (modalScissorsButton != null)
-            {
-                modalScissorsButton.onClick.RemoveAllListeners();
-                modalScissorsButton.onClick.AddListener(() => PickModalAction(ActionType.Scissors));
-            }
-
-            if (modalCancelButton != null)
-            {
-                modalCancelButton.onClick.RemoveAllListeners();
-                modalCancelButton.onClick.AddListener(CancelModal);
-            }
         }
 
         private void TriggerCardSlot(int slotIndex)
         {
-            if (!_inputEnabled) return;
-            if (choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf) return;
+            if (!_inputEnabled || _choicePending) return;
             if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
 
             CardSlotUI slot = cardSlots[slotIndex];
             if (slot?.playButton != null && !slot.playButton.interactable) return;
 
-            onCardSlotClicked?.Invoke(slotIndex);
+            onCardPlayRequestedChannel?.Raise(slotIndex);
         }
 
         private void TriggerDiscardSlot(int slotIndex)
         {
-            if (!_inputEnabled) return;
-            if (choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf) return;
+            if (!_inputEnabled || _choicePending) return;
             if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
 
             CardSlotUI slot = cardSlots[slotIndex];
             if (slot?.discardButton != null && !slot.discardButton.interactable) return;
 
-            onCardDiscardClicked?.Invoke(slotIndex);
-        }
-
-        private void PickModalAction(ActionType action)
-        {
-            HideChoiceModal();
-            onModalActionPicked?.Invoke(action);
-        }
-
-        private void CancelModal()
-        {
-            HideChoiceModal();
-            onModalCancelled?.Invoke();
+            onCardDiscardRequestedChannel?.Raise(slotIndex);
         }
 
         private int GetActiveSlotCount()
@@ -739,7 +699,7 @@ namespace RPSClash.UI
             float lerpT = 1f - Mathf.Exp(-AnimSpeed * Time.deltaTime);
             int activeCount = GetActiveSlotCount();
             int visibleIndex = 0;
-            bool modalOpen = choiceModalVisualRoot != null && choiceModalVisualRoot.activeSelf;
+            bool modalOpen = _choicePending;
 
             for (int i = 0; i < cardSlots.Count; i++)
             {

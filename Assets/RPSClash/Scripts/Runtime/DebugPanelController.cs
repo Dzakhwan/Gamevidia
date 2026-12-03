@@ -1,16 +1,18 @@
 using RPSClash.Data;
 using RPSClash.Domain.Models;
+using RPSClash.Events;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RPSClash.Runtime
 {
     /// <summary>
-    /// Toggleable dev overlay (F1 via PlayerInput) for inspecting live state, forcing Clashes, and testing upgrades.
+    /// Toggleable dev overlay (F1, routed through the InputRouter's toggle-debug intent) for inspecting
+    /// live state, forcing Clashes, and testing upgrades.
     /// </summary>
     public sealed class DebugPanelController : MonoBehaviour
     {
+        [SerializeField] private GameEventChannelSO onToggleDebugRequestedChannel;
         [SerializeField] private GameFlowController flowController;
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Text debugInfoText;
@@ -41,23 +43,53 @@ namespace RPSClash.Runtime
             WireButtons();
         }
 
+        public void BindEventChannels(GameEventChannelSO toggleDebugRequestedChannel)
+        {
+            UnsubscribeChannels();
+            if (toggleDebugRequestedChannel != null) onToggleDebugRequestedChannel = toggleDebugRequestedChannel;
+            if (isActiveAndEnabled)
+            {
+                SubscribeChannels();
+            }
+        }
+
         private void Awake()
         {
             WireButtons();
             if (panelRoot != null) panelRoot.SetActive(false);
         }
 
-        /// <summary>
-        /// Target for PlayerInput (Invoke Unity Events) on the ToggleDebug action.
-        /// </summary>
-        public void OnToggleDebugInput(InputAction.CallbackContext context)
+        private void OnEnable()
         {
-            if (!context.performed || panelRoot == null)
-            {
-                return;
-            }
+            SubscribeChannels();
+        }
 
-            panelRoot.SetActive(!panelRoot.activeSelf);
+        private void OnDisable()
+        {
+            UnsubscribeChannels();
+        }
+
+        public void TogglePanel()
+        {
+            if (panelRoot != null)
+            {
+                panelRoot.SetActive(!panelRoot.activeSelf);
+            }
+        }
+
+        private void SubscribeChannels()
+        {
+            if (onToggleDebugRequestedChannel == null) return;
+            onToggleDebugRequestedChannel.OnEventRaised.RemoveListener(TogglePanel);
+            onToggleDebugRequestedChannel.OnEventRaised.AddListener(TogglePanel);
+        }
+
+        private void UnsubscribeChannels()
+        {
+            if (onToggleDebugRequestedChannel != null)
+            {
+                onToggleDebugRequestedChannel.OnEventRaised.RemoveListener(TogglePanel);
+            }
         }
 
         private void Update()

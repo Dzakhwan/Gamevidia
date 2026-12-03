@@ -18,12 +18,15 @@ namespace RPSClash.UI
         public AudioManager AudioManager;
         public DebugPanelController DebugPanel;
         public PlayerInput PlayerInput;
+        public InputRouter InputRouter;
         public BattleArenaView BattleArena;
         public ActionCommandDock CommandDock;
         public WebtoonReactionPanelView WebtoonReactionPanels;
         public ActionRevealOverlay RevealOverlay;
         public ClashCinematicOverlay ClashCinematicOverlay;
         public ClashOverlayView ClashOverlay;
+        public ActionChoicePopup ActionChoicePopup;
+        public PopupCanvasPresenter PopupPresenter;
 
         public AttackResolvedEventListener ArenaAttackResolvedListener;
         public RoundResolvedEventListener ArenaRoundResolvedListener;
@@ -139,14 +142,17 @@ namespace RPSClash.UI
             var clash = systemsObj.AddComponent<ClashController>();
             var audio = systemsObj.AddComponent<AudioManager>();
             var debugPanel = systemsObj.AddComponent<DebugPanelController>();
+            var inputRouter = systemsObj.AddComponent<InputRouter>();
+            inputRouter.BindReferences(clash);
 
             RectTransform root = CreateRootCanvas("Gameplay_Canvas");
 
             // 1. Battle Arena (Diagonal Pojok x Pojok)
             BattleArenaView arena = CreateBattleArena(root);
 
-            // 2. Bottom Command & Dialogue Dock
+            // 2. Bottom Command & Dialogue Dock + Wildcard/Lockdown picker
             ActionCommandDock dock = CreateCommandDock(root);
+            ActionChoicePopup choicePopup = CreateActionChoicePopup(root);
 
             // 2b. Asymmetric Webtoon Reaction Side Panels
             WebtoonReactionPanelView webtoonPanels = CreateWebtoonReactionPanelView(root);
@@ -165,6 +171,10 @@ namespace RPSClash.UI
 
             // 6. Result Screen
             ResultScreenView resultView = CreateResultScreenView(root);
+
+            // Upgrade/result roots are toggled off while hidden; an always-active presenter listens for them.
+            var popupPresenter = root.gameObject.AddComponent<PopupCanvasPresenter>();
+            popupPresenter.BindViews(upgradeView, resultView);
 
             // 7. Debug Panel (F1)
             CreateDebugPanel(root, flow, debugPanel);
@@ -188,16 +198,25 @@ namespace RPSClash.UI
                 upgrades,
                 clash,
                 audio,
-                null,
-                arena,
-                dock,
-                revealOverlay,
-                clashOverlay,
-                upgradeView,
-                resultView,
-                eventChannels,
-                clashCinematicOverlay,
-                webtoonPanels);
+                eventChannels);
+
+            var refs = new GameplaySceneRefs
+            {
+                FlowController = flow,
+                ClashController = clash,
+                AudioManager = audio,
+                DebugPanel = debugPanel,
+                InputRouter = inputRouter,
+                BattleArena = arena,
+                CommandDock = dock,
+                WebtoonReactionPanels = webtoonPanels,
+                RevealOverlay = revealOverlay,
+                ClashCinematicOverlay = clashCinematicOverlay,
+                ClashOverlay = clashOverlay,
+                ActionChoicePopup = choicePopup,
+                PopupPresenter = popupPresenter
+            };
+            BindViewChannels(refs, eventChannels);
 
             // Attach Scene Event Listeners
             var arenaAttackListener = arena.gameObject.AddComponent<AttackResolvedEventListener>();
@@ -244,52 +263,99 @@ namespace RPSClash.UI
 
                 dockStageFinishedListener.Response.AddListener(dock.DisableInput);
 
-                WireRuntimePlayerInputEvents(playerInput, resolvedInputActions, dock, clash, debugPanel);
+                WireRuntimePlayerInputEvents(playerInput, resolvedInputActions, inputRouter);
             }
 
-            return new GameplaySceneRefs
+            refs.PlayerInput = playerInput;
+            refs.ArenaAttackResolvedListener = arenaAttackListener;
+            refs.ArenaRoundResolvedListener = arenaRoundListener;
+            refs.ArenaClashStartedListener = arenaClashListener;
+            refs.SystemsUpgradeListener = systemsUpgradeListener;
+            refs.SystemsStageStartedListener = systemsStageStartedListener;
+            refs.SystemsActionSelectedListener = systemsActionSelectedListener;
+            refs.SystemsAudioCueListener = systemsAudioCueListener;
+            refs.DockStageFinishedListener = dockStageFinishedListener;
+            return refs;
+        }
+
+        /// <summary>
+        /// Composition root for presentation: hands every view, popup and the input router the
+        /// channels it listens to or raises, so systems never reach into the UI.
+        /// </summary>
+        public static void BindViewChannels(GameplaySceneRefs refs, GameplayEventChannelBundle ch)
+        {
+            if (refs == null || ch == null) return;
+
+            refs.BattleArena?.BindEventChannels(
+                ch.onStageSetupChannel,
+                ch.onArenaHudRefreshChannel,
+                ch.onStageResultChannel,
+                ch.onPlayerSelectingChannel,
+                ch.onHudVisibilityChannel,
+                ch.onReactionCinematicChannel);
+
+            if (refs.CommandDock != null)
             {
-                FlowController = flow,
-                ClashController = clash,
-                AudioManager = audio,
-                DebugPanel = debugPanel,
-                PlayerInput = playerInput,
-                BattleArena = arena,
-                CommandDock = dock,
-                WebtoonReactionPanels = webtoonPanels,
-                RevealOverlay = revealOverlay,
-                ClashCinematicOverlay = clashCinematicOverlay,
-                ClashOverlay = clashOverlay,
-                ArenaAttackResolvedListener = arenaAttackListener,
-                ArenaRoundResolvedListener = arenaRoundListener,
-                ArenaClashStartedListener = arenaClashListener,
-                SystemsUpgradeListener = systemsUpgradeListener,
-                SystemsStageStartedListener = systemsStageStartedListener,
-                SystemsActionSelectedListener = systemsActionSelectedListener,
-                SystemsAudioCueListener = systemsAudioCueListener,
-                DockStageFinishedListener = dockStageFinishedListener
-            };
+                refs.CommandDock.BindEventChannels(
+                    ch.onHandUpdatedChannel,
+                    ch.onIntelBannerChannel,
+                    ch.onPlayerSelectingChannel,
+                    ch.onHideOverlaysChannel,
+                    ch.onHudVisibilityChannel);
+                refs.CommandDock.BindIntentChannels(
+                    ch.onCardPlayRequestedChannel,
+                    ch.onCardDiscardRequestedChannel,
+                    ch.onActionChoiceRequestedChannel,
+                    ch.onActionChoicePickedChannel,
+                    ch.onActionChoiceCancelledChannel);
+            }
+
+            refs.RevealOverlay?.BindEventChannels(ch.onAttackRevealChannel, ch.onHideOverlaysChannel, ch.onHideRevealOverlayChannel);
+            refs.ClashCinematicOverlay?.BindEventChannels(ch.onClashCinematicChannel, ch.onHideOverlaysChannel, ch.onHideClashCinematicChannel);
+            refs.WebtoonReactionPanels?.BindEventChannels(ch.onReactionCinematicChannel, ch.onStageSetupChannel, ch.onHideOverlaysChannel);
+            refs.ClashOverlay?.BindEventChannels(
+                ch.onClashStartDataChannel,
+                ch.onClashUpdatedChannel,
+                ch.onClashFinishedChannel,
+                ch.onHideOverlaysChannel,
+                ch.onHideClashOverlayChannel);
+
+            refs.ActionChoicePopup?.BindEventChannels(
+                ch.onActionChoiceRequestedChannel,
+                ch.onHideOverlaysChannel,
+                ch.onHudVisibilityChannel,
+                ch.onActionChoicePickedChannel,
+                ch.onActionChoiceCancelledChannel);
+
+            refs.PopupPresenter?.BindEventChannels(
+                ch.onUpgradeChoicesOfferedChannel,
+                ch.onResultScreenRequestedChannel,
+                ch.onHideOverlaysChannel,
+                ch.onUpgradeChosenChannel,
+                ch.onResultPrimaryActionChannel,
+                ch.onResultMainMenuChannel);
+
+            refs.InputRouter?.BindEventChannels(ch.onCardPlayRequestedChannel, ch.onToggleDebugRequestedChannel);
+            refs.DebugPanel?.BindEventChannels(ch.onToggleDebugRequestedChannel);
         }
 
         private static void WireRuntimePlayerInputEvents(
             PlayerInput playerInput,
             InputActionAsset inputActions,
-            ActionCommandDock dock,
-            ClashController clash,
-            DebugPanelController debugPanel)
+            InputRouter router)
         {
-            if (playerInput == null || inputActions == null) return;
+            if (playerInput == null || inputActions == null || router == null) return;
             InputActionMap map = inputActions.FindActionMap("Gameplay", throwIfNotFound: false);
             if (map == null) return;
 
             var events = new List<PlayerInput.ActionEvent>();
-            AddRuntimeInputListener(events, map, "ChooseCard1", dock.OnCard1Input);
-            AddRuntimeInputListener(events, map, "ChooseCard2", dock.OnCard2Input);
-            AddRuntimeInputListener(events, map, "ChooseCard3", dock.OnCard3Input);
-            AddRuntimeInputListener(events, map, "ChooseCard4", dock.OnCard4Input);
-            AddRuntimeInputListener(events, map, "ChooseCard5", dock.OnCard5Input);
-            AddRuntimeInputListener(events, map, "ClashTap", clash.OnClashTapInput);
-            AddRuntimeInputListener(events, map, "ToggleDebug", debugPanel.OnToggleDebugInput);
+            AddRuntimeInputListener(events, map, "ChooseCard1", router.OnChooseCard1);
+            AddRuntimeInputListener(events, map, "ChooseCard2", router.OnChooseCard2);
+            AddRuntimeInputListener(events, map, "ChooseCard3", router.OnChooseCard3);
+            AddRuntimeInputListener(events, map, "ChooseCard4", router.OnChooseCard4);
+            AddRuntimeInputListener(events, map, "ChooseCard5", router.OnChooseCard5);
+            AddRuntimeInputListener(events, map, "ClashTap", router.OnClashTap);
+            AddRuntimeInputListener(events, map, "ToggleDebug", router.OnToggleDebug);
             playerInput.actionEvents = events.ToArray();
         }
 
@@ -626,7 +692,13 @@ namespace RPSClash.UI
                 cardSlots.Add(CreateHandCardSlot(cardsRow.transform, i, 5, dock));
             }
 
-            // Action Choice Modal (Wildcard / Lockdown)
+            dock.BindReferences(intelStrip.GetComponent<Image>(), intelTxt, cardSlots);
+            return dock;
+        }
+
+        private static ActionChoicePopup CreateActionChoicePopup(RectTransform root)
+        {
+            // Action Choice Modal (Wildcard / Lockdown): root stays active, VisualRoot toggles.
             var modalObj = new GameObject("ActionChoiceModal", typeof(RectTransform));
             modalObj.transform.SetParent(root, false);
             StretchFull(modalObj.GetComponent<RectTransform>());
@@ -646,17 +718,9 @@ namespace RPSClash.UI
             (Button modalScissorsBtn, _) = CreateMenuButton("ModalScissorsBtn", modalRect, "SCISSORS", new Vector2(0.66f, 0.28f), new Vector2(0.94f, 0.64f), new Color(0.80f, 0.56f, 0.16f, 1f));
             (Button modalCancelBtn, _) = CreateMenuButton("ModalCancelBtn", modalRect, "CANCEL", new Vector2(0.38f, 0.06f), new Vector2(0.62f, 0.22f), new Color(0.28f, 0.32f, 0.40f, 1f));
 
-            dock.BindReferences(
-                intelStrip.GetComponent<Image>(),
-                intelTxt,
-                cardSlots,
-                modalVisualRoot,
-                modalTitle,
-                modalRockBtn,
-                modalPaperBtn,
-                modalScissorsBtn,
-                modalCancelBtn);
-            return dock;
+            var popup = modalObj.AddComponent<ActionChoicePopup>();
+            popup.BindReferences(modalVisualRoot, modalTitle, modalRockBtn, modalPaperBtn, modalScissorsBtn, modalCancelBtn);
+            return popup;
         }
 
         private static ActionCommandDock.CardSlotUI CreateHandCardSlot(

@@ -40,6 +40,22 @@ namespace RPSClash.Events
         public ClashCinematicEventChannelSO onClashCinematicChannel;
         public ReactionCinematicEventChannelSO onReactionCinematicChannel;
 
+        [Header("UI Requests (System -> UI)")]
+        public ActionChoiceRequestEventChannelSO onActionChoiceRequestedChannel;
+        public UpgradeChoicesEventChannelSO onUpgradeChoicesOfferedChannel;
+        public ResultScreenEventChannelSO onResultScreenRequestedChannel;
+        public GameEventChannelSO onHideClashCinematicChannel;
+
+        [Header("Player Intents (UI / Input -> System)")]
+        public CardSlotEventChannelSO onCardPlayRequestedChannel;
+        public CardSlotEventChannelSO onCardDiscardRequestedChannel;
+        public ActionSelectedEventChannelSO onActionChoicePickedChannel;
+        public GameEventChannelSO onActionChoiceCancelledChannel;
+        public UpgradeEventChannelSO onUpgradeChosenChannel;
+        public GameEventChannelSO onResultPrimaryActionChannel;
+        public GameEventChannelSO onResultMainMenuChannel;
+        public GameEventChannelSO onToggleDebugRequestedChannel;
+
         public void EnsureRuntimeDefaults()
         {
             if (onStageStartedChannel == null) onStageStartedChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
@@ -69,6 +85,20 @@ namespace RPSClash.Events
             if (onHudVisibilityChannel == null) onHudVisibilityChannel = ScriptableObject.CreateInstance<HudVisibilityEventChannelSO>();
             if (onClashCinematicChannel == null) onClashCinematicChannel = ScriptableObject.CreateInstance<ClashCinematicEventChannelSO>();
             if (onReactionCinematicChannel == null) onReactionCinematicChannel = ScriptableObject.CreateInstance<ReactionCinematicEventChannelSO>();
+
+            if (onActionChoiceRequestedChannel == null) onActionChoiceRequestedChannel = ScriptableObject.CreateInstance<ActionChoiceRequestEventChannelSO>();
+            if (onUpgradeChoicesOfferedChannel == null) onUpgradeChoicesOfferedChannel = ScriptableObject.CreateInstance<UpgradeChoicesEventChannelSO>();
+            if (onResultScreenRequestedChannel == null) onResultScreenRequestedChannel = ScriptableObject.CreateInstance<ResultScreenEventChannelSO>();
+            if (onHideClashCinematicChannel == null) onHideClashCinematicChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+
+            if (onCardPlayRequestedChannel == null) onCardPlayRequestedChannel = ScriptableObject.CreateInstance<CardSlotEventChannelSO>();
+            if (onCardDiscardRequestedChannel == null) onCardDiscardRequestedChannel = ScriptableObject.CreateInstance<CardSlotEventChannelSO>();
+            if (onActionChoicePickedChannel == null) onActionChoicePickedChannel = ScriptableObject.CreateInstance<ActionSelectedEventChannelSO>();
+            if (onActionChoiceCancelledChannel == null) onActionChoiceCancelledChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onUpgradeChosenChannel == null) onUpgradeChosenChannel = ScriptableObject.CreateInstance<UpgradeEventChannelSO>();
+            if (onResultPrimaryActionChannel == null) onResultPrimaryActionChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onResultMainMenuChannel == null) onResultMainMenuChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onToggleDebugRequestedChannel == null) onToggleDebugRequestedChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
         }
 
         public static GameplayEventChannelBundle CreateRuntimeDefaults()

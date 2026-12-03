@@ -2480,6 +2480,21 @@ MonoBehaviour:
   onEventRaised:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &252604038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a5d4c74c3e82f649a3c3662393f0ffd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.ActionSelectedEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &255759602
 GameObject:
   m_ObjectHideFlags: 0
@@ -3017,6 +3032,21 @@ RectTransform:
   m_AnchoredPosition: {x: -172, y: 180}
   m_SizeDelta: {x: 192, y: 256}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &282949035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e09b3f735f8820840941033f952291dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.UpgradeChoicesEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &288838486
 GameObject:
   m_ObjectHideFlags: 0
@@ -5319,9 +5349,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6972514bddb0d9b478424875154140e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.ArenaHudView
-  onStageSetupChannel: {fileID: 0}
-  onArenaHudRefreshChannel: {fileID: 0}
-  onHudVisibilityChannel: {fileID: 0}
+  onStageSetupChannel: {fileID: 1263872845}
+  onArenaHudRefreshChannel: {fileID: 1686640169}
+  onHudVisibilityChannel: {fileID: 1222177992}
   enemyHudPlate: {fileID: 1050003136}
   playerHudPlate: {fileID: 1872871535}
   stageRoundHeaderText: {fileID: 519282608}
@@ -5349,6 +5379,7 @@ GameObject:
   - component: {fileID: 565422308}
   - component: {fileID: 565422307}
   - component: {fileID: 565422306}
+  - component: {fileID: 565422316}
   m_Layer: 0
   m_Name: RPSClash_Systems
   m_TagString: Untagged
@@ -5383,9 +5414,9 @@ MonoBehaviour:
   m_ActionEvents:
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1169994429}
-        m_TargetAssemblyTypeName: RPSClash.UI.ActionCommandDock, RPSClash.Runtime
-        m_MethodName: OnCard1Input
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnChooseCard1
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5399,9 +5430,9 @@ MonoBehaviour:
     m_ActionName: Gameplay/ChooseCard1
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1169994429}
-        m_TargetAssemblyTypeName: RPSClash.UI.ActionCommandDock, RPSClash.Runtime
-        m_MethodName: OnCard2Input
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnChooseCard2
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5415,9 +5446,9 @@ MonoBehaviour:
     m_ActionName: Gameplay/ChooseCard2
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1169994429}
-        m_TargetAssemblyTypeName: RPSClash.UI.ActionCommandDock, RPSClash.Runtime
-        m_MethodName: OnCard3Input
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnChooseCard3
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5431,9 +5462,9 @@ MonoBehaviour:
     m_ActionName: Gameplay/ChooseCard3
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1169994429}
-        m_TargetAssemblyTypeName: RPSClash.UI.ActionCommandDock, RPSClash.Runtime
-        m_MethodName: OnCard4Input
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnChooseCard4
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5447,9 +5478,9 @@ MonoBehaviour:
     m_ActionName: Gameplay/ChooseCard4
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1169994429}
-        m_TargetAssemblyTypeName: RPSClash.UI.ActionCommandDock, RPSClash.Runtime
-        m_MethodName: OnCard5Input
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnChooseCard5
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5463,9 +5494,9 @@ MonoBehaviour:
     m_ActionName: Gameplay/ChooseCard5
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 565422313}
-        m_TargetAssemblyTypeName: RPSClash.Runtime.ClashController, RPSClash.Runtime
-        m_MethodName: OnClashTapInput
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnClashTap
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5479,9 +5510,9 @@ MonoBehaviour:
     m_ActionName: Gameplay/ClashTap
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 565422311}
-        m_TargetAssemblyTypeName: RPSClash.Runtime.DebugPanelController, RPSClash.Runtime
-        m_MethodName: OnToggleDebugInput
+      - m_Target: {fileID: 565422316}
+        m_TargetAssemblyTypeName: RPSClash.Runtime.InputRouter, RPSClash.Runtime
+        m_MethodName: OnToggleDebug
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5622,6 +5653,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc30e4a989fcf184884ce620091a4315, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Runtime.DebugPanelController
+  onToggleDebugRequestedChannel: {fileID: 1202574821}
   flowController: {fileID: 565422314}
   panelRoot: {fileID: 849228462}
   debugInfoText: {fileID: 1082678019}
@@ -5746,19 +5778,22 @@ MonoBehaviour:
     onHudVisibilityChannel: {fileID: 1222177992}
     onClashCinematicChannel: {fileID: 1384975745}
     onReactionCinematicChannel: {fileID: 1896793763}
+    onActionChoiceRequestedChannel: {fileID: 639996031}
+    onUpgradeChoicesOfferedChannel: {fileID: 282949035}
+    onResultScreenRequestedChannel: {fileID: 1087884462}
+    onHideClashCinematicChannel: {fileID: 1328571504}
+    onCardPlayRequestedChannel: {fileID: 1113834476}
+    onCardDiscardRequestedChannel: {fileID: 1569120987}
+    onActionChoicePickedChannel: {fileID: 252604038}
+    onActionChoiceCancelledChannel: {fileID: 771504396}
+    onUpgradeChosenChannel: {fileID: 1249577974}
+    onResultPrimaryActionChannel: {fileID: 914172385}
+    onResultMainMenuChannel: {fileID: 2047167476}
+    onToggleDebugRequestedChannel: {fileID: 1202574821}
   clashController: {fileID: 565422313}
   audioManager: {fileID: 565422312}
   startTournamentOnStart: 1
   mainMenuSceneName: MainMenu
-  mainMenuView: {fileID: 0}
-  battleArenaView: {fileID: 1691927471}
-  commandDock: {fileID: 1169994429}
-  actionRevealOverlay: {fileID: 2095099689}
-  webtoonReactionPanelView: {fileID: 1651786774}
-  clashCinematicOverlay: {fileID: 899266442}
-  clashOverlayView: {fileID: 2114909921}
-  upgradeSelectionView: {fileID: 1856634707}
-  resultScreenView: {fileID: 2066136501}
   onAttackResolved:
     m_PersistentCalls:
       m_Calls:
@@ -5849,6 +5884,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 302959300}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &565422316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 565422305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26deca7c35f0a2d49bd9e9ea7d116e77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Runtime.InputRouter
+  clashController: {fileID: 565422313}
+  onCardPlayRequestedChannel: {fileID: 1113834476}
+  onToggleDebugRequestedChannel: {fileID: 1202574821}
 --- !u!1 &570856477
 GameObject:
   m_ObjectHideFlags: 0
@@ -6546,6 +6596,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4827f89e0c6a58a4b82f75f19de036a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.GameEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &639996031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4596d904964860f47a5f2077cd6cc56e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.ActionChoiceRequestEventChannelSO
   onEventRaised:
     m_PersistentCalls:
       m_Calls: []
@@ -7508,6 +7573,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 761670299}
   m_CullTransparentMesh: 1
+--- !u!114 &771504396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4827f89e0c6a58a4b82f75f19de036a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.GameEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &771721230
 GameObject:
   m_ObjectHideFlags: 0
@@ -8794,6 +8874,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.ClashCinematicOverlay
   onClashCinematicChannel: {fileID: 1384975745}
   onHideOverlaysChannel: {fileID: 464613463}
+  onHideClashCinematicChannel: {fileID: 1328571504}
   visualRoot: {fileID: 2132640208}
   letterboxTop: {fileID: 523711717}
   letterboxBottom: {fileID: 111375277}
@@ -8967,6 +9048,21 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &914172385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4827f89e0c6a58a4b82f75f19de036a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.GameEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &914517943
 GameObject:
   m_ObjectHideFlags: 0
@@ -10542,6 +10638,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1082678017}
   m_CullTransparentMesh: 1
+--- !u!114 &1087884462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7f6321ea26d1a04390cb4be48efcb4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.ResultScreenEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1096609835
 GameObject:
   m_ObjectHideFlags: 0
@@ -10864,6 +10975,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 93e11b7bee335c34e89f519b59880d83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.ClashStartEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1113834476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8859287ee5d323d448380d5aa1846a46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.CardSlotEventChannelSO
   onEventRaised:
     m_PersistentCalls:
       m_Calls: []
@@ -11343,23 +11469,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f98f4fd35c203948b5ee62133d0115d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.ActionCommandDock
-  onCardSlotClicked:
-    m_PersistentCalls:
-      m_Calls: []
-  onCardDiscardClicked:
-    m_PersistentCalls:
-      m_Calls: []
-  onModalActionPicked:
-    m_PersistentCalls:
-      m_Calls: []
-  onModalCancelled:
-    m_PersistentCalls:
-      m_Calls: []
   onHandUpdatedChannel: {fileID: 895153660}
   onIntelBannerChannel: {fileID: 853935837}
   onPlayerSelectingChannel: {fileID: 1342914770}
   onHideOverlaysChannel: {fileID: 464613463}
   onHudVisibilityChannel: {fileID: 1222177992}
+  onActionChoiceRequestedChannel: {fileID: 639996031}
+  onActionChoicePickedChannel: {fileID: 252604038}
+  onActionChoiceCancelledChannel: {fileID: 771504396}
+  onCardPlayRequestedChannel: {fileID: 1113834476}
+  onCardDiscardRequestedChannel: {fileID: 1569120987}
   dockCanvasGroup: {fileID: 0}
   intelBannerBackground: {fileID: 1472732342}
   intelBannerText: {fileID: 1880072335}
@@ -11444,12 +11563,6 @@ MonoBehaviour:
     titleText: {fileID: 1478799110}
     subtitleText: {fileID: 1607607341}
     hoverHandler: {fileID: 695533808}
-  choiceModalVisualRoot: {fileID: 77637565}
-  choiceModalTitleText: {fileID: 1425245351}
-  modalRockButton: {fileID: 1535319305}
-  modalPaperButton: {fileID: 1048556049}
-  modalScissorsButton: {fileID: 1251635031}
-  modalCancelButton: {fileID: 1959672904}
 --- !u!114 &1169994430
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11615,6 +11728,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1191766284}
+  - component: {fileID: 1191766285}
   m_Layer: 0
   m_Name: ActionChoiceModal
   m_TagString: Untagged
@@ -11642,6 +11756,44 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1191766285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1191766283}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddfb5fb60856a3a40b8329c2c09e63a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.ActionChoicePopup
+  onActionChoiceRequestedChannel: {fileID: 639996031}
+  onHideOverlaysChannel: {fileID: 464613463}
+  onHudVisibilityChannel: {fileID: 1222177992}
+  onActionChoicePickedChannel: {fileID: 252604038}
+  onActionChoiceCancelledChannel: {fileID: 771504396}
+  visualRoot: {fileID: 77637565}
+  titleText: {fileID: 1425245351}
+  rockButton: {fileID: 1535319305}
+  paperButton: {fileID: 1048556049}
+  scissorsButton: {fileID: 1251635031}
+  cancelButton: {fileID: 1959672904}
+--- !u!114 &1202574821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4827f89e0c6a58a4b82f75f19de036a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.GameEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1220174162
 GameObject:
   m_ObjectHideFlags: 0
@@ -12021,6 +12173,21 @@ Sprite:
   m_Bones: []
   m_ScriptableObjects: []
   m_SpriteID: 
+--- !u!114 &1249577974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c0ffc41d36db5f43bf44df9bf802714, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.UpgradeEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1251593293
 GameObject:
   m_ObjectHideFlags: 0
@@ -12323,6 +12490,7 @@ GameObject:
   - component: {fileID: 1286237068}
   - component: {fileID: 1286237067}
   - component: {fileID: 1286237066}
+  - component: {fileID: 1286237069}
   m_Layer: 0
   m_Name: PopupCanvas
   m_TagString: Untagged
@@ -12415,6 +12583,26 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 10
   m_TargetDisplay: 0
+--- !u!114 &1286237069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1286237064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5bac080c03711347ac9bec18684ce0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.PopupCanvasPresenter
+  upgradeSelectionView: {fileID: 1856634707}
+  resultScreenView: {fileID: 2066136501}
+  onUpgradeChoicesOfferedChannel: {fileID: 282949035}
+  onResultScreenRequestedChannel: {fileID: 1087884462}
+  onHideOverlaysChannel: {fileID: 464613463}
+  onUpgradeChosenChannel: {fileID: 1249577974}
+  onResultPrimaryActionChannel: {fileID: 914172385}
+  onResultMainMenuChannel: {fileID: 2047167476}
 --- !u!1 &1305443173
 GameObject:
   m_ObjectHideFlags: 0
@@ -12799,6 +12987,21 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1328571504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4827f89e0c6a58a4b82f75f19de036a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.GameEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1335010993
 GameObject:
   m_ObjectHideFlags: 0
@@ -15307,6 +15510,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1535319303}
   m_CullTransparentMesh: 1
+--- !u!114 &1569120987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8859287ee5d323d448380d5aa1846a46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.CardSlotEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1579058073
 GameObject:
   m_ObjectHideFlags: 0
@@ -20317,6 +20535,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2039948201}
   m_CullTransparentMesh: 1
+--- !u!114 &2047167476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4827f89e0c6a58a4b82f75f19de036a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Events.GameEventChannelSO
+  onEventRaised:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &2059040480
 GameObject:
   m_ObjectHideFlags: 0

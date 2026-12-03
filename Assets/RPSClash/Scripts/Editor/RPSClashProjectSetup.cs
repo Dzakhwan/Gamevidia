@@ -104,7 +104,21 @@ namespace RPSClash.Editor
                 onIntelBannerChannel = CreateOrLoadAsset<IntelBannerEventChannelSO>($"{EventsDir}/OnIntelBanner.asset"),
                 onHudVisibilityChannel = CreateOrLoadAsset<HudVisibilityEventChannelSO>($"{EventsDir}/OnHudVisibilityChanged.asset"),
                 onClashCinematicChannel = CreateOrLoadAsset<ClashCinematicEventChannelSO>($"{EventsDir}/OnClashCinematic.asset"),
-                onReactionCinematicChannel = CreateOrLoadAsset<ReactionCinematicEventChannelSO>($"{EventsDir}/OnReactionCinematic.asset")
+                onReactionCinematicChannel = CreateOrLoadAsset<ReactionCinematicEventChannelSO>($"{EventsDir}/OnReactionCinematic.asset"),
+
+                onActionChoiceRequestedChannel = CreateOrLoadAsset<ActionChoiceRequestEventChannelSO>($"{EventsDir}/OnActionChoiceRequested.asset"),
+                onUpgradeChoicesOfferedChannel = CreateOrLoadAsset<UpgradeChoicesEventChannelSO>($"{EventsDir}/OnUpgradeChoicesOffered.asset"),
+                onResultScreenRequestedChannel = CreateOrLoadAsset<ResultScreenEventChannelSO>($"{EventsDir}/OnResultScreenRequested.asset"),
+                onHideClashCinematicChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnHideClashCinematic.asset"),
+
+                onCardPlayRequestedChannel = CreateOrLoadAsset<CardSlotEventChannelSO>($"{EventsDir}/OnCardPlayRequested.asset"),
+                onCardDiscardRequestedChannel = CreateOrLoadAsset<CardSlotEventChannelSO>($"{EventsDir}/OnCardDiscardRequested.asset"),
+                onActionChoicePickedChannel = CreateOrLoadAsset<ActionSelectedEventChannelSO>($"{EventsDir}/OnActionChoicePicked.asset"),
+                onActionChoiceCancelledChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnActionChoiceCancelled.asset"),
+                onUpgradeChosenChannel = CreateOrLoadAsset<UpgradeEventChannelSO>($"{EventsDir}/OnUpgradeChosen.asset"),
+                onResultPrimaryActionChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnResultPrimaryAction.asset"),
+                onResultMainMenuChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnResultMainMenu.asset"),
+                onToggleDebugRequestedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnToggleDebugRequested.asset")
             };
 
             // Generate ScriptableObject Runtime State & bind its channels
@@ -325,13 +339,13 @@ namespace RPSClash.Editor
                 if (gameplayMap != null)
                 {
                     var actionEvents = new List<PlayerInput.ActionEvent>();
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard1", refs.CommandDock.OnCard1Input);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard2", refs.CommandDock.OnCard2Input);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard3", refs.CommandDock.OnCard3Input);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard4", refs.CommandDock.OnCard4Input);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard5", refs.CommandDock.OnCard5Input);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ClashTap", refs.ClashController.OnClashTapInput);
-                    AddPersistentInputListener(actionEvents, gameplayMap, "ToggleDebug", refs.DebugPanel.OnToggleDebugInput);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard1", refs.InputRouter.OnChooseCard1);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard2", refs.InputRouter.OnChooseCard2);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard3", refs.InputRouter.OnChooseCard3);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard4", refs.InputRouter.OnChooseCard4);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ChooseCard5", refs.InputRouter.OnChooseCard5);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ClashTap", refs.InputRouter.OnClashTap);
+                    AddPersistentInputListener(actionEvents, gameplayMap, "ToggleDebug", refs.InputRouter.OnToggleDebug);
                     refs.PlayerInput.actionEvents = actionEvents.ToArray();
                     EditorUtility.SetDirty(refs.PlayerInput);
                 }
