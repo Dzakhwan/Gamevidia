@@ -1,0 +1,317 @@
+using System.Threading;
+using RPSClash.Data;
+using RPSClash.Domain.Logic;
+using RPSClash.Domain.Models;
+using RPSClash.Events;
+using UnityEngine;
+using UnityEngine.Events;
+
+namespace RPSClash.Runtime
+{
+    /// <summary>The two committed attacks of a round, with their action levels.</summary>
+    public readonly struct RoundAttack
+    {
+        public readonly ActionType PlayerAction;
+        public readonly int PlayerLevel;
+        public readonly ActionType AiAction;
+        public readonly int AiLevel;
+        public readonly bool IsReversed;
+
+        public RoundAttack(ActionType playerAction, int playerLevel, ActionType aiAction, int aiLevel, bool isReversed)
+        {
+            PlayerAction = playerAction;
+            PlayerLevel = playerLevel;
+            AiAction = aiAction;
+            AiLevel = aiLevel;
+            IsReversed = isReversed;
+        }
+    }
+
+    /// <summary>How a round ended once every reaction / Clash beat has played out.</summary>
+    public readonly struct RoundResolution
+    {
+        public readonly MatchOutcome Outcome;
+        public readonly bool WasFromClash;
+        public readonly string Summary;
+
+        public RoundResolution(MatchOutcome outcome, bool wasFromClash, string summary)
+        {
+            Outcome = outcome;
+            WasFromClash = wasFromClash;
+            Summary = summary;
+        }
+    }
+
+    /// <summary>What the battle sequence needs from the flow that owns it.</summary>
+    public interface IBattleHost
+    {
+        void SetState(GameState state);
+        void PublishIntelBanner();
+        void NotifyAttackResolved(ActionType playerAction, ActionType aiAction, MatchOutcome outcome);
+        void NotifyClashStarted();
+    }
+
+    /// <summary>
+    /// Plays one round from locked-in attacks to its final outcome: reveal, semantic reactions, Guard,
+    /// winner zoom, or the full Clash branch (HUD hide, VS cinematic, tap duel, winner laugh).
+    /// Recording the outcome and stage progression stay with the flow.
+    /// </summary>
+    public sealed class BattleManager
+    {
+        private readonly IBattleHost _host;
+        private readonly GameplayEventChannelBundle _channels;
+        private readonly GameBalanceConfigSO _balance;
+        private readonly ClashController _clash;
+        private readonly CardManager _cards;
+        private readonly StageManager _stage;
+        private readonly TournamentStateSO _tournament;
+        private readonly AIDecisionEngine _ai;
+        private readonly IRandomProvider _rng;
+
+        private float _lastCountdownSecond = -1f;
+
+        public BattleManager(
+            IBattleHost host,
+            GameplayEventChannelBundle channels,
+            GameBalanceConfigSO balance,
+            ClashController clash,
+            CardManager cards,
+            StageManager stage,
+            TournamentStateSO tournament,
+            AIDecisionEngine ai,
+            IRandomProvider rng)
+        {
+            _host = host;
+            _channels = channels;
+            _balance = balance;
+            _clash = clash;
+            _cards = cards;
+            _stage = stage;
+            _tournament = tournament;
+            _ai = ai;
+            _rng = rng;
+        }
+
+        public string LastResolutionLog { get; private set; } = "No rounds played yet.";
+
+        public async Awaitable<RoundResolution> ResolveRoundAsync(RoundAttack attack, CancellationToken ct)
+        {
+            _host.SetState(GameState.ResolvingActions);
+            MatchOutcome outcome = RPSResolver.Resolve(attack.PlayerAction, attack.PlayerLevel, attack.AiAction, attack.AiLevel, attack.IsReversed);
+
+            _host.NotifyAttackResolved(attack.PlayerAction, attack.AiAction, outcome);
+            _channels.onAttackResolvedChannel?.Raise(attack.PlayerAction, attack.AiAction, outcome);
+
+            OpponentProfileSO opponent = _stage.CurrentOpponent;
+            LastResolutionLog =
+                $"R{_tournament.CurrentMatch.RoundNumber}: Player {attack.PlayerAction} Lv.{attack.PlayerLevel} vs {opponent.opponentName} {attack.AiAction} Lv.{attack.AiLevel} {(attack.IsReversed ? "[REV] " : string.Empty)}-> {outcome}";
+
+            _channels.onAttackRevealChannel?.Raise(new AttackRevealPayload(
+                attack.PlayerAction,
+                attack.PlayerLevel,
+                attack.AiAction,
+                attack.AiLevel,
+                outcome,
+                opponent.opponentName,
+                attack.IsReversed));
+
+            RaiseReaction(ReactionCinematicPhase.SemanticAction, attack, outcome, false, _balance.semanticActionReactionDuration);
+            await Awaitable.WaitForSecondsAsync(_balance.semanticActionReactionDuration, ct);
+
+            _channels.onHideRevealOverlayChannel?.Raise();
+
+            if (outcome == MatchOutcome.Clash)
+            {
+                return await PlayClashAsync(attack, ct);
+            }
+
+            bool guardTriggered = outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
+            MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
+            if (guardTriggered)
+            {
+                _cards.Effects.PlayerGuardActive = false;
+                _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Loss negated!";
+                _host.PublishIntelBanner();
+            }
+
+            RaiseAudioCue(effectiveOutcome == MatchOutcome.PlayerWin
+                ? AudioCueType.RoundWin
+                : effectiveOutcome == MatchOutcome.AIWin
+                    ? AudioCueType.RoundLose
+                    : AudioCueType.RoundDraw);
+
+            RaiseReaction(ReactionCinematicPhase.OutcomeReaction, attack, effectiveOutcome, guardTriggered, _balance.outcomeReactionDuration);
+            await Awaitable.WaitForSecondsAsync(_balance.outcomeReactionDuration, ct);
+
+            RaiseAudioCue(AudioCueType.WinnerZoom);
+            RaiseReaction(ReactionCinematicPhase.WinnerZoom, attack, effectiveOutcome, guardTriggered, _balance.winnerZoomInDuration);
+            await Awaitable.WaitForSecondsAsync(_balance.winnerZoomInDuration, ct);
+
+            RaiseReaction(ReactionCinematicPhase.Reset, attack, effectiveOutcome, guardTriggered, 0.25f);
+            await Awaitable.WaitForSecondsAsync(0.25f, ct);
+
+            return new RoundResolution(effectiveOutcome, wasFromClash: false, BuildRoundLogText(attack, effectiveOutcome));
+        }
+
+        private async Awaitable<RoundResolution> PlayClashAsync(RoundAttack attack, CancellationToken ct)
+        {
+            _host.SetState(GameState.ClashIntro);
+            _channels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(false, _balance.hudFadeDuration));
+            await Awaitable.WaitForSecondsAsync(_balance.hudFadeDuration, ct);
+
+            RaiseAudioCue(AudioCueType.ClashIntro);
+            _channels.onClashCinematicChannel?.Raise(new ClashCinematicPayload(
+                _stage.CurrentOpponent,
+                attack.PlayerAction,
+                attack.PlayerLevel,
+                attack.AiLevel,
+                _balance.clashIntroCinematicDuration));
+            await Awaitable.WaitForSecondsAsync(_balance.clashIntroCinematicDuration, ct);
+
+            _channels.onHideClashCinematicChannel?.Raise();
+
+            ClashFinishedPayload finished = await RunClashDuelAsync(attack, ct);
+            LastResolutionLog += $" | Clash Final: {finished.PlayerFinalScore} vs {finished.AiFinalScore} -> {finished.Outcome}";
+
+            string summary = finished.Outcome switch
+            {
+                MatchOutcome.PlayerWin => $"CLASH VICTORY! ({finished.PlayerFinalScore} vs {finished.AiFinalScore})",
+                MatchOutcome.AIWin => $"CLASH DEFEAT! ({finished.PlayerFinalScore} vs {finished.AiFinalScore})",
+                _ => $"CLASH DRAW! ({finished.PlayerFinalScore} vs {finished.AiFinalScore}) — No HP lost!"
+            };
+
+            await Awaitable.WaitForSecondsAsync(0.75f, ct);
+            _channels.onHideClashOverlayChannel?.Raise();
+
+            bool guardTriggered = finished.Outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
+            MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : finished.Outcome;
+            if (guardTriggered)
+            {
+                _cards.Effects.PlayerGuardActive = false;
+                _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Clash loss negated!";
+            }
+
+            bool reversed = _cards.Effects.IsReversed;
+            if (effectiveOutcome == MatchOutcome.PlayerWin || effectiveOutcome == MatchOutcome.AIWin)
+            {
+                _host.SetState(GameState.ClashCelebration);
+                if (effectiveOutcome == MatchOutcome.PlayerWin)
+                {
+                    RaiseAudioCue(AudioCueType.PlayerLaugh);
+                }
+                else
+                {
+                    OpponentProfileSO opponent = _stage.CurrentOpponent;
+                    RaiseAudioCue(AudioCueType.EnemyLaugh, overrideClip: opponent != null ? opponent.laughAudioClip : null);
+                }
+
+                RaiseReaction(ReactionCinematicPhase.WinnerLaugh, attack, effectiveOutcome, false, _balance.clashWinnerLaughDuration, reversed);
+                await Awaitable.WaitForSecondsAsync(_balance.clashWinnerLaughDuration, ct);
+
+                RaiseReaction(ReactionCinematicPhase.Reset, attack, effectiveOutcome, false, 0.25f, reversed);
+                await Awaitable.WaitForSecondsAsync(0.25f, ct);
+            }
+            else if (guardTriggered)
+            {
+                RaiseReaction(ReactionCinematicPhase.WinnerZoom, attack, effectiveOutcome, true, 0.75f, reversed);
+                await Awaitable.WaitForSecondsAsync(0.75f, ct);
+
+                RaiseReaction(ReactionCinematicPhase.Reset, attack, effectiveOutcome, true, 0.22f, reversed);
+                await Awaitable.WaitForSecondsAsync(0.22f, ct);
+            }
+
+            // Restore HP bars & command dock before the HP damage readout.
+            _channels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, _balance.hudFadeDuration));
+            await Awaitable.WaitForSecondsAsync(_balance.hudFadeDuration, ct);
+
+            return new RoundResolution(effectiveOutcome, wasFromClash: true, summary);
+        }
+
+        private async Awaitable<ClashFinishedPayload> RunClashDuelAsync(RoundAttack attack, CancellationToken ct)
+        {
+            _host.SetState(GameState.Clash);
+            _lastCountdownSecond = Mathf.Ceil(_balance.clashDuration);
+
+            ClashModifiers effectivePlayerMods = _tournament.PlayerClashModifiers.WithActionLevel(
+                attack.PlayerLevel,
+                _balance.actionLevelClashFlatBonus);
+            ClashModifiers effectiveAiMods = _stage.CurrentEnemyModifiers.WithActionLevel(
+                attack.AiLevel,
+                _balance.actionLevelClashFlatBonus);
+
+            _host.NotifyClashStarted();
+            _channels.onClashStartedChannel?.Raise();
+            _channels.onClashStartDataChannel?.Raise(new ClashStartPayload(
+                attack.PlayerAction,
+                attack.PlayerLevel,
+                attack.AiLevel,
+                effectivePlayerMods,
+                effectiveAiMods));
+
+            int aiRaw = _ai.GenerateSimulatedRawInputs(
+                _stage.CurrentOpponent.rawClashInputsMin,
+                _stage.CurrentOpponent.rawClashInputsMax,
+                _rng);
+
+            var finished = new AwaitableCompletionSource<ClashFinishedPayload>();
+            UnityAction<ClashFinishedPayload> onFinished = payload => finished.TrySetResult(payload);
+            UnityAction<ClashUpdateData> onTick = HandleCountdownTick;
+            _channels.onClashFinishedChannel.OnEventRaised.AddListener(onFinished);
+            _channels.onClashUpdatedChannel.OnEventRaised.AddListener(onTick);
+
+            try
+            {
+                using (ct.Register(() => finished.TrySetCanceled()))
+                {
+                    _clash.BeginClash(_balance.clashDuration, effectivePlayerMods, effectiveAiMods, aiRaw, _rng);
+                    return await finished.Awaitable;
+                }
+            }
+            finally
+            {
+                _channels.onClashFinishedChannel.OnEventRaised.RemoveListener(onFinished);
+                _channels.onClashUpdatedChannel.OnEventRaised.RemoveListener(onTick);
+            }
+        }
+
+        private void HandleCountdownTick(ClashUpdateData data)
+        {
+            float ceilSec = Mathf.Ceil(data.TimeRemaining);
+            if (ceilSec < _lastCountdownSecond && ceilSec > 0f)
+            {
+                _lastCountdownSecond = ceilSec;
+                RaiseAudioCue(AudioCueType.ClashCountdownTick);
+            }
+        }
+
+        private void RaiseReaction(ReactionCinematicPhase phase, RoundAttack attack, MatchOutcome outcome, bool guardTriggered, float duration)
+        {
+            RaiseReaction(phase, attack, outcome, guardTriggered, duration, attack.IsReversed);
+        }
+
+        private void RaiseReaction(ReactionCinematicPhase phase, RoundAttack attack, MatchOutcome outcome, bool guardTriggered, float duration, bool isReversed)
+        {
+            _channels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
+                phase,
+                attack.PlayerAction,
+                attack.AiAction,
+                outcome,
+                isReversed,
+                guardTriggered,
+                duration));
+        }
+
+        private void RaiseAudioCue(AudioCueType cueType, ActionType actionType = ActionType.Rock, AudioClip overrideClip = null)
+        {
+            _channels.onAudioCueChannel?.Raise(new AudioCuePayload(cueType, actionType, 0f, overrideClip));
+        }
+
+        private string BuildRoundLogText(RoundAttack attack, MatchOutcome outcome)
+        {
+            string foe = _stage.CurrentOpponent.opponentName;
+            return outcome == MatchOutcome.PlayerWin
+                ? $"{attack.PlayerAction} defeated {foe}'s {attack.AiAction}!"
+                : $"{foe}'s {attack.AiAction} countered your {attack.PlayerAction}!";
+        }
+    }
+}

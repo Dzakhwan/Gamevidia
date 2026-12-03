@@ -21,7 +21,7 @@ namespace RPSClash.Runtime
     /// Manages the 5-card randomized hand/deck system, 9 Power-Up cards, Discard &amp; Redraw.
     /// Holds no UI references: it raises presentation/request channels and reacts to player-intent channels.
     /// </summary>
-    public sealed class GameFlowController : MonoBehaviour
+    public sealed class GameFlowController : MonoBehaviour, IBattleHost
     {
         [Header("ScriptableObject Data & Runtime State")]
         [SerializeField] private GameBalanceConfigSO balanceConfig;
@@ -62,6 +62,7 @@ namespace RPSClash.Runtime
         private readonly StageManager _stage = new StageManager();
         private CardManager _cards;
         private UpgradeManager _upgrades;
+        private BattleManager _battle;
 
         private bool _forceClashNextRound;
         private ActionType _lastPlayerAction;
@@ -69,14 +70,12 @@ namespace RPSClash.Runtime
         private int _lastPlayerLevel = 1;
         private int _lastAiLevel = 1;
         private bool _hasPendingRoundForAI;
-        private string _lastDebugResolutionLog = "No rounds played yet.";
-        private float _lastCountdownSecond = -1f;
         private CancellationTokenSource _flowCts;
         private bool _fallbackInspectorEventsWired;
 
         public GameState CurrentState { get; private set; } = GameState.MainMenu;
         public TournamentStateSO TournamentState => tournamentState;
-        public string LastDebugResolutionLog => _lastDebugResolutionLog;
+        public string LastDebugResolutionLog => _battle != null ? _battle.LastResolutionLog : "No rounds played yet.";
         public AIMLTelemetry LastAITelemetry => _aiDecisionEngine.LastTelemetry;
 
         public void BindDependencies(
@@ -105,6 +104,8 @@ namespace RPSClash.Runtime
             clashController = clash;
             audioManager = audio;
 
+            // Channels or systems may have changed: rebuild the battle sequence on next EnsureDefaultData.
+            _battle = null;
             EnsureEventChannels();
             BindChannelsToSubsystems();
             if (isActiveAndEnabled)
@@ -112,7 +113,6 @@ namespace RPSClash.Runtime
                 SubscribeChannelEvents();
             }
             WireFallbackInspectorEventsIfEmpty();
-            HookClashControllerEvents();
         }
 
         private void Awake()
@@ -125,7 +125,6 @@ namespace RPSClash.Runtime
             _aiDecisionEngine.Configure(balanceConfig.BuildAIMLConfig());
             tournamentState.ResetTournament(ClashModifiers.DefaultMaxValidInputs, balanceConfig.baseMinInputInterval);
             WireFallbackInspectorEventsIfEmpty();
-            HookClashControllerEvents();
         }
 
         private void OnEnable()
@@ -407,273 +406,15 @@ namespace RPSClash.Runtime
             _hasPendingRoundForAI = true;
 
             CancellationToken ct = ResetFlowCancellationToken();
-            _ = ResolveActionsAsync(playerAction, playerLevel, aiAction, aiLevel, _cards.Effects.IsReversed, ct);
+            _ = RunRoundAsync(new RoundAttack(playerAction, playerLevel, aiAction, aiLevel, _cards.Effects.IsReversed), ct);
         }
 
-        private async Awaitable ResolveActionsAsync(
-            ActionType playerAction,
-            int playerLevel,
-            ActionType aiAction,
-            int aiLevel,
-            bool isReversed,
-            CancellationToken ct)
+        private async Awaitable RunRoundAsync(RoundAttack attack, CancellationToken ct)
         {
             try
             {
-                CurrentState = GameState.ResolvingActions;
-                MatchOutcome outcome = RPSResolver.Resolve(playerAction, playerLevel, aiAction, aiLevel, isReversed);
-
-                onAttackResolved?.Invoke(playerAction, aiAction, outcome);
-                eventChannels.onAttackResolvedChannel?.Raise(playerAction, aiAction, outcome);
-
-                _lastDebugResolutionLog =
-                    $"R{tournamentState.CurrentMatch.RoundNumber}: Player {playerAction} Lv.{playerLevel} vs {_stage.CurrentOpponent.opponentName} {aiAction} Lv.{aiLevel} {(isReversed ? "[REV] " : string.Empty)}-> {outcome}";
-
-                eventChannels.onAttackRevealChannel?.Raise(new AttackRevealPayload(
-                    playerAction,
-                    playerLevel,
-                    aiAction,
-                    aiLevel,
-                    outcome,
-                    _stage.CurrentOpponent.opponentName,
-                    isReversed));
-
-                // Phase 1: Semantic Action Reaction (both characters react with Rock/Paper/Scissors animation)
-                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                    ReactionCinematicPhase.SemanticAction,
-                    playerAction,
-                    aiAction,
-                    outcome,
-                    isReversed,
-                    false,
-                    balanceConfig.semanticActionReactionDuration));
-
-                await Awaitable.WaitForSecondsAsync(balanceConfig.semanticActionReactionDuration, ct);
-
-                eventChannels.onHideRevealOverlayChannel?.Raise();
-
-                if (outcome == MatchOutcome.Clash)
-                {
-                    // Phase 2a: Animate HP bars & command dock sliding/fading away
-                    CurrentState = GameState.ClashIntro;
-                    eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(false, balanceConfig.hudFadeDuration));
-                    await Awaitable.WaitForSecondsAsync(balanceConfig.hudFadeDuration, ct);
-
-                    // Phase 2b: Pre-Clash 2-character VS face-off cinematic
-                    RaiseAudioCue(AudioCueType.ClashIntro);
-                    eventChannels.onClashCinematicChannel?.Raise(new ClashCinematicPayload(
-                        _stage.CurrentOpponent,
-                        playerAction,
-                        playerLevel,
-                        aiLevel,
-                        balanceConfig.clashIntroCinematicDuration));
-                    await Awaitable.WaitForSecondsAsync(balanceConfig.clashIntroCinematicDuration, ct);
-
-                    eventChannels.onHideClashCinematicChannel?.Raise();
-                    StartClashPhase(playerAction, playerLevel, aiLevel);
-                    return;
-                }
-
-                // Non-Clash RPS Branch: evaluate Guard -> Win/Lose Reaction -> Winner Zoom-In -> Zoom Reset
-                bool guardTriggered = outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
-                MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
-                if (guardTriggered)
-                {
-                    _cards.Effects.PlayerGuardActive = false;
-                    _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Loss negated!";
-                    PublishIntelBanner();
-                }
-
-                RaiseAudioCue(effectiveOutcome == MatchOutcome.PlayerWin
-                    ? AudioCueType.RoundWin
-                    : effectiveOutcome == MatchOutcome.AIWin
-                        ? AudioCueType.RoundLose
-                        : AudioCueType.RoundDraw);
-
-                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                    ReactionCinematicPhase.OutcomeReaction,
-                    playerAction,
-                    aiAction,
-                    effectiveOutcome,
-                    isReversed,
-                    guardTriggered,
-                    balanceConfig.outcomeReactionDuration));
-                await Awaitable.WaitForSecondsAsync(balanceConfig.outcomeReactionDuration, ct);
-
-                RaiseAudioCue(AudioCueType.WinnerZoom);
-                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                    ReactionCinematicPhase.WinnerZoom,
-                    playerAction,
-                    aiAction,
-                    effectiveOutcome,
-                    isReversed,
-                    guardTriggered,
-                    balanceConfig.winnerZoomInDuration));
-                await Awaitable.WaitForSecondsAsync(balanceConfig.winnerZoomInDuration, ct);
-
-                eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                    ReactionCinematicPhase.Reset,
-                    playerAction,
-                    aiAction,
-                    effectiveOutcome,
-                    isReversed,
-                    guardTriggered,
-                    0.25f));
-                await Awaitable.WaitForSecondsAsync(0.25f, ct);
-
-                string resultLine = BuildRoundLogText(playerAction, aiAction, effectiveOutcome);
-                await HandleRoundEndAsync(effectiveOutcome, wasFromClash: false, resultLine, ct);
-            }
-            catch (OperationCanceledException) { }
-        }
-
-        private void StartClashPhase(ActionType matchedAction, int playerLevel, int aiLevel)
-        {
-            CurrentState = GameState.Clash;
-            _lastCountdownSecond = Mathf.Ceil(balanceConfig.clashDuration);
-
-            ClashModifiers effectivePlayerMods = tournamentState.PlayerClashModifiers.WithActionLevel(
-                playerLevel,
-                balanceConfig.actionLevelClashFlatBonus);
-            ClashModifiers effectiveAiMods = _stage.CurrentEnemyModifiers.WithActionLevel(
-                aiLevel,
-                balanceConfig.actionLevelClashFlatBonus);
-
-            onClashStarted?.Invoke();
-            eventChannels.onClashStartedChannel?.Raise();
-
-            eventChannels.onClashStartDataChannel?.Raise(new ClashStartPayload(
-                matchedAction,
-                playerLevel,
-                aiLevel,
-                effectivePlayerMods,
-                effectiveAiMods));
-
-            int aiRaw = _aiDecisionEngine.GenerateSimulatedRawInputs(
-                _stage.CurrentOpponent.rawClashInputsMin,
-                _stage.CurrentOpponent.rawClashInputsMax,
-                _rng);
-
-            clashController.BeginClash(
-                balanceConfig.clashDuration,
-                effectivePlayerMods,
-                effectiveAiMods,
-                aiRaw,
-                _rng);
-        }
-
-        private void HandleClashCountdownTick(ClashUpdateData data)
-        {
-            if (CurrentState != GameState.Clash) return;
-
-            float ceilSec = Mathf.Ceil(data.TimeRemaining);
-            if (ceilSec < _lastCountdownSecond && ceilSec > 0f)
-            {
-                _lastCountdownSecond = ceilSec;
-                RaiseAudioCue(AudioCueType.ClashCountdownTick);
-            }
-        }
-
-        private void HandleClashCompleted(ClashFinishedPayload payload)
-        {
-            HandleClashCompleted(payload.PlayerFinalScore, payload.AiFinalScore, payload.Outcome);
-        }
-
-        private void HandleClashCompleted(int playerFinalScore, int aiFinalScore, MatchOutcome outcome)
-        {
-            if (CurrentState != GameState.Clash) return;
-
-            _lastDebugResolutionLog += $" | Clash Final: {playerFinalScore} vs {aiFinalScore} -> {outcome}";
-
-            string summary = outcome switch
-            {
-                MatchOutcome.PlayerWin => $"CLASH VICTORY! ({playerFinalScore} vs {aiFinalScore})",
-                MatchOutcome.AIWin => $"CLASH DEFEAT! ({playerFinalScore} vs {aiFinalScore})",
-                _ => $"CLASH DRAW! ({playerFinalScore} vs {aiFinalScore}) — No HP lost!"
-            };
-
-            CancellationToken ct = ResetFlowCancellationToken();
-            _ = DelayedClashToRoundResultAsync(outcome, summary, ct);
-        }
-
-        private async Awaitable DelayedClashToRoundResultAsync(MatchOutcome outcome, string summary, CancellationToken ct)
-        {
-            try
-            {
-                await Awaitable.WaitForSecondsAsync(0.75f, ct);
-                eventChannels.onHideClashOverlayChannel?.Raise();
-
-                bool guardTriggered = outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
-                MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
-                if (guardTriggered)
-                {
-                    _cards.Effects.PlayerGuardActive = false;
-                    _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Clash loss negated!";
-                }
-
-                // Post-Clash Winner Laugh Cinematic when someone wins the Clash
-                if (effectiveOutcome == MatchOutcome.PlayerWin || effectiveOutcome == MatchOutcome.AIWin)
-                {
-                    CurrentState = GameState.ClashCelebration;
-                    if (effectiveOutcome == MatchOutcome.PlayerWin)
-                    {
-                        RaiseAudioCue(AudioCueType.PlayerLaugh);
-                    }
-                    else
-                    {
-                        RaiseAudioCue(
-                            AudioCueType.EnemyLaugh,
-                            overrideClip: _stage.CurrentOpponent != null ? _stage.CurrentOpponent.laughAudioClip : null);
-                    }
-
-                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                        ReactionCinematicPhase.WinnerLaugh,
-                        _lastPlayerAction,
-                        _lastAiAction,
-                        effectiveOutcome,
-                        _cards.Effects.IsReversed,
-                        false,
-                        balanceConfig.clashWinnerLaughDuration));
-                    await Awaitable.WaitForSecondsAsync(balanceConfig.clashWinnerLaughDuration, ct);
-
-                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                        ReactionCinematicPhase.Reset,
-                        _lastPlayerAction,
-                        _lastAiAction,
-                        effectiveOutcome,
-                        _cards.Effects.IsReversed,
-                        false,
-                        0.25f));
-                    await Awaitable.WaitForSecondsAsync(0.25f, ct);
-                }
-                else if (guardTriggered)
-                {
-                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                        ReactionCinematicPhase.WinnerZoom,
-                        _lastPlayerAction,
-                        _lastAiAction,
-                        effectiveOutcome,
-                        _cards.Effects.IsReversed,
-                        true,
-                        0.75f));
-                    await Awaitable.WaitForSecondsAsync(0.75f, ct);
-
-                    eventChannels.onReactionCinematicChannel?.Raise(new ReactionCinematicPayload(
-                        ReactionCinematicPhase.Reset,
-                        _lastPlayerAction,
-                        _lastAiAction,
-                        effectiveOutcome,
-                        _cards.Effects.IsReversed,
-                        true,
-                        0.22f));
-                    await Awaitable.WaitForSecondsAsync(0.22f, ct);
-                }
-
-                // Restore HP Bars & CommandDock before applying HP damage readout
-                eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, balanceConfig.hudFadeDuration));
-                await Awaitable.WaitForSecondsAsync(balanceConfig.hudFadeDuration, ct);
-
-                await HandleRoundEndAsync(effectiveOutcome, wasFromClash: true, summary, ct);
+                RoundResolution resolution = await _battle.ResolveRoundAsync(attack, ct);
+                await HandleRoundEndAsync(resolution.Outcome, resolution.WasFromClash, resolution.Summary, ct);
             }
             catch (OperationCanceledException) { }
         }
@@ -907,19 +648,6 @@ namespace RPSClash.Runtime
             eventChannels.onAudioCueChannel?.Raise(new AudioCuePayload(cueType, actionType, progress01, overrideClip));
         }
 
-        private string BuildRoundLogText(
-            ActionType playerAction,
-            ActionType aiAction,
-            MatchOutcome outcome)
-        {
-            if (outcome == MatchOutcome.PlayerWin)
-            {
-                return $"{playerAction} defeated {_stage.CurrentOpponent.opponentName}'s {aiAction}!";
-            }
-
-            return $"{_stage.CurrentOpponent.opponentName}'s {aiAction} countered your {playerAction}!";
-        }
-
         private void HideAllOverlays()
         {
             eventChannels.onHideOverlaysChannel?.Raise();
@@ -970,6 +698,7 @@ namespace RPSClash.Runtime
             _stage.SetOpponents(stageOpponents);
 
             EnsureEventChannels();
+            _battle ??= new BattleManager(this, eventChannels, balanceConfig, clashController, _cards, _stage, tournamentState, _aiDecisionEngine, _rng);
         }
 
         private void EnsureEventChannels()
@@ -1022,18 +751,6 @@ namespace RPSClash.Runtime
         {
             if (eventChannels == null) return;
 
-            if (eventChannels.onClashUpdatedChannel != null)
-            {
-                eventChannels.onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashCountdownTick);
-                eventChannels.onClashUpdatedChannel.OnEventRaised.AddListener(HandleClashCountdownTick);
-            }
-
-            if (eventChannels.onClashFinishedChannel != null)
-            {
-                eventChannels.onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashCompleted);
-                eventChannels.onClashFinishedChannel.OnEventRaised.AddListener(HandleClashCompleted);
-            }
-
             Subscribe(eventChannels.onCardPlayRequestedChannel, HandleCardSlotClicked);
             Subscribe(eventChannels.onCardDiscardRequestedChannel, HandleCardDiscardClicked);
             if (eventChannels.onActionChoicePickedChannel != null)
@@ -1068,16 +785,6 @@ namespace RPSClash.Runtime
         private void UnsubscribeChannelEvents()
         {
             if (eventChannels == null) return;
-
-            if (eventChannels.onClashUpdatedChannel != null)
-            {
-                eventChannels.onClashUpdatedChannel.OnEventRaised.RemoveListener(HandleClashCountdownTick);
-            }
-
-            if (eventChannels.onClashFinishedChannel != null)
-            {
-                eventChannels.onClashFinishedChannel.OnEventRaised.RemoveListener(HandleClashCompleted);
-            }
 
             eventChannels.onCardPlayRequestedChannel?.OnEventRaised.RemoveListener(HandleCardSlotClicked);
             eventChannels.onCardDiscardRequestedChannel?.OnEventRaised.RemoveListener(HandleCardDiscardClicked);
@@ -1123,21 +830,18 @@ namespace RPSClash.Runtime
             _fallbackInspectorEventsWired = true;
         }
 
-        private void HookClashControllerEvents()
+        void IBattleHost.SetState(GameState state) => CurrentState = state;
+
+        void IBattleHost.PublishIntelBanner() => PublishIntelBanner();
+
+        void IBattleHost.NotifyAttackResolved(ActionType playerAction, ActionType aiAction, MatchOutcome outcome)
         {
-            if (clashController != null)
-            {
-                clashController.OnClashUpdated.RemoveListener(HandleClashCountdownTick);
-                clashController.OnClashCompleted.RemoveListener(HandleClashCompleted);
-                if (eventChannels?.onClashUpdatedChannel == null)
-                {
-                    clashController.OnClashUpdated.AddListener(HandleClashCountdownTick);
-                }
-                if (eventChannels?.onClashFinishedChannel == null)
-                {
-                    clashController.OnClashCompleted.AddListener(HandleClashCompleted);
-                }
-            }
+            onAttackResolved?.Invoke(playerAction, aiAction, outcome);
+        }
+
+        void IBattleHost.NotifyClashStarted()
+        {
+            onClashStarted?.Invoke();
         }
     }
 }
