@@ -39,12 +39,20 @@ namespace RPSClash.Data
         [SerializeField] private float clashMinInputInterval = ClashModifiers.DefaultMinInputInterval;
         [SerializeField] private List<string> ownedUpgradeLabels = new List<string>();
 
+        [Header("Live Economy & Card Levels (Inspector Readout)")]
+        [SerializeField] private int money;
+        [SerializeField] private List<string> cardLevels = new List<string>();
+
         private ActionSet _playerActions = new ActionSet();
         private ClashModifiers _playerClashModifiers = new ClashModifiers();
         private MatchStateModel _currentMatch;
+        private CardProgression _cardProgression;
+        private Wallet _wallet = new Wallet();
 
         public int CurrentStageIndex => currentStageIndex;
         public ActionSet PlayerActions => _playerActions;
+        public CardProgression CardProgression => _cardProgression ??= new CardProgression(_playerActions);
+        public Wallet Wallet => _wallet;
         public ClashModifiers PlayerClashModifiers => _playerClashModifiers;
         public MatchStateModel CurrentMatch => _currentMatch;
         public IReadOnlyDictionary<string, int> OwnedUpgradeCounts => _playerClashModifiers.OwnedUpgradeCounts;
@@ -67,9 +75,32 @@ namespace RPSClash.Data
         {
             currentStageIndex = 0;
             _playerActions = new ActionSet();
+            _cardProgression = new CardProgression(_playerActions);
+            _wallet = new Wallet();
             _playerClashModifiers = new ClashModifiers(baseMaxValidInputs, baseMinInputInterval);
             _currentMatch = null;
             SyncInspectorFields();
+        }
+
+        /// <summary>Levels up every card type played this stage. Call once, when the stage is won.</summary>
+        public List<CardLevelChange> ApplyStageLevelUps(IEnumerable<CardTypeKey> playedThisStage)
+        {
+            List<CardLevelChange> changes = CardProgression.ApplyStageLevelUps(playedThisStage);
+            SyncInspectorFields();
+            return changes;
+        }
+
+        public void EarnMoney(int amount)
+        {
+            _wallet.Earn(amount);
+            SyncInspectorFields();
+        }
+
+        public bool TrySpendMoney(int price)
+        {
+            bool spent = _wallet.TrySpend(price);
+            if (spent) SyncInspectorFields();
+            return spent;
         }
 
         public MatchStateModel StartStage(int stageIndex, int stageTargetWins, int stageEliminationLosses)
@@ -156,6 +187,13 @@ namespace RPSClash.Data
 
             ownedUpgradeLabels.Clear();
             ownedUpgradeLabels.AddRange(_playerClashModifiers.OwnedLabels);
+
+            money = _wallet.Balance;
+            cardLevels.Clear();
+            foreach (CardTypeKey card in CardTypeKey.All)
+            {
+                cardLevels.Add($"{card} Lv.{CardProgression.GetLevel(card)}");
+            }
 
             if (_currentMatch != null)
             {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RPSClash.Domain.Logic.AI;
 using RPSClash.Domain.Models;
 
@@ -17,6 +18,9 @@ namespace RPSClash.Domain.Logic
         public readonly int MaxDiscardsPerRound;
         public readonly int MaxPowerUpsPerRound;
 
+        /// <summary>Extra player-deck copies per power-up (from card levels); null means none.</summary>
+        public readonly Func<PowerUpType, int> PowerUpBonusCopies;
+
         public CardRules(
             int handSize,
             int basicCopiesPerType,
@@ -24,8 +28,10 @@ namespace RPSClash.Domain.Logic
             int uncommonPowerUpCopies,
             int rarePowerUpCopies,
             int maxDiscardsPerRound,
-            int maxPowerUpsPerRound)
+            int maxPowerUpsPerRound,
+            Func<PowerUpType, int> powerUpBonusCopies = null)
         {
+            PowerUpBonusCopies = powerUpBonusCopies;
             HandSize = handSize;
             BasicCopiesPerType = basicCopiesPerType;
             CommonPowerUpCopies = commonPowerUpCopies;
@@ -74,6 +80,7 @@ namespace RPSClash.Domain.Logic
         /// <summary>Chooses the enemy action for the round from (allowedActionsMask, isReversed).</summary>
         private readonly Func<int, bool, ActionType> _chooseEnemyAction;
         private readonly IRandomProvider _rng;
+        private readonly HashSet<CardTypeKey> _playedThisStage = new HashSet<CardTypeKey>();
         private CardRules _rules;
         private int _pendingChoiceHandIndex = -1;
 
@@ -92,6 +99,9 @@ namespace RPSClash.Domain.Logic
         public PowerUpType PendingChoicePowerUp { get; private set; } = PowerUpType.None;
         public bool HasPendingChoice => _pendingChoiceHandIndex >= 0;
         public CardRules Rules => _rules;
+
+        /// <summary>Card types the player actually played (not discarded) since the stage started.</summary>
+        public IReadOnlyCollection<CardTypeKey> PlayedThisStage => _playedThisStage;
 
         /// <summary>Mirrors whether the hand UI currently accepts input (set whenever the hand is published).</summary>
         public bool InputEnabled { get; set; }
@@ -116,7 +126,8 @@ namespace RPSClash.Domain.Logic
                 rules.CommonPowerUpCopies,
                 rules.UncommonPowerUpCopies,
                 rules.RarePowerUpCopies,
-                _rng);
+                _rng,
+                rules.PowerUpBonusCopies);
             PlayerDeck.DrawToHandSize(rules.HandSize, _rng, ensurePlayableAttackCard: true);
 
             EnemyDeck = CardDeckModel.CreateDeck(
@@ -126,6 +137,7 @@ namespace RPSClash.Domain.Logic
                 _rng);
             EnemyDeck.DrawToHandSize(rules.HandSize, _rng, ensurePlayableAttackCard: true);
 
+            _playedThisStage.Clear();
             ResetRoundState();
         }
 
@@ -150,6 +162,7 @@ namespace RPSClash.Domain.Logic
             if (card.IsBasic)
             {
                 PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                _playedThisStage.Add(CardTypeKey.Basic(card.BasicAction));
                 return CardPlayResult.Attack(card.BasicAction);
             }
 
@@ -171,9 +184,13 @@ namespace RPSClash.Domain.Logic
                 return CardPlayResult.Choice(PowerUpType.Lockdown);
             }
 
-            return ApplyImmediatePowerUp(slotIndex, card.PowerUp)
-                ? CardPlayResult.Applied(card.PowerUp)
-                : CardPlayResult.Rejected;
+            if (!ApplyImmediatePowerUp(slotIndex, card.PowerUp))
+            {
+                return CardPlayResult.Rejected;
+            }
+
+            _playedThisStage.Add(CardTypeKey.PowerUpCard(card.PowerUp));
+            return CardPlayResult.Applied(card.PowerUp);
         }
 
         public CardPlayResult ResolveChoice(ActionType chosenAction)
@@ -191,12 +208,14 @@ namespace RPSClash.Domain.Logic
             if (powerUp == PowerUpType.Wildcard)
             {
                 PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                _playedThisStage.Add(CardTypeKey.PowerUpCard(PowerUpType.Wildcard));
                 return CardPlayResult.Attack(chosenAction);
             }
 
             if (powerUp == PowerUpType.Lockdown)
             {
                 PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, _rules.HandSize, ensurePlayableAttackCard: true);
+                _playedThisStage.Add(CardTypeKey.PowerUpCard(PowerUpType.Lockdown));
                 Effects.LockedEnemyAction = chosenAction;
                 EnemyDeck?.ForceReplaceLockedHandIfNeeded(chosenAction, _rng);
                 RevalidateCommittedEnemyAction();

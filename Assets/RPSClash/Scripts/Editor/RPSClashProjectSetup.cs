@@ -117,7 +117,6 @@ namespace RPSClash.Editor
                 onReactionCinematicChannel = CreateOrLoadAsset<ReactionCinematicEventChannelSO>($"{EventsDir}/OnReactionCinematic.asset"),
 
                 onActionChoiceRequestedChannel = CreateOrLoadAsset<ActionChoiceRequestEventChannelSO>($"{EventsDir}/OnActionChoiceRequested.asset"),
-                onUpgradeChoicesOfferedChannel = CreateOrLoadAsset<UpgradeChoicesEventChannelSO>($"{EventsDir}/OnUpgradeChoicesOffered.asset"),
                 onResultScreenRequestedChannel = CreateOrLoadAsset<ResultScreenEventChannelSO>($"{EventsDir}/OnResultScreenRequested.asset"),
                 onHideClashCinematicChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnHideClashCinematic.asset"),
 
@@ -125,10 +124,17 @@ namespace RPSClash.Editor
                 onCardDiscardRequestedChannel = CreateOrLoadAsset<CardSlotEventChannelSO>($"{EventsDir}/OnCardDiscardRequested.asset"),
                 onActionChoicePickedChannel = CreateOrLoadAsset<ActionSelectedEventChannelSO>($"{EventsDir}/OnActionChoicePicked.asset"),
                 onActionChoiceCancelledChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnActionChoiceCancelled.asset"),
-                onUpgradeChosenChannel = CreateOrLoadAsset<UpgradeEventChannelSO>($"{EventsDir}/OnUpgradeChosen.asset"),
                 onResultPrimaryActionChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnResultPrimaryAction.asset"),
                 onResultMainMenuChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnResultMainMenu.asset"),
-                onToggleDebugRequestedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnToggleDebugRequested.asset")
+                onToggleDebugRequestedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnToggleDebugRequested.asset"),
+
+                onLevelUpReviewRequestedChannel = CreateOrLoadAsset<LevelUpReviewEventChannelSO>($"{EventsDir}/OnLevelUpReviewRequested.asset"),
+                onPaymentRequestedChannel = CreateOrLoadAsset<PaymentEventChannelSO>($"{EventsDir}/OnPaymentRequested.asset"),
+                onShopRequestedChannel = CreateOrLoadAsset<ShopEventChannelSO>($"{EventsDir}/OnShopRequested.asset"),
+                onLevelUpContinueChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnLevelUpContinue.asset"),
+                onPaymentCashOutChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnPaymentCashOut.asset"),
+                onShopPurchaseRequestedChannel = CreateOrLoadAsset<UpgradeEventChannelSO>($"{EventsDir}/OnShopPurchaseRequested.asset"),
+                onShopContinueChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnShopContinue.asset")
             };
 
             // Generate ScriptableObject Runtime State & bind its channels

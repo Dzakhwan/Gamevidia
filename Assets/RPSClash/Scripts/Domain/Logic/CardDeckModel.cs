@@ -25,11 +25,13 @@ namespace RPSClash.Domain.Logic
             int commonPowerUpCopies,
             int uncommonPowerUpCopies,
             int rarePowerUpCopies,
-            IRandomProvider rng)
+            IRandomProvider rng,
+            Func<PowerUpType, int> bonusPowerUpCopies = null)
         {
             if (rng == null) throw new ArgumentNullException(nameof(rng));
 
             var deck = new CardDeckModel();
+            int Copies(PowerUpType type, int baseCopies) => baseCopies + Math.Max(0, bonusPowerUpCopies?.Invoke(type) ?? 0);
             int basicCount = Math.Max(1, basicCopiesPerType);
 
             for (int i = 0; i < basicCount; i++)
@@ -41,17 +43,17 @@ namespace RPSClash.Domain.Logic
 
             if (includePowerUps)
             {
-                AddPowerUpCopies(deck, PowerUpType.Peek, commonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Exchange, commonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Guard, commonPowerUpCopies);
+                AddPowerUpCopies(deck, PowerUpType.Peek, Copies(PowerUpType.Peek, commonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Exchange, Copies(PowerUpType.Exchange, commonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Guard, Copies(PowerUpType.Guard, commonPowerUpCopies));
 
-                AddPowerUpCopies(deck, PowerUpType.Tracker, uncommonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Pickpocket, uncommonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Lockdown, uncommonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Reverse, uncommonPowerUpCopies);
+                AddPowerUpCopies(deck, PowerUpType.Tracker, Copies(PowerUpType.Tracker, uncommonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Pickpocket, Copies(PowerUpType.Pickpocket, uncommonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Lockdown, Copies(PowerUpType.Lockdown, uncommonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Reverse, Copies(PowerUpType.Reverse, uncommonPowerUpCopies));
 
-                AddPowerUpCopies(deck, PowerUpType.MindReader, rarePowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Wildcard, rarePowerUpCopies);
+                AddPowerUpCopies(deck, PowerUpType.MindReader, Copies(PowerUpType.MindReader, rarePowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Wildcard, Copies(PowerUpType.Wildcard, rarePowerUpCopies));
             }
 
             Shuffle(deck._drawPile, rng);

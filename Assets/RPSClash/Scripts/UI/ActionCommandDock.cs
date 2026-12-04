@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using RPSClash.Data;
+using RPSClash.Domain.Logic;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
 using UnityEngine;
@@ -78,6 +79,7 @@ namespace RPSClash.UI
         private bool _choicePending;
         private IReadOnlyList<CardInstance> _cachedHand;
         private ActionSet _cachedActions;
+        private CardProgression _cachedLevels;
         private float _pulseTimer;
         private int _hoveredSlotIndex = -1;
         private int _lastVisibleCardCount = -1;
@@ -278,6 +280,7 @@ namespace RPSClash.UI
 
             _cachedHand = payload.Hand;
             _cachedActions = payload.PlayerActions;
+            _cachedLevels = payload.CardLevels;
             _inputEnabled = payload.InputEnabled;
             if (!_inputEnabled)
             {
@@ -298,7 +301,7 @@ namespace RPSClash.UI
                 if (!hasCard) continue;
 
                 CardInstance card = payload.Hand[i];
-                ApplyCardSlotVisual(slot, i, card, payload.PlayerActions, payload.ActionVisualSet);
+                ApplyCardSlotVisual(slot, i, card, LevelOf(card), payload.ActionVisualSet);
 
                 bool canPlayCard = payload.InputEnabled;
                 if (canPlayCard && !card.IsBasic && !card.IsWildcard && payload.MaxPowerUpsPerRound > 0)
@@ -746,7 +749,7 @@ namespace RPSClash.UI
 
             if (card.IsBasic && _cachedActions != null)
             {
-                return _cachedActions.GetLevel(card.BasicAction) >= 3;
+                return LevelOf(card) >= CardProgression.MaxLevel;
             }
 
             return card.Rarity == CardRarity.Rare;
@@ -756,7 +759,7 @@ namespace RPSClash.UI
             CardSlotUI slot,
             int slotIndex,
             CardInstance card,
-            ActionSet actions,
+            int level,
             ActionVisualSetSO visualSet)
         {
             if (slot.outerCardImage != null)
@@ -771,9 +774,8 @@ namespace RPSClash.UI
 
             if (card.IsBasic)
             {
-                int level = actions != null ? actions.GetLevel(card.BasicAction) : 1;
-                Color actionTint = GetBasicActionTint(card.BasicAction);
-                Color borderTint = level >= 3 ? new Color(0.86f, 0.62f, 0.10f, 1f) : actionTint;
+                Color actionTint = CardVisualStyle.GetBasicActionTint(card.BasicAction);
+                Color borderTint = CardVisualStyle.GetFrameColor(card, level);
 
                 if (slot.frameImage != null)
                 {
@@ -829,15 +831,14 @@ namespace RPSClash.UI
 
                 if (slot.subtitleText != null)
                 {
-                    string stars = level >= 3 ? "★★★" : level == 2 ? "★★" : "★";
-                    slot.subtitleText.text = $"Lv.{level} {stars}\nStandard Attack";
-                    slot.subtitleText.color = new Color(0.16f, 0.19f, 0.24f, 1f);
+                    slot.subtitleText.text = $"{CardVisualStyle.LevelLabel(level)} {CardVisualStyle.Stars(level)}\nStandard Attack";
+                    slot.subtitleText.color = CardVisualStyle.BodyText;
                 }
                 return;
             }
 
             // Power-Up card visuals (Exploding Kittens white card + bold category frame)
-            Color accent = GetPowerUpAccentColor(card.Category, card.Rarity);
+            Color accent = CardVisualStyle.GetFrameColor(card, level);
 
             if (slot.frameImage != null)
             {
@@ -888,35 +889,15 @@ namespace RPSClash.UI
 
             if (slot.subtitleText != null)
             {
-                slot.subtitleText.text = card.ShortDescription;
-                slot.subtitleText.color = new Color(0.16f, 0.19f, 0.24f, 1f);
+                slot.subtitleText.text = $"{CardVisualStyle.LevelLabel(level)} {CardVisualStyle.Stars(level)}\n{card.ShortDescription}";
+                slot.subtitleText.color = CardVisualStyle.BodyText;
             }
         }
 
-        private static Color GetBasicActionTint(ActionType action)
+        private int LevelOf(CardInstance card)
         {
-            return action switch
-            {
-                ActionType.Rock => new Color(0.84f, 0.23f, 0.19f, 1f),
-                ActionType.Paper => new Color(0.12f, 0.49f, 0.88f, 1f),
-                ActionType.Scissors => new Color(0.88f, 0.56f, 0.08f, 1f),
-                _ => new Color(0.4f, 0.4f, 0.45f, 1f)
-            };
-        }
-
-        private static Color GetPowerUpAccentColor(CardCategory category, CardRarity rarity)
-        {
-            if (rarity == CardRarity.Rare)
-            {
-                return new Color(0.85f, 0.58f, 0.08f, 1f);
-            }
-
-            return category switch
-            {
-                CardCategory.Information => new Color(0.06f, 0.62f, 0.72f, 1f),
-                CardCategory.Manipulation => new Color(0.82f, 0.15f, 0.47f, 1f),
-                _ => new Color(0.13f, 0.66f, 0.35f, 1f)
-            };
+            if (_cachedLevels != null) return _cachedLevels.GetLevel(CardTypeKey.From(card));
+            return card.IsBasic && _cachedActions != null ? _cachedActions.GetLevel(card.BasicAction) : ActionSet.MinLevel;
         }
     }
 }

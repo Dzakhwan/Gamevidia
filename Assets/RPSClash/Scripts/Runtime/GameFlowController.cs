@@ -61,7 +61,10 @@ namespace RPSClash.Runtime
         private readonly IRandomProvider _rng = new SystemRandomProvider();
         private readonly StageManager _stage = new StageManager();
         private CardManager _cards;
-        private UpgradeManager _upgrades;
+        private ShopManager _shop;
+        private readonly List<UpgradeDefinitionSO> _shopOffers = new List<UpgradeDefinitionSO>();
+        private readonly HashSet<UpgradeDefinitionSO> _shopPurchased = new HashSet<UpgradeDefinitionSO>();
+        private StagePayout _pendingPayout;
         private BattleManager _battle;
 
         private bool _forceClashNextRound;
@@ -147,10 +150,10 @@ namespace RPSClash.Runtime
         public void DebugGrantRandomUpgrade()
         {
             if (tournamentState == null) return;
-            List<UpgradeDefinitionSO> picks = _upgrades.PickChoices(1, tournamentState);
+            List<UpgradeDefinitionSO> picks = _shop.PickOffers(1, tournamentState);
             if (picks.Count > 0)
             {
-                _upgrades.Apply(tournamentState, picks[0]);
+                tournamentState.ApplyPlayerUpgrade(picks[0]);
                 RefreshArenaAndDock();
             }
         }
@@ -262,7 +265,8 @@ namespace RPSClash.Runtime
                 balanceConfig.uncommonPowerUpCopies,
                 balanceConfig.rarePowerUpCopies,
                 balanceConfig.maxDiscardsPerRound,
-                balanceConfig.maxPowerUpsPerRound);
+                balanceConfig.maxPowerUpsPerRound,
+                tournamentState.CardProgression.GetBonusCopies);
         }
 
         private ActionType ChooseEnemyAction(int allowedActionsMask, bool isReversed)
@@ -456,7 +460,7 @@ namespace RPSClash.Runtime
 
                 if (tournamentState.ShouldOfferUpgradeAfterCurrentStage(_stage.StageCount))
                 {
-                    EnterUpgradeSelection();
+                    EnterLevelUpReview();
                 }
                 else
                 {
@@ -466,27 +470,106 @@ namespace RPSClash.Runtime
             catch (OperationCanceledException) { }
         }
 
-        private void EnterUpgradeSelection()
+        // Between stages: level up played cards -> cash out the payout -> spend it in the shop -> next stage.
+        private void EnterLevelUpReview()
         {
-            CurrentState = GameState.UpgradeSelection;
+            CurrentState = GameState.LevelUpReview;
             PublishHandState(inputEnabled: false);
 
-            List<UpgradeDefinitionSO> choices = _upgrades.PickChoices(3, tournamentState);
-            if (choices.Count == 0)
+            var played = new HashSet<CardTypeKey>(_cards.PlayedThisStage);
+            var previousLevels = new Dictionary<CardTypeKey, int>();
+            foreach (CardLevelChange change in tournamentState.ApplyStageLevelUps(played))
             {
-                StartStage(tournamentState.CurrentStageIndex + 1);
+                previousLevels[change.Card] = change.PreviousLevel;
+            }
+
+            var entries = new List<LevelUpEntry>(CardTypeKey.All.Count);
+            foreach (CardTypeKey card in CardTypeKey.All)
+            {
+                int level = tournamentState.CardProgression.GetLevel(card);
+                int previous = previousLevels.TryGetValue(card, out int before) ? before : level;
+                entries.Add(new LevelUpEntry(card, previous, level, played.Contains(card)));
+            }
+
+            eventChannels.onLevelUpReviewRequestedChannel?.Raise(
+                new LevelUpReviewPayload(tournamentState.CurrentStageIndex + 1, entries));
+        }
+
+        private void HandleLevelUpContinue()
+        {
+            if (CurrentState != GameState.LevelUpReview) return;
+            RaiseAudioCue(AudioCueType.UiSelect);
+            EnterPayment();
+        }
+
+        private void EnterPayment()
+        {
+            CurrentState = GameState.Payment;
+            int remainingHp = tournamentState.CurrentMatch.PlayerRemainingHp;
+            int saved = tournamentState.Wallet.Balance;
+            _pendingPayout = StagePayout.Calculate(balanceConfig.BuildPayoutRules(), saved, remainingHp);
+
+            eventChannels.onPaymentRequestedChannel?.Raise(
+                new PaymentPayload(tournamentState.CurrentStageIndex + 1, remainingHp, saved, balanceConfig.interestStep, _pendingPayout));
+        }
+
+        private void HandlePaymentCashOut()
+        {
+            if (CurrentState != GameState.Payment) return;
+            tournamentState.EarnMoney(_pendingPayout.Total);
+            RaiseAudioCue(AudioCueType.UiSelect);
+            EnterShop();
+        }
+
+        private void EnterShop()
+        {
+            CurrentState = GameState.Shop;
+            _shopOffers.Clear();
+            _shopOffers.AddRange(_shop.PickOffers(balanceConfig.shopOfferCount, tournamentState));
+            _shopPurchased.Clear();
+            PublishShop();
+        }
+
+        private void PublishShop()
+        {
+            ShopPrices prices = balanceConfig.BuildShopPrices();
+            var entries = new List<ShopOfferEntry>(_shopOffers.Count);
+            foreach (UpgradeDefinitionSO ability in _shopOffers)
+            {
+                int price = ShopManager.PriceOf(ability, prices);
+                entries.Add(new ShopOfferEntry(
+                    ability,
+                    price,
+                    tournamentState.Wallet.CanAfford(price),
+                    _shopPurchased.Contains(ability)));
+            }
+
+            eventChannels.onShopRequestedChannel?.Raise(
+                new ShopPayload(tournamentState.CurrentStageIndex + 2, tournamentState.Wallet.Balance, entries));
+        }
+
+        private void HandleShopPurchase(UpgradeDefinitionSO ability)
+        {
+            if (CurrentState != GameState.Shop || ability == null) return;
+            if (!_shopOffers.Contains(ability) || _shopPurchased.Contains(ability)) return;
+
+            int price = ShopManager.PriceOf(ability, balanceConfig.BuildShopPrices());
+            if (!tournamentState.TrySpendMoney(price)) return;
+
+            if (!tournamentState.ApplyPlayerUpgrade(ability))
+            {
+                tournamentState.EarnMoney(price);
                 return;
             }
 
-            eventChannels.onUpgradeChoicesOfferedChannel?.Raise(
-                new UpgradeChoicesPayload(tournamentState.CurrentStageIndex + 1, choices));
+            _shopPurchased.Add(ability);
+            PublishShop();
         }
 
-        private void HandleUpgradeChosen(UpgradeDefinitionSO chosen)
+        private void HandleShopContinue()
         {
-            if (CurrentState != GameState.UpgradeSelection || chosen == null) return;
-
-            _upgrades.Apply(tournamentState, chosen);
+            if (CurrentState != GameState.Shop) return;
+            RaiseAudioCue(AudioCueType.UiSelect);
 
             // StartStage hides every popup through the hide-overlays channel.
             StartStage(tournamentState.CurrentStageIndex + 1);
@@ -576,7 +659,8 @@ namespace RPSClash.Runtime
                 balanceConfig.maxPowerUpsPerRound,
                 _cards.PlayerDeck.DrawPileCount,
                 _cards.PlayerDeck.DiscardPileCount,
-                inputEnabled));
+                inputEnabled,
+                tournamentState.CardProgression));
         }
 
         private void PublishIntelBanner()
@@ -656,8 +740,8 @@ namespace RPSClash.Runtime
             }
 
             _cards ??= new CardManager(_rng, ChooseEnemyAction);
-            _upgrades ??= new UpgradeManager(_rng);
-            _upgrades.SetPool(upgradePool);
+            _shop ??= new ShopManager(_rng);
+            _shop.SetPool(upgradePool);
             _stage.SetOpponents(stageOpponents);
 
             EnsureEventChannels();
@@ -721,14 +805,17 @@ namespace RPSClash.Runtime
                 eventChannels.onActionChoicePickedChannel.OnEventRaised.RemoveListener(HandleModalActionPicked);
                 eventChannels.onActionChoicePickedChannel.OnEventRaised.AddListener(HandleModalActionPicked);
             }
-            if (eventChannels.onUpgradeChosenChannel != null)
+            if (eventChannels.onShopPurchaseRequestedChannel != null)
             {
-                eventChannels.onUpgradeChosenChannel.OnEventRaised.RemoveListener(HandleUpgradeChosen);
-                eventChannels.onUpgradeChosenChannel.OnEventRaised.AddListener(HandleUpgradeChosen);
+                eventChannels.onShopPurchaseRequestedChannel.OnEventRaised.RemoveListener(HandleShopPurchase);
+                eventChannels.onShopPurchaseRequestedChannel.OnEventRaised.AddListener(HandleShopPurchase);
             }
             Subscribe(eventChannels.onActionChoiceCancelledChannel, HandleModalCancelled);
             Subscribe(eventChannels.onResultPrimaryActionChannel, HandleResultPrimaryAction);
             Subscribe(eventChannels.onResultMainMenuChannel, HandleResultMainMenu);
+            Subscribe(eventChannels.onLevelUpContinueChannel, HandleLevelUpContinue);
+            Subscribe(eventChannels.onPaymentCashOutChannel, HandlePaymentCashOut);
+            Subscribe(eventChannels.onShopContinueChannel, HandleShopContinue);
         }
 
         private static void Subscribe(CardSlotEventChannelSO channel, UnityAction<int> handler)
@@ -753,9 +840,12 @@ namespace RPSClash.Runtime
             eventChannels.onCardDiscardRequestedChannel?.OnEventRaised.RemoveListener(HandleCardDiscardClicked);
             eventChannels.onActionChoicePickedChannel?.OnEventRaised.RemoveListener(HandleModalActionPicked);
             eventChannels.onActionChoiceCancelledChannel?.OnEventRaised.RemoveListener(HandleModalCancelled);
-            eventChannels.onUpgradeChosenChannel?.OnEventRaised.RemoveListener(HandleUpgradeChosen);
+            eventChannels.onShopPurchaseRequestedChannel?.OnEventRaised.RemoveListener(HandleShopPurchase);
             eventChannels.onResultPrimaryActionChannel?.OnEventRaised.RemoveListener(HandleResultPrimaryAction);
             eventChannels.onResultMainMenuChannel?.OnEventRaised.RemoveListener(HandleResultMainMenu);
+            eventChannels.onLevelUpContinueChannel?.OnEventRaised.RemoveListener(HandleLevelUpContinue);
+            eventChannels.onPaymentCashOutChannel?.OnEventRaised.RemoveListener(HandlePaymentCashOut);
+            eventChannels.onShopContinueChannel?.OnEventRaised.RemoveListener(HandleShopContinue);
         }
 
         private void WireFallbackInspectorEventsIfEmpty()

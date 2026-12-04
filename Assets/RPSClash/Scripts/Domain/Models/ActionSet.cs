@@ -3,12 +3,12 @@ using System;
 namespace RPSClash.Domain.Models
 {
     /// <summary>
-    /// Tracks Rock, Paper, and Scissors levels (clamped 1..3) for a combatant.
+    /// Tracks Rock, Paper, and Scissors levels (clamped 1..5) for a combatant.
     /// </summary>
     public sealed class ActionSet
     {
         public const int MinLevel = 1;
-        public const int MaxLevel = 3;
+        public const int MaxLevel = 5;
 
         private int _rockLevel;
         private int _paperLevel;

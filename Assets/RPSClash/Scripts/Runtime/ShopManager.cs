@@ -6,14 +6,15 @@ using RPSClash.Domain.Models;
 namespace RPSClash.Runtime
 {
     /// <summary>
-    /// Drafts upgrade choices from the pool (weighting handled by <see cref="UpgradePoolService"/>) and applies picks.
+    /// Stocks the between-stage ability shop from the upgrade pool (only Clash abilities, see
+    /// <see cref="ShopService"/>) and prices each offer by rarity.
     /// </summary>
-    public sealed class UpgradeManager
+    public sealed class ShopManager
     {
         private readonly IRandomProvider _rng;
         private IReadOnlyList<UpgradeDefinitionSO> _pool = new List<UpgradeDefinitionSO>();
 
-        public UpgradeManager(IRandomProvider rng)
+        public ShopManager(IRandomProvider rng)
         {
             _rng = rng;
         }
@@ -23,7 +24,7 @@ namespace RPSClash.Runtime
             _pool = pool ?? new List<UpgradeDefinitionSO>();
         }
 
-        public List<UpgradeDefinitionSO> PickChoices(int count, TournamentStateSO state)
+        public List<UpgradeDefinitionSO> PickOffers(int count, TournamentStateSO state)
         {
             var specs = new List<UpgradeSpec>();
             var lookup = new Dictionary<string, UpgradeDefinitionSO>();
@@ -35,7 +36,7 @@ namespace RPSClash.Runtime
                 lookup[spec.Id] = def;
             }
 
-            List<UpgradeSpec> pickedSpecs = UpgradePoolService.GenerateChoices(
+            List<UpgradeSpec> picked = ShopService.GenerateOffers(
                 specs,
                 state.PlayerActions,
                 state.OwnedUpgradeCounts,
@@ -43,7 +44,7 @@ namespace RPSClash.Runtime
                 _rng);
 
             var result = new List<UpgradeDefinitionSO>();
-            foreach (UpgradeSpec spec in pickedSpecs)
+            foreach (UpgradeSpec spec in picked)
             {
                 if (lookup.TryGetValue(spec.Id, out UpgradeDefinitionSO def))
                 {
@@ -53,9 +54,7 @@ namespace RPSClash.Runtime
             return result;
         }
 
-        public void Apply(TournamentStateSO state, UpgradeDefinitionSO chosen)
-        {
-            state.ApplyPlayerUpgrade(chosen);
-        }
+        public static int PriceOf(UpgradeDefinitionSO ability, ShopPrices prices) =>
+            ability != null ? prices.For(ability.rarity) : 0;
     }
 }

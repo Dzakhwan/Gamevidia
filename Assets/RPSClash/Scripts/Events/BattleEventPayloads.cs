@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RPSClash.Data;
+using RPSClash.Domain.Logic;
 using RPSClash.Domain.Models;
 using UnityEngine;
 
@@ -170,6 +171,9 @@ namespace RPSClash.Events
         public int DiscardPileCount;
         public bool InputEnabled;
 
+        /// <summary>Card-type levels (basic and power-up) for the level shown on each card.</summary>
+        public CardProgression CardLevels;
+
         public HandUpdatedPayload(
             IReadOnlyList<CardInstance> hand,
             ActionSet playerActions,
@@ -180,8 +184,10 @@ namespace RPSClash.Events
             int maxPowerUpsPerRound,
             int drawPileCount,
             int discardPileCount,
-            bool inputEnabled)
+            bool inputEnabled,
+            CardProgression cardLevels = null)
         {
+            CardLevels = cardLevels;
             Hand = hand;
             PlayerActions = playerActions;
             ActionVisualSet = actionVisualSet;

@@ -1,3 +1,4 @@
+using RPSClash.Domain.Logic;
 using RPSClash.Domain.Logic.AI;
 using RPSClash.Domain.Models;
 using UnityEngine;
@@ -40,6 +41,19 @@ namespace RPSClash.Data
         [Min(1)] public int uncommonPowerUpCopies = 2;
         [Min(1)] public int rarePowerUpCopies = 1;
 
+        [Header("Stage Payout (Money After A Cleared Stage)")]
+        [Min(0)] public int stagePayoutBase = 5;
+        [Min(0)] public int payoutPerRemainingHp = 1;
+        [Tooltip("+1 interest for every this many coins already saved.")]
+        [Min(1)] public int interestStep = 5;
+        [Min(0)] public int interestCap = 5;
+
+        [Header("Ability Shop")]
+        [Range(1, 3)] public int shopOfferCount = 3;
+        [Min(0)] public int shopPriceCommon = 4;
+        [Min(0)] public int shopPriceUncommon = 6;
+        [Min(0)] public int shopPriceRare = 8;
+
         [Header("AI Machine Learning Tuning")]
         [Range(0.50f, 0.99f)] public float aiDecayFactor = 0.85f;
         [Range(0.05f, 0.80f)] public float aiQLearningRate = 0.25f;
@@ -60,6 +74,10 @@ namespace RPSClash.Data
                 aiLevelClashAdvantageWeight,
                 aiHedgeLearningRate);
         }
+
+        public PayoutRules BuildPayoutRules() => new PayoutRules(stagePayoutBase, payoutPerRemainingHp, interestStep, interestCap);
+
+        public ShopPrices BuildShopPrices() => new ShopPrices(shopPriceCommon, shopPriceUncommon, shopPriceRare);
 
         public static GameBalanceConfigSO CreateRuntimeDefault()
         {
