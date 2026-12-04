@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a7433c1c8ae69f44b7fb75f26d77078, type: 3}
+  m_Name: GameBalanceConfig
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.GameBalanceConfigSO
+  clashDuration: 5
+  baseMinInputInterval: 0.12
+  actionLevelClashFlatBonus: 4
+  enduranceCooldownReduction: 0.05
+  preparingMatchDuration: 1
+  revealDuration: 1.15
+  roundResultDuration: 1.35
+  stageResultDuration: 1.6
+  semanticActionReactionDuration: 0.75
+  outcomeReactionDuration: 0.95
+  winnerZoomInDuration: 1.05
+  hudFadeDuration: 0.35
+  clashIntroCinematicDuration: 1.35
+  clashWinnerLaughDuration: 1.45
+  handSize: 5
+  basicCopiesPerType: 6
+  maxDiscardsPerRound: 2
+  maxPowerUpsPerRound: 2
+  commonPowerUpCopies: 2
+  uncommonPowerUpCopies: 2
+  rarePowerUpCopies: 1
+  aiDecayFactor: 0.85
+  aiQLearningRate: 0.25
+  aiQDiscountFactor: 0.6
+  aiMediumTemperature: 0.65
+  aiHardTemperature: 0.28
+  aiLevelClashAdvantageWeight: 0.15
+  aiHedgeLearningRate: 0.65

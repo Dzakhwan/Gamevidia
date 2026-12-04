@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 627f85d6274e4ef4f8ffb43922b3f711, type: 3}
+  m_Name: ActionVisualSet
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.ActionVisualSetSO
+  rockLv1: {fileID: -536397401185643777, guid: c8795da6ccb60c4448fad4072d4c82b9, type: 3}
+  rockLv2: {fileID: -536397401185643777, guid: c8795da6ccb60c4448fad4072d4c82b9, type: 3}
+  rockLv3: {fileID: -536397401185643777, guid: c8795da6ccb60c4448fad4072d4c82b9, type: 3}
+  paperLv1: {fileID: -1243793536300904369, guid: 521affd426ea166408077ab321cb1129, type: 3}
+  paperLv2: {fileID: -1243793536300904369, guid: 521affd426ea166408077ab321cb1129, type: 3}
+  paperLv3: {fileID: -1243793536300904369, guid: 521affd426ea166408077ab321cb1129, type: 3}
+  scissorsLv1: {fileID: 5875634485263053701, guid: b0717b57937797f4099f303af470f536, type: 3}
+  scissorsLv2: {fileID: 5875634485263053701, guid: b0717b57937797f4099f303af470f536, type: 3}
+  scissorsLv3: {fileID: 5875634485263053701, guid: b0717b57937797f4099f303af470f536, type: 3}
+  lv1FrameColor: {r: 0.24, g: 0.27, b: 0.34, a: 1}
+  lv2FrameColor: {r: 0.18, g: 0.56, b: 0.88, a: 1}
+  lv3FrameColor: {r: 0.95, g: 0.68, b: 0.16, a: 1}

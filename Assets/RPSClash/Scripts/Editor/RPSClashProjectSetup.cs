@@ -1,0 +1,1112 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using RPSClash.Data;
+using RPSClash.Domain.Models;
+using RPSClash.Events;
+using RPSClash.Runtime;
+using RPSClash.UI;
+using RPSClash.World;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace RPSClash.Editor
+{
+    /// <summary>
+    /// Generates ScriptableObject data, runtime state, and event channel assets,
+    /// and syncs RPS Hand, Enemy Priest, and Character Emot art assets into ScriptableObjects, prefabs, and Gameplay.unity.
+    /// </summary>
+    public static class RPSClashProjectSetup
+    {
+        private const string DataRoot = "Assets/RPSClash/DataAssets";
+        private const string UpgradesDir = DataRoot + "/Upgrades";
+        private const string OpponentsDir = DataRoot + "/Opponents";
+        private const string EventsDir = DataRoot + "/Events";
+        private const string StateDir = DataRoot + "/RuntimeState";
+        private const string MainMenuArtDir = "Assets/RPSClash/Art/MainMenu";
+        private const string MainMenuAudioDir = "Assets/RPSClash/Audio/MainMenu";
+        private const string BackgroundArtDir = "Assets/RPSClash/Art/Background";
+        private const string RpsHandArtDir = "Assets/RPSClash/Art/RPSHand";
+        private const string PlayerCharArtDir = "Assets/RPSClash/Art/Char/Player";
+        private const string PriestCharArtDir = "Assets/RPSClash/Art/Char/Priest";
+        private const string PlayerEmotArtDir = "Assets/RPSClash/Art/Emot/Player";
+        private const string EmotRootArtDir = "Assets/RPSClash/Art/Emot";
+        private const string PlayerPrefabPath = "Assets/RPSClash/Prefabs/World/PlayerCharacter.prefab";
+        private const string EnemyPrefabPath = "Assets/RPSClash/Prefabs/World/EnemyCharacter.prefab";
+        private const string GameplayScenePath = "Assets/RPSClash/Scenes/Gameplay.unity";
+        private const string AnimationsRoot = "Assets/RPSClash/Animations";
+        private const string BaseAnimDir = AnimationsRoot + "/Base";
+        private const string PlayerAnimDir = AnimationsRoot + "/Player";
+        private const string PriestAnimDir = AnimationsRoot + "/Priest";
+
+        [MenuItem("RPS Clash/Setup Data Assets")]
+        public static void SetupDataAssets()
+        {
+            EnsureFolders();
+
+            GameBalanceConfigSO balance = CreateOrLoadAsset<GameBalanceConfigSO>($"{DataRoot}/GameBalanceConfig.asset");
+            balance.actionLevelClashFlatBonus = ClashModifiers.DefaultActionLevelFlatBonus;
+            balance.enduranceCooldownReduction = 0.05f;
+            balance.handSize = 5;
+            balance.basicCopiesPerType = 6;
+            balance.maxDiscardsPerRound = 2;
+            balance.maxPowerUpsPerRound = 2;
+            balance.commonPowerUpCopies = 2;
+            balance.uncommonPowerUpCopies = 2;
+            balance.rarePowerUpCopies = 1;
+            if (balance.semanticActionReactionDuration <= 0f) balance.semanticActionReactionDuration = 0.75f;
+            if (balance.outcomeReactionDuration < 0.90f) balance.outcomeReactionDuration = 0.95f;
+            if (balance.winnerZoomInDuration <= 0f) balance.winnerZoomInDuration = 1.05f;
+            if (balance.hudFadeDuration <= 0f) balance.hudFadeDuration = 0.35f;
+            if (balance.clashIntroCinematicDuration <= 0f) balance.clashIntroCinematicDuration = 1.35f;
+            if (balance.clashWinnerLaughDuration <= 0f) balance.clashWinnerLaughDuration = 1.45f;
+            EditorUtility.SetDirty(balance);
+
+            ActionVisualSetSO visuals = CreateOrLoadAsset<ActionVisualSetSO>($"{DataRoot}/ActionVisualSet.asset");
+            AutoAssignActionVisuals(visuals);
+            EditorUtility.SetDirty(visuals);
+
+            CharacterEmotSetSO playerEmots = CreateOrLoadAsset<CharacterEmotSetSO>($"{DataRoot}/PlayerEmotSet.asset");
+            AutoAssignPlayerEmots(playerEmots);
+            EditorUtility.SetDirty(playerEmots);
+
+            MainMenuThemeSO mainMenuTheme = CreateOrLoadAsset<MainMenuThemeSO>($"{DataRoot}/MainMenuTheme.asset");
+            AutoAssignMainMenuAssets(mainMenuTheme);
+            EditorUtility.SetDirty(mainMenuTheme);
+
+            GenerateCharacterAnimations();
+
+            List<UpgradeDefinitionSO> upgrades = GenerateUpgradeAssets();
+            GenerateOpponentAssets(upgrades);
+
+            // Generate ScriptableObject Event Channels (Existing + New)
+            var channels = new GameplayEventChannelBundle
+            {
+                onStageStartedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnStageStarted.asset"),
+                onRoundResolvedChannel = CreateOrLoadAsset<RoundResolvedEventChannelSO>($"{EventsDir}/OnRoundResolved.asset"),
+                onUpgradeAppliedChannel = CreateOrLoadAsset<UpgradeEventChannelSO>($"{EventsDir}/OnUpgradeApplied.asset"),
+                onStageFinishedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnStageFinished.asset"),
+                onAttackResolvedChannel = CreateOrLoadAsset<AttackResolvedEventChannelSO>($"{EventsDir}/OnAttackResolved.asset"),
+                onClashStartedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnClashStarted.asset"),
+
+                onPlayerSelectingChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnPlayerSelecting.asset"),
+                onHideOverlaysChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnHideOverlays.asset"),
+                onHideRevealOverlayChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnHideRevealOverlay.asset"),
+                onHideClashOverlayChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnHideClashOverlay.asset"),
+
+                onActionSelectedChannel = CreateOrLoadAsset<ActionSelectedEventChannelSO>($"{EventsDir}/OnActionSelected.asset"),
+                onStageSetupChannel = CreateOrLoadAsset<StageSetupEventChannelSO>($"{EventsDir}/OnStageSetup.asset"),
+                onArenaHudRefreshChannel = CreateOrLoadAsset<ArenaHudRefreshEventChannelSO>($"{EventsDir}/OnArenaHudRefresh.asset"),
+                onAttackRevealChannel = CreateOrLoadAsset<AttackRevealEventChannelSO>($"{EventsDir}/OnAttackReveal.asset"),
+                onClashStartDataChannel = CreateOrLoadAsset<ClashStartEventChannelSO>($"{EventsDir}/OnClashStartData.asset"),
+                onClashUpdatedChannel = CreateOrLoadAsset<ClashUpdateEventChannelSO>($"{EventsDir}/OnClashUpdated.asset"),
+                onClashFinishedChannel = CreateOrLoadAsset<ClashFinishedEventChannelSO>($"{EventsDir}/OnClashFinished.asset"),
+                onDialogueChannel = CreateOrLoadAsset<DialogueEventChannelSO>($"{EventsDir}/OnDialogue.asset"),
+                onStageResultChannel = CreateOrLoadAsset<StageResultEventChannelSO>($"{EventsDir}/OnStageResult.asset"),
+                onAudioCueChannel = CreateOrLoadAsset<AudioCueEventChannelSO>($"{EventsDir}/OnAudioCue.asset"),
+                onHandUpdatedChannel = CreateOrLoadAsset<HandUpdatedEventChannelSO>($"{EventsDir}/OnHandUpdated.asset"),
+                onIntelBannerChannel = CreateOrLoadAsset<IntelBannerEventChannelSO>($"{EventsDir}/OnIntelBanner.asset"),
+                onHudVisibilityChannel = CreateOrLoadAsset<HudVisibilityEventChannelSO>($"{EventsDir}/OnHudVisibilityChanged.asset"),
+                onClashCinematicChannel = CreateOrLoadAsset<ClashCinematicEventChannelSO>($"{EventsDir}/OnClashCinematic.asset"),
+                onReactionCinematicChannel = CreateOrLoadAsset<ReactionCinematicEventChannelSO>($"{EventsDir}/OnReactionCinematic.asset"),
+
+                onActionChoiceRequestedChannel = CreateOrLoadAsset<ActionChoiceRequestEventChannelSO>($"{EventsDir}/OnActionChoiceRequested.asset"),
+                onUpgradeChoicesOfferedChannel = CreateOrLoadAsset<UpgradeChoicesEventChannelSO>($"{EventsDir}/OnUpgradeChoicesOffered.asset"),
+                onResultScreenRequestedChannel = CreateOrLoadAsset<ResultScreenEventChannelSO>($"{EventsDir}/OnResultScreenRequested.asset"),
+                onHideClashCinematicChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnHideClashCinematic.asset"),
+
+                onCardPlayRequestedChannel = CreateOrLoadAsset<CardSlotEventChannelSO>($"{EventsDir}/OnCardPlayRequested.asset"),
+                onCardDiscardRequestedChannel = CreateOrLoadAsset<CardSlotEventChannelSO>($"{EventsDir}/OnCardDiscardRequested.asset"),
+                onActionChoicePickedChannel = CreateOrLoadAsset<ActionSelectedEventChannelSO>($"{EventsDir}/OnActionChoicePicked.asset"),
+                onActionChoiceCancelledChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnActionChoiceCancelled.asset"),
+                onUpgradeChosenChannel = CreateOrLoadAsset<UpgradeEventChannelSO>($"{EventsDir}/OnUpgradeChosen.asset"),
+                onResultPrimaryActionChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnResultPrimaryAction.asset"),
+                onResultMainMenuChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnResultMainMenu.asset"),
+                onToggleDebugRequestedChannel = CreateOrLoadAsset<GameEventChannelSO>($"{EventsDir}/OnToggleDebugRequested.asset")
+            };
+
+            // Generate ScriptableObject Runtime State & bind its channels
+            TournamentStateSO tournamentState = CreateOrLoadAsset<TournamentStateSO>($"{StateDir}/TournamentState.asset");
+            tournamentState.BindChannels(
+                channels.onStageStartedChannel,
+                channels.onRoundResolvedChannel,
+                channels.onUpgradeAppliedChannel,
+                channels.onStageFinishedChannel);
+            EditorUtility.SetDirty(tournamentState);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log("[RPS Clash] Data assets ready: balance config, ActionVisualSet (RPSHand), PlayerEmotSet, Enemy Priest, event channels and tournament state.");
+        }
+
+        [MenuItem("RPS Clash/Wire Art Into Prefabs And Gameplay Scene")]
+        public static void WireArtIntoPrefabsAndGameplayScene()
+        {
+            WireCharacterPrefab(PlayerPrefabPath, isPlayer: true);
+            WireCharacterPrefab(EnemyPrefabPath, isPlayer: false);
+
+            if (!File.Exists(GameplayScenePath))
+            {
+                Debug.LogWarning($"[RPS Clash] Gameplay scene not found at {GameplayScenePath}");
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+
+            ActionVisualSetSO visuals = AssetDatabase.LoadAssetAtPath<ActionVisualSetSO>($"{DataRoot}/ActionVisualSet.asset");
+            CharacterEmotSetSO playerEmots = AssetDatabase.LoadAssetAtPath<CharacterEmotSetSO>($"{DataRoot}/PlayerEmotSet.asset");
+            OpponentProfileSO stage1Priest = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage1_Priest.asset");
+            OpponentProfileSO stage2 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage2_Trickster.asset");
+            OpponentProfileSO stage3 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage3_Champion.asset");
+            Sprite arenaBgSprite = LoadFirstSpriteInFolder(BackgroundArtDir);
+
+            SpriteRenderer arenaBackdropRenderer = EnsureArenaBackdrop(scene, arenaBgSprite);
+
+            var stageView = Object.FindFirstObjectByType<BattleStageView>(FindObjectsInactive.Include);
+            if (stageView != null)
+            {
+                var so = new SerializedObject(stageView);
+                AssignPropertyIfPresent(so, "actionVisualSet", visuals);
+                AssignPropertyIfPresent(so, "playerEmotSet", playerEmots);
+                if (arenaBackdropRenderer != null)
+                {
+                    AssignPropertyIfPresent(so, "arenaBackdrop", arenaBackdropRenderer);
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(stageView);
+            }
+
+            var webtoonView = Object.FindFirstObjectByType<WebtoonReactionPanelView>(FindObjectsInactive.Include);
+            if (webtoonView != null)
+            {
+                var so = new SerializedObject(webtoonView);
+                AssignPropertyIfPresent(so, "playerEmotSet", playerEmots);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(webtoonView);
+            }
+
+            var clashCinematic = Object.FindFirstObjectByType<ClashCinematicOverlay>(FindObjectsInactive.Include);
+            if (clashCinematic != null)
+            {
+                var so = new SerializedObject(clashCinematic);
+                AssignPropertyIfPresent(so, "playerEmotSet", playerEmots);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(clashCinematic);
+            }
+
+            var revealOverlay = Object.FindFirstObjectByType<ActionRevealOverlay>(FindObjectsInactive.Include);
+            if (revealOverlay != null)
+            {
+                WireActionRevealHandIcons(revealOverlay, visuals);
+            }
+
+            var choicePopup = Object.FindFirstObjectByType<ActionChoicePopup>(FindObjectsInactive.Include);
+            if (choicePopup != null)
+            {
+                WireActionChoicePopupIcons(choicePopup, visuals);
+            }
+
+            var flow = Object.FindFirstObjectByType<GameFlowController>(FindObjectsInactive.Include);
+            if (flow != null)
+            {
+                var so = new SerializedObject(flow);
+                AssignPropertyIfPresent(so, "actionVisualSet", visuals);
+                SerializedProperty oppProp = so.FindProperty("stageOpponents");
+                if (oppProp != null && oppProp.isArray)
+                {
+                    OpponentProfileSO[] desired = { stage1Priest, stage2, stage3 };
+                    oppProp.arraySize = desired.Length;
+                    for (int i = 0; i < desired.Length; i++)
+                    {
+                        if (desired[i] != null)
+                        {
+                            oppProp.GetArrayElementAtIndex(i).objectReferenceValue = desired[i];
+                        }
+                    }
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(flow);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RPS Clash] Wired RPS Hand, Enemy Priest, and Character Emots into Prefabs and Gameplay.unity.");
+        }
+
+        private static List<UpgradeDefinitionSO> GenerateUpgradeAssets()
+        {
+            List<UpgradeDefinitionSO> defaults = DefaultDataFactory.CreateDefaultUpgrades();
+            var saved = new List<UpgradeDefinitionSO>();
+
+            foreach (UpgradeDefinitionSO def in defaults)
+            {
+                string path = $"{UpgradesDir}/Upgrade_{def.id}.asset";
+                UpgradeDefinitionSO existing = AssetDatabase.LoadAssetAtPath<UpgradeDefinitionSO>(path);
+                if (existing == null)
+                {
+                    AssetDatabase.CreateAsset(def, path);
+                    saved.Add(def);
+                }
+                else
+                {
+                    EditorUtility.CopySerialized(def, existing);
+                    EditorUtility.SetDirty(existing);
+                    Object.DestroyImmediate(def);
+                    saved.Add(existing);
+                }
+            }
+
+            return saved;
+        }
+
+        private static List<OpponentProfileSO> GenerateOpponentAssets(List<UpgradeDefinitionSO> upgrades)
+        {
+            string legacyStage1Path = $"{OpponentsDir}/Stage1_Rookie.asset";
+            string priestStage1Path = $"{OpponentsDir}/Stage1_Priest.asset";
+            if (File.Exists(legacyStage1Path) && !File.Exists(priestStage1Path))
+            {
+                string renameError = AssetDatabase.RenameAsset(legacyStage1Path, "Stage1_Priest");
+                if (!string.IsNullOrEmpty(renameError))
+                {
+                    Debug.LogWarning($"[RPS Clash] Could not rename Stage1_Rookie.asset: {renameError}");
+                }
+            }
+
+            List<OpponentProfileSO> defaults = DefaultDataFactory.CreateDefaultOpponents(upgrades);
+            var saved = new List<OpponentProfileSO>();
+
+            for (int i = 0; i < defaults.Count; i++)
+            {
+                OpponentProfileSO def = defaults[i];
+                AutoAssignOpponentArt(def);
+
+                string path = $"{OpponentsDir}/Stage{i + 1}_{def.opponentName}.asset";
+                OpponentProfileSO existing = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>(path);
+                if (existing == null)
+                {
+                    AssetDatabase.CreateAsset(def, path);
+                    saved.Add(def);
+                }
+                else
+                {
+                    EditorUtility.CopySerialized(def, existing);
+                    EditorUtility.SetDirty(existing);
+                    Object.DestroyImmediate(def);
+                    saved.Add(existing);
+                }
+            }
+
+            return saved;
+        }
+
+        private static void AutoAssignActionVisuals(ActionVisualSetSO visuals)
+        {
+            if (visuals == null) return;
+
+            Sprite rock = LoadPrimarySpriteAtPath($"{RpsHandArtDir}/batu.png");
+            Sprite paper = LoadPrimarySpriteAtPath($"{RpsHandArtDir}/kertas.png");
+            Sprite scissors = LoadPrimarySpriteAtPath($"{RpsHandArtDir}/gunting.png");
+
+            if (rock != null)
+            {
+                visuals.rockLv1 = rock;
+                visuals.rockLv2 = rock;
+                visuals.rockLv3 = rock;
+            }
+
+            if (paper != null)
+            {
+                visuals.paperLv1 = paper;
+                visuals.paperLv2 = paper;
+                visuals.paperLv3 = paper;
+            }
+
+            if (scissors != null)
+            {
+                visuals.scissorsLv1 = scissors;
+                visuals.scissorsLv2 = scissors;
+                visuals.scissorsLv3 = scissors;
+            }
+        }
+
+        private static void AutoAssignPlayerEmots(CharacterEmotSetSO emots)
+        {
+            if (emots == null) return;
+
+            Sprite happy = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_happy.png");
+            Sprite happy2 = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_happy2.png");
+            Sprite angry = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_angry.png");
+            Sprite shocked = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_shocked.png");
+            Sprite sad = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_sad.png");
+
+            emots.idleEmot = happy;
+            emots.confidentEmot = happy;
+            emots.happyEmot = happy;
+            emots.laughEmot = happy2 != null ? happy2 : happy;
+            emots.angryEmot = angry;
+            emots.surprisedEmot = shocked;
+            emots.defeatedEmot = sad;
+        }
+
+        private static void AutoAssignOpponentArt(OpponentProfileSO opponent)
+        {
+            if (opponent == null) return;
+
+            if (string.Equals(opponent.opponentName, "Priest", StringComparison.OrdinalIgnoreCase))
+            {
+                opponent.animatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>($"{PriestAnimDir}/Priest_Override.overrideController");
+                opponent.idleFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_idle.png");
+                opponent.rockActionFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_rock.png");
+                opponent.paperActionFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_paper.png");
+                opponent.scissorsActionFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_scissors.png");
+                opponent.idleFramesPerSecond = 6f;
+                opponent.portraitFocusTopCrop = true;
+            }
+
+            string emotDir = $"{EmotRootArtDir}/{opponent.opponentName}";
+            if (Directory.Exists(emotDir))
+            {
+                opponent.idleSprite = FindPrimarySpriteByKeyword(emotDir, "idle") ?? opponent.idleSprite;
+                opponent.confidentSprite = FindPrimarySpriteByKeyword(emotDir, "confident", "smug") ?? opponent.confidentSprite;
+                opponent.happySprite = FindPrimarySpriteByKeyword(emotDir, "happy", "win") ?? opponent.happySprite;
+                opponent.laughSprite = FindPrimarySpriteByKeyword(emotDir, "laugh", "happy2") ?? opponent.laughSprite;
+                opponent.angrySprite = FindPrimarySpriteByKeyword(emotDir, "angry") ?? opponent.angrySprite;
+                opponent.surprisedSprite = FindPrimarySpriteByKeyword(emotDir, "shock", "surprised") ?? opponent.surprisedSprite;
+                opponent.defeatedSprite = FindPrimarySpriteByKeyword(emotDir, "sad", "defeat", "hit") ?? opponent.defeatedSprite;
+            }
+        }
+
+        private static void WireCharacterPrefab(string prefabPath, bool isPlayer)
+        {
+            if (!File.Exists(prefabPath)) return;
+
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                var charView = root.GetComponent<CharacterView>();
+                if (charView == null) return;
+
+                var so = new SerializedObject(charView);
+                Transform bodyTr = root.transform.Find("Body");
+                if (bodyTr != null)
+                {
+                    Animator bodyAnim = bodyTr.GetComponent<Animator>();
+                    if (bodyAnim == null)
+                    {
+                        bodyAnim = bodyTr.gameObject.AddComponent<Animator>();
+                    }
+                    bodyAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    bodyAnim.applyRootMotion = false;
+                    bodyAnim.runtimeAnimatorController = isPlayer
+                        ? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>($"{PlayerAnimDir}/MC_Override.overrideController")
+                        : null;
+                    AssignPropertyIfPresent(so, "bodyAnimator", bodyAnim);
+                }
+
+                if (isPlayer)
+                {
+                    AssignPropertyIfPresent(so, "winSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_win.png"));
+                    AssignPropertyIfPresent(so, "hitSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit.png"));
+                    AssignPropertyIfPresent(so, "defeatedSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit2.png"));
+                }
+
+                Transform overhead = root.transform.Find("Overhead");
+                if (overhead != null)
+                {
+                    Transform reactionBadge = overhead.Find("ReactionBadge");
+                    if (reactionBadge != null)
+                    {
+                        if (reactionBadge is RectTransform badgeRect)
+                        {
+                            badgeRect.sizeDelta = new Vector2(Mathf.Max(badgeRect.sizeDelta.x, 204f), Mathf.Max(badgeRect.sizeDelta.y, 48f));
+                        }
+
+                        Image handIcon = EnsureOrUpdateBadgeHandIcon(reactionBadge);
+                        AssignPropertyIfPresent(so, "reactionBadgeIcon", handIcon);
+
+                        Transform labelTr = reactionBadge.Find("Label");
+                        if (labelTr is RectTransform labelRect)
+                        {
+                            labelRect.offsetMin = new Vector2(44f, 0f);
+                        }
+                    }
+
+                    (GameObject bubbleRoot, Image bubbleBg, Image bubbleIcon) = EnsureEmotBubble(overhead, isPlayer);
+                    AssignPropertyIfPresent(so, "emotBubbleRoot", bubbleRoot);
+                    AssignPropertyIfPresent(so, "emotBubbleBackground", bubbleBg);
+                    AssignPropertyIfPresent(so, "emotBubbleIcon", bubbleIcon);
+                }
+
+                so.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static Image EnsureOrUpdateBadgeHandIcon(Transform reactionBadge)
+        {
+            Transform existing = reactionBadge.Find("HandIcon");
+            GameObject iconObj;
+            if (existing != null)
+            {
+                iconObj = existing.gameObject;
+            }
+            else
+            {
+                iconObj = new GameObject("HandIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                iconObj.transform.SetParent(reactionBadge, false);
+            }
+
+            var rect = iconObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(24f, 0f);
+            rect.sizeDelta = new Vector2(34f, 34f);
+
+            var img = iconObj.GetComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.color = Color.white;
+            return img;
+        }
+
+        private static (GameObject root, Image bg, Image icon) EnsureEmotBubble(Transform overhead, bool isPlayer)
+        {
+            Transform existing = overhead.Find("EmotBubble");
+            GameObject bubbleObj;
+            if (existing != null)
+            {
+                bubbleObj = existing.gameObject;
+            }
+            else
+            {
+                bubbleObj = new GameObject("EmotBubble", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                bubbleObj.transform.SetParent(overhead, false);
+            }
+
+            var rect = bubbleObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = isPlayer ? new Vector2(145f, 275f) : new Vector2(-150f, 225f);
+            rect.sizeDelta = new Vector2(112f, 112f);
+
+            var bgImg = bubbleObj.GetComponent<Image>();
+            bgImg.color = new Color(1f, 1f, 1f, 0.96f);
+            bgImg.raycastTarget = false;
+
+            Transform existingIcon = bubbleObj.transform.Find("EmotIcon");
+            GameObject iconObj;
+            if (existingIcon != null)
+            {
+                iconObj = existingIcon.gameObject;
+            }
+            else
+            {
+                iconObj = new GameObject("EmotIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                iconObj.transform.SetParent(bubbleObj.transform, false);
+            }
+
+            var iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(10f, 10f);
+            iconRect.offsetMax = new Vector2(-10f, -10f);
+
+            var iconImg = iconObj.GetComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+            iconImg.color = Color.white;
+
+            bubbleObj.SetActive(false);
+            return (bubbleObj, bgImg, iconImg);
+        }
+
+        private static void WireActionRevealHandIcons(ActionRevealOverlay overlay, ActionVisualSetSO visuals)
+        {
+            var so = new SerializedObject(overlay);
+            AssignPropertyIfPresent(so, "actionVisualSet", visuals);
+
+            Transform visualRoot = overlay.transform.Find("VisualRoot");
+            if (visualRoot != null)
+            {
+                Transform pCard = visualRoot.Find("PlayerRevealCard");
+                if (pCard != null)
+                {
+                    Image pHand = EnsureRevealCardHandIcon(pCard, "HandIcon", "PlayerRevealText");
+                    AssignPropertyIfPresent(so, "playerHandIconImage", pHand);
+                }
+
+                Transform aCard = visualRoot.Find("AiRevealCard");
+                if (aCard != null)
+                {
+                    Image aHand = EnsureRevealCardHandIcon(aCard, "HandIcon", "AiRevealText");
+                    AssignPropertyIfPresent(so, "aiHandIconImage", aHand);
+                }
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(overlay);
+        }
+
+        private static Image EnsureRevealCardHandIcon(Transform cardTransform, string iconName, string labelName)
+        {
+            Transform existing = cardTransform.Find(iconName);
+            GameObject iconObj;
+            if (existing != null)
+            {
+                iconObj = existing.gameObject;
+            }
+            else
+            {
+                iconObj = new GameObject(iconName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                iconObj.transform.SetParent(cardTransform, false);
+            }
+
+            var rect = iconObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.15f, 0.45f);
+            rect.anchorMax = new Vector2(0.85f, 0.94f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            var img = iconObj.GetComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.color = Color.white;
+
+            Transform labelTr = cardTransform.Find(labelName);
+            if (labelTr is RectTransform labelRect)
+            {
+                labelRect.anchorMin = new Vector2(0.04f, 0.04f);
+                labelRect.anchorMax = new Vector2(0.96f, 0.44f);
+                labelRect.offsetMin = Vector2.zero;
+                labelRect.offsetMax = Vector2.zero;
+                Text txt = labelTr.GetComponent<Text>();
+                if (txt != null) txt.fontSize = 22;
+            }
+
+            return img;
+        }
+
+        private static void WireActionChoicePopupIcons(ActionChoicePopup popup, ActionVisualSetSO visuals)
+        {
+            var so = new SerializedObject(popup);
+            AssignPropertyIfPresent(so, "actionVisualSet", visuals);
+
+            Transform visualRoot = popup.transform.Find("VisualRoot");
+            Transform choicePanel = visualRoot != null ? visualRoot.Find("ChoicePanel") : null;
+            if (choicePanel != null)
+            {
+                AssignPropertyIfPresent(so, "rockIconImage", EnsureButtonHandIcon(choicePanel.Find("ModalRockBtn")));
+                AssignPropertyIfPresent(so, "paperIconImage", EnsureButtonHandIcon(choicePanel.Find("ModalPaperBtn")));
+                AssignPropertyIfPresent(so, "scissorsIconImage", EnsureButtonHandIcon(choicePanel.Find("ModalScissorsBtn")));
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(popup);
+        }
+
+        private static Image EnsureButtonHandIcon(Transform btnTransform)
+        {
+            if (btnTransform == null) return null;
+
+            Transform existing = btnTransform.Find("HandIcon");
+            GameObject iconObj;
+            if (existing != null)
+            {
+                iconObj = existing.gameObject;
+            }
+            else
+            {
+                iconObj = new GameObject("HandIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                iconObj.transform.SetParent(btnTransform, false);
+            }
+
+            var rect = iconObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(36f, 0f);
+            rect.sizeDelta = new Vector2(48f, 48f);
+
+            var img = iconObj.GetComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.color = Color.white;
+
+            Transform labelTr = btnTransform.Find("Label");
+            if (labelTr is RectTransform labelRect)
+            {
+                labelRect.offsetMin = new Vector2(54f, 0f);
+            }
+
+            return img;
+        }
+
+        [MenuItem("RPS Clash/Generate Character Animations")]
+        public static void GenerateCharacterAnimations()
+        {
+            EnsureFolders();
+
+            AnimationClip baseIdle = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_Idle.anim", Array.Empty<Sprite>(), 6f);
+            AnimationClip baseWin = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_Win.anim", Array.Empty<Sprite>(), 6f);
+            AnimationClip baseHit = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_Hit.anim", Array.Empty<Sprite>(), 6f);
+            AnimationClip baseDefeated = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_Defeated.anim", Array.Empty<Sprite>(), 6f);
+            AnimationClip baseRock = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_ActionRock.anim", Array.Empty<Sprite>(), 8f);
+            AnimationClip basePaper = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_ActionPaper.anim", Array.Empty<Sprite>(), 8f);
+            AnimationClip baseScissors = CreateOrUpdateSpriteClip($"{BaseAnimDir}/Base_ActionScissors.anim", Array.Empty<Sprite>(), 8f);
+
+            AnimatorController baseController = CreateOrUpdateBaseCharacterController(
+                $"{AnimationsRoot}/BaseCharacter.controller",
+                baseIdle,
+                baseWin,
+                baseHit,
+                baseDefeated,
+                baseRock,
+                basePaper,
+                baseScissors);
+
+            Sprite[] mcIdleFrames = LoadAnimationFramesAtPath($"{PlayerCharArtDir}/mc.png");
+            Sprite mcWinSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_win.png");
+            Sprite mcHitSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit.png");
+            Sprite mcDefeatSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit2.png");
+
+            AnimationClip mcIdle = CreateOrUpdateSpriteClip($"{PlayerAnimDir}/MC_Idle.anim", mcIdleFrames, 6f);
+            AnimationClip mcWin = CreateOrUpdateSpriteClip($"{PlayerAnimDir}/MC_Win.anim", mcWinSprite != null ? new[] { mcWinSprite } : mcIdleFrames, 6f);
+            AnimationClip mcHit = CreateOrUpdateSpriteClip($"{PlayerAnimDir}/MC_Hit.anim", mcHitSprite != null ? new[] { mcHitSprite } : mcIdleFrames, 6f);
+            AnimationClip mcDefeated = CreateOrUpdateSpriteClip($"{PlayerAnimDir}/MC_Defeated.anim", mcDefeatSprite != null ? new[] { mcDefeatSprite } : mcIdleFrames, 6f);
+
+            CreateOrUpdateOverrideController(
+                $"{PlayerAnimDir}/MC_Override.overrideController",
+                baseController,
+                new (AnimationClip baseClip, AnimationClip overrideClip)[]
+                {
+                    (baseIdle, mcIdle),
+                    (baseWin, mcWin),
+                    (baseHit, mcHit),
+                    (baseDefeated, mcDefeated),
+                    (baseRock, mcIdle),
+                    (basePaper, mcIdle),
+                    (baseScissors, mcIdle)
+                });
+
+            Sprite[] priestIdleFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_idle.png");
+            Sprite[] priestRockFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_rock.png");
+            Sprite[] priestPaperFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_paper.png");
+            Sprite[] priestScissorsFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_scissors.png");
+
+            AnimationClip priestIdle = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Idle.anim", priestIdleFrames, 6f);
+            AnimationClip priestRock = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Rock.anim", priestRockFrames, 8f);
+            AnimationClip priestPaper = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Paper.anim", priestPaperFrames, 8f);
+            AnimationClip priestScissors = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Scissors.anim", priestScissorsFrames, 8f);
+            AnimationClip priestWin = CreateOrUpdateSpriteClip(
+                $"{PriestAnimDir}/Priest_Win.anim",
+                priestPaperFrames.Length > 0 ? new[] { priestPaperFrames[0] } : priestIdleFrames,
+                6f);
+            AnimationClip priestHit = CreateOrUpdateSpriteClip(
+                $"{PriestAnimDir}/Priest_Hit.anim",
+                priestRockFrames.Length > 0 ? new[] { priestRockFrames[0] } : priestIdleFrames,
+                6f);
+            AnimationClip priestDefeated = CreateOrUpdateSpriteClip(
+                $"{PriestAnimDir}/Priest_Defeated.anim",
+                priestScissorsFrames.Length > 0 ? new[] { priestScissorsFrames[0] } : priestIdleFrames,
+                6f);
+
+            CreateOrUpdateOverrideController(
+                $"{PriestAnimDir}/Priest_Override.overrideController",
+                baseController,
+                new (AnimationClip baseClip, AnimationClip overrideClip)[]
+                {
+                    (baseIdle, priestIdle),
+                    (baseWin, priestWin),
+                    (baseHit, priestHit),
+                    (baseDefeated, priestDefeated),
+                    (baseRock, priestRock),
+                    (basePaper, priestPaper),
+                    (baseScissors, priestScissors)
+                });
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RPS Clash] Generated BaseCharacter.controller, sprite AnimationClips, MC_Override, and Priest_Override.");
+        }
+
+        private static AnimationClip CreateOrUpdateSpriteClip(string clipPath, Sprite[] frames, float fps)
+        {
+            float safeFps = Mathf.Max(1f, fps);
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            if (clip == null)
+            {
+                clip = new AnimationClip();
+                AssetDatabase.CreateAsset(clip, clipPath);
+            }
+
+            clip.frameRate = safeFps;
+            EditorCurveBinding spriteBinding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
+
+            if (frames != null && frames.Length > 0)
+            {
+                ObjectReferenceKeyframe[] keys;
+                if (frames.Length == 1)
+                {
+                    keys = new[]
+                    {
+                        new ObjectReferenceKeyframe { time = 0f, value = frames[0] },
+                        new ObjectReferenceKeyframe { time = 1f / safeFps, value = frames[0] }
+                    };
+                }
+                else
+                {
+                    keys = new ObjectReferenceKeyframe[frames.Length + 1];
+                    for (int i = 0; i < frames.Length; i++)
+                    {
+                        keys[i] = new ObjectReferenceKeyframe
+                        {
+                            time = i / safeFps,
+                            value = frames[i]
+                        };
+                    }
+                    keys[frames.Length] = new ObjectReferenceKeyframe
+                    {
+                        time = (frames.Length - 0.01f) / safeFps,
+                        value = frames[frames.Length - 1]
+                    };
+                }
+
+                AnimationUtility.SetObjectReferenceCurve(clip, spriteBinding, keys);
+            }
+            else
+            {
+                AnimationUtility.SetObjectReferenceCurve(clip, spriteBinding, Array.Empty<ObjectReferenceKeyframe>());
+            }
+
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
+        private static AnimatorController CreateOrUpdateBaseCharacterController(
+            string controllerPath,
+            AnimationClip baseIdle,
+            AnimationClip baseWin,
+            AnimationClip baseHit,
+            AnimationClip baseDefeated,
+            AnimationClip baseRock,
+            AnimationClip basePaper,
+            AnimationClip baseScissors)
+        {
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+            if (controller == null)
+            {
+                controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            }
+
+            // Ensure required integer parameters exist without duplicates.
+            bool hasPose = controller.parameters.Any(p => p.name == "Pose" && p.type == AnimatorControllerParameterType.Int);
+            bool hasAction = controller.parameters.Any(p => p.name == "ActionState" && p.type == AnimatorControllerParameterType.Int);
+            for (int i = controller.parameters.Length - 1; i >= 0; i--)
+            {
+                string pName = controller.parameters[i].name;
+                if ((pName == "Pose" && !hasPose) || (pName == "ActionState" && !hasAction) || (pName != "Pose" && pName != "ActionState"))
+                {
+                    controller.RemoveParameter(i);
+                }
+            }
+            if (!controller.parameters.Any(p => p.name == "Pose")) controller.AddParameter("Pose", AnimatorControllerParameterType.Int);
+            if (!controller.parameters.Any(p => p.name == "ActionState")) controller.AddParameter("ActionState", AnimatorControllerParameterType.Int);
+
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+
+            AnimatorState EnsureState(string stateName, AnimationClip motion, Vector3 pos, bool isDefault)
+            {
+                AnimatorState state = sm.states.FirstOrDefault(s => s.state.name == stateName).state;
+                if (state == null)
+                {
+                    state = sm.AddState(stateName, pos);
+                }
+                state.motion = motion;
+                state.writeDefaultValues = false;
+                if (isDefault)
+                {
+                    sm.defaultState = state;
+                }
+                return state;
+            }
+
+            AnimatorState idleState = EnsureState("Idle", baseIdle, new Vector3(260f, 0f, 0f), isDefault: true);
+            AnimatorState winState = EnsureState("Win", baseWin, new Vector3(260f, 70f, 0f), isDefault: false);
+            AnimatorState hitState = EnsureState("Hit", baseHit, new Vector3(260f, 140f, 0f), isDefault: false);
+            AnimatorState defeatedState = EnsureState("Defeated", baseDefeated, new Vector3(260f, 210f, 0f), isDefault: false);
+            AnimatorState rockState = EnsureState("ActionRock", baseRock, new Vector3(540f, 40f, 0f), isDefault: false);
+            AnimatorState paperState = EnsureState("ActionPaper", basePaper, new Vector3(540f, 110f, 0f), isDefault: false);
+            AnimatorState scissorsState = EnsureState("ActionScissors", baseScissors, new Vector3(540f, 180f, 0f), isDefault: false);
+
+            foreach (AnimatorStateTransition existing in sm.anyStateTransitions.ToArray())
+            {
+                sm.RemoveAnyStateTransition(existing);
+            }
+
+            void AddAnyTransition(AnimatorState dest, int actionValue, int? poseValue)
+            {
+                AnimatorStateTransition tr = sm.AddAnyStateTransition(dest);
+                tr.hasExitTime = false;
+                tr.hasFixedDuration = true;
+                tr.duration = 0f;
+                tr.canTransitionToSelf = false;
+                tr.AddCondition(AnimatorConditionMode.Equals, actionValue, "ActionState");
+                if (poseValue.HasValue)
+                {
+                    tr.AddCondition(AnimatorConditionMode.Equals, poseValue.Value, "Pose");
+                }
+            }
+
+            AddAnyTransition(idleState, 0, 0);
+            AddAnyTransition(winState, 0, 1);
+            AddAnyTransition(hitState, 0, 2);
+            AddAnyTransition(defeatedState, 0, 3);
+            AddAnyTransition(rockState, 1, null);
+            AddAnyTransition(paperState, 2, null);
+            AddAnyTransition(scissorsState, 3, null);
+
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        private static AnimatorOverrideController CreateOrUpdateOverrideController(
+            string overridePath,
+            AnimatorController baseController,
+            (AnimationClip baseClip, AnimationClip overrideClip)[] mappings)
+        {
+            AnimatorOverrideController overrideController = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(overridePath);
+            if (overrideController == null)
+            {
+                overrideController = new AnimatorOverrideController(baseController);
+                AssetDatabase.CreateAsset(overrideController, overridePath);
+            }
+            else if (overrideController.runtimeAnimatorController != baseController)
+            {
+                overrideController.runtimeAnimatorController = baseController;
+            }
+
+            var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(mappings.Length);
+            foreach (var (baseClip, overrideClip) in mappings)
+            {
+                overrides.Add(new KeyValuePair<AnimationClip, AnimationClip>(baseClip, overrideClip));
+            }
+            overrideController.ApplyOverrides(overrides);
+            EditorUtility.SetDirty(overrideController);
+            return overrideController;
+        }
+
+        private static Sprite LoadPrimarySpriteAtPath(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath)) return null;
+            Sprite[] subSprites = AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<Sprite>().ToArray();
+            if (subSprites.Length > 0)
+            {
+                return subSprites.OrderByDescending(s => s.rect.width * s.rect.height).FirstOrDefault();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static Sprite[] LoadAnimationFramesAtPath(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath)) return Array.Empty<Sprite>();
+            return AssetDatabase.LoadAllAssetsAtPath(assetPath)
+                .OfType<Sprite>()
+                .OrderBy(s => s.rect.x)
+                .ToArray();
+        }
+
+        private static Sprite FindPrimarySpriteByKeyword(string folder, params string[] keywords)
+        {
+            if (!Directory.Exists(folder)) return null;
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string fileName = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                foreach (string kw in keywords)
+                {
+                    if (fileName.Contains(kw))
+                    {
+                        Sprite s = LoadPrimarySpriteAtPath(path);
+                        if (s != null) return s;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static void AssignPropertyIfPresent(SerializedObject so, string propName, Object value)
+        {
+            SerializedProperty prop = so.FindProperty(propName);
+            if (prop == null)
+            {
+                Debug.LogWarning($"[RPS Clash] Serialized property '{propName}' not found on {so.targetObject?.name}.");
+                return;
+            }
+
+            if (value == null)
+            {
+                Debug.LogWarning($"[RPS Clash] Assigning null to '{propName}' on {so.targetObject?.name}.");
+            }
+
+            prop.objectReferenceValue = value;
+        }
+
+        private static void AutoAssignMainMenuAssets(MainMenuThemeSO theme)
+        {
+            if (theme == null) return;
+
+            theme.backgroundSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "bg", "background");
+            theme.titleLogoSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "logo", "title");
+            theme.playButtonSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "play");
+            theme.muteButtonSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "mute", "audio", "sound");
+            theme.exitButtonSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "exit", "quit");
+
+            theme.menuBgm ??= FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "bgm", "music", "menu");
+            theme.uiSelectClip ??= FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "click", "select");
+            theme.uiHoverClip ??= FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "hover");
+        }
+
+        private static T FindFirstAssetByKeyword<T>(string folder, params string[] keywords) where T : Object
+        {
+            if (!Directory.Exists(folder)) return null;
+            string typeFilter = typeof(T) == typeof(Sprite) ? "t:Sprite" : $"t:{typeof(T).Name}";
+            string[] guids = AssetDatabase.FindAssets(typeFilter, new[] { folder });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string fileName = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                foreach (string kw in keywords)
+                {
+                    if (fileName.Contains(kw))
+                    {
+                        return AssetDatabase.LoadAssetAtPath<T>(path);
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static Sprite LoadFirstSpriteInFolder(string folder)
+        {
+            if (!Directory.Exists(folder)) return null;
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                Sprite s = LoadPrimarySpriteAtPath(path);
+                if (s != null) return s;
+            }
+            return null;
+        }
+
+        private static SpriteRenderer EnsureArenaBackdrop(Scene scene, Sprite bgSprite)
+        {
+            GameObject worldRoot = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "World");
+            if (worldRoot == null)
+            {
+                worldRoot = new GameObject("World");
+            }
+
+            Transform envTr = worldRoot.transform.Find("Environment");
+            if (envTr == null)
+            {
+                var envObj = new GameObject("Environment");
+                envObj.transform.SetParent(worldRoot.transform, false);
+                envTr = envObj.transform;
+            }
+
+            Transform skyTr = envTr.Find("SkyBackdrop");
+            if (skyTr != null) skyTr.gameObject.SetActive(bgSprite == null);
+
+            Transform groundTr = envTr.Find("GroundBackdrop");
+            if (groundTr != null) groundTr.gameObject.SetActive(bgSprite == null);
+
+            if (bgSprite == null) return null;
+
+            Transform backdropTr = envTr.Find("ArenaBackdrop");
+            GameObject backdropObj;
+            if (backdropTr != null)
+            {
+                backdropObj = backdropTr.gameObject;
+            }
+            else
+            {
+                backdropObj = new GameObject("ArenaBackdrop", typeof(SpriteRenderer));
+                backdropObj.transform.SetParent(envTr, false);
+            }
+
+            backdropObj.SetActive(true);
+            var sr = backdropObj.GetComponent<SpriteRenderer>();
+            sr.sprite = bgSprite;
+            sr.color = Color.white;
+            sr.sortingOrder = -95;
+
+            Camera cam = Object.FindFirstObjectByType<Camera>(FindObjectsInactive.Include);
+            float orthoSize = cam != null ? cam.orthographicSize : 5.4f;
+            const float defaultAspect = 16f / 9f;
+            float camHeight = orthoSize * 2f;
+            float camWidth = camHeight * defaultAspect;
+
+            Bounds spriteBounds = bgSprite.bounds;
+            float scale = Mathf.Max(
+                camWidth / Mathf.Max(0.01f, spriteBounds.size.x),
+                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.02f;
+
+            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
+            backdropObj.transform.localScale = new Vector3(scale, scale, 1f);
+            backdropObj.transform.position = new Vector3(
+                camPos.x - spriteBounds.center.x * scale,
+                camPos.y - spriteBounds.center.y * scale,
+                0f);
+
+            EditorUtility.SetDirty(backdropObj);
+            return sr;
+        }
+
+        private static T CreateOrLoadAsset<T>(string assetPath) where T : ScriptableObject
+        {
+            T existing = AssetDatabase.LoadAssetAtPath<T>(assetPath);
+            if (existing != null) return existing;
+
+            T instance = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(instance, assetPath);
+            return instance;
+        }
+
+        private static void EnsureFolders()
+        {
+            string[] dirs =
+            {
+                "Assets/RPSClash", DataRoot, UpgradesDir, OpponentsDir, EventsDir, StateDir,
+                MainMenuArtDir, MainMenuAudioDir, BackgroundArtDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir, PriestAnimDir
+            };
+            foreach (string dir in dirs)
+            {
+                if (!Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+            }
+            AssetDatabase.Refresh();
+        }
+    }
+}

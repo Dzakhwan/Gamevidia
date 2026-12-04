@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b3787e8c6180734da14dff03c2b4edd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.UpgradeDefinitionSO
+  id: rapid_fingers
+  displayName: Rapid Fingers
+  description: Each valid Space tap counts as 2 points (x2 multiplier) in Clash.
+  category: 1
+  rarity: 2
+  effectType: 5
+  value: 2
+  secondaryValue: 0
+  stackRule: 1
+  maxStacks: 1
+  icon: {fileID: 0}
+  accentColor: {r: 0.95, g: 0.72, b: 0.18, a: 1}

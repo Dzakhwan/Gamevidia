@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7ba6c46fe1763840ba5dedf0271d2ec, type: 3}
+  m_Name: TournamentState
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.TournamentStateSO
+  onStageStartedChannel: {fileID: 11400000, guid: 88aacfd063ed9974991a34661f31a6a2, type: 2}
+  onRoundResolvedChannel: {fileID: 11400000, guid: 0348799330c704c41bf4a5753844fe12, type: 2}
+  onUpgradeAppliedChannel: {fileID: 11400000, guid: ef2e0a095eca9fc4a99b16be81515c75, type: 2}
+  onStageFinishedChannel: {fileID: 11400000, guid: ce10632b0ccf40b43a2edfe41028777e, type: 2}
+  currentStageIndex: 0
+  roundNumber: 1
+  playerWins: 0
+  aiWins: 0
+  targetWins: 3
+  eliminationLosses: 2
+  rockLevel: 1
+  paperLevel: 1
+  scissorsLevel: 1
+  clashMultiplier: 1
+  clashFlatBonus: 0
+  clashCritBonus: 0
+  clashMinInputInterval: 0.12
+  ownedUpgradeLabels: []
