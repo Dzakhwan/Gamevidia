@@ -213,6 +213,8 @@ namespace RPSClash.Editor
                 WireActionChoicePopupIcons(choicePopup, visuals);
             }
 
+            WireMinimalistHudAndJojoFx(scene, webtoonView, revealOverlay, clashCinematic);
+
             var flow = Object.FindFirstObjectByType<GameFlowController>(FindObjectsInactive.Include);
             if (flow != null)
             {
@@ -395,6 +397,11 @@ namespace RPSClash.Editor
                 if (charView == null) return;
 
                 var so = new SerializedObject(charView);
+                SerializedProperty targetHProp = so.FindProperty("targetHeight");
+                if (targetHProp != null)
+                {
+                    targetHProp.floatValue = isPlayer ? 4.95f : 2.80f;
+                }
                 Transform bodyTr = root.transform.Find("Body");
                 if (bodyTr != null)
                 {
@@ -426,6 +433,10 @@ namespace RPSClash.Editor
                     {
                         if (reactionBadge is RectTransform badgeRect)
                         {
+                            badgeRect.anchorMin = new Vector2(0.5f, 0f);
+                            badgeRect.anchorMax = new Vector2(0.5f, 0f);
+                            badgeRect.pivot = new Vector2(0.5f, 0.5f);
+                            badgeRect.anchoredPosition = isPlayer ? new Vector2(95f, 495f) : new Vector2(0f, 320f);
                             badgeRect.sizeDelta = new Vector2(Mathf.Max(badgeRect.sizeDelta.x, 204f), Mathf.Max(badgeRect.sizeDelta.y, 48f));
                         }
 
@@ -500,7 +511,7 @@ namespace RPSClash.Editor
             rect.anchorMin = new Vector2(0.5f, 0f);
             rect.anchorMax = new Vector2(0.5f, 0f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = isPlayer ? new Vector2(145f, 275f) : new Vector2(-150f, 225f);
+            rect.anchoredPosition = isPlayer ? new Vector2(165f, 390f) : new Vector2(-150f, 270f);
             rect.sizeDelta = new Vector2(112f, 112f);
 
             var bgImg = bubbleObj.GetComponent<Image>();
@@ -1067,19 +1078,266 @@ namespace RPSClash.Editor
             float camWidth = camHeight * defaultAspect;
 
             Bounds spriteBounds = bgSprite.bounds;
+            const float overShoulderFloorOffset = 0.65f;
             float scale = Mathf.Max(
                 camWidth / Mathf.Max(0.01f, spriteBounds.size.x),
-                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.02f;
+                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.14f;
 
             Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
             backdropObj.transform.localScale = new Vector3(scale, scale, 1f);
             backdropObj.transform.position = new Vector3(
                 camPos.x - spriteBounds.center.x * scale,
-                camPos.y - spriteBounds.center.y * scale,
+                camPos.y - spriteBounds.center.y * scale + overShoulderFloorOffset,
                 0f);
 
             EditorUtility.SetDirty(backdropObj);
             return sr;
+        }
+
+        private static void WireMinimalistHudAndJojoFx(
+            Scene scene,
+            WebtoonReactionPanelView webtoonView,
+            ActionRevealOverlay revealOverlay,
+            ClashCinematicOverlay clashCinematic)
+        {
+            // 0. Over-the-shoulder grounded arena positions & scales (Image 2 perspective)
+            GameObject worldRoot = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "World");
+            if (worldRoot != null)
+            {
+                Color groundShadow = new Color(0.07f, 0.05f, 0.04f, 0.36f);
+                Transform characters = worldRoot.transform.Find("Characters");
+                Transform arena = worldRoot.transform.Find("Arena");
+
+                Transform playerTr = characters != null ? characters.Find("PlayerCharacter") : null;
+                if (playerTr != null)
+                {
+                    playerTr.position = new Vector3(-4.85f, -3.85f, 0f);
+                    CharacterView pChar = playerTr.GetComponent<CharacterView>();
+                    if (pChar != null)
+                    {
+                        var soP = new SerializedObject(pChar);
+                        SerializedProperty pH = soP.FindProperty("targetHeight");
+                        if (pH != null) pH.floatValue = 4.95f;
+                        soP.ApplyModifiedPropertiesWithoutUndo();
+                        EditorUtility.SetDirty(pChar);
+                    }
+                    EditorUtility.SetDirty(playerTr.gameObject);
+                }
+
+                Transform enemyTr = characters != null ? characters.Find("EnemyCharacter") : null;
+                if (enemyTr != null)
+                {
+                    enemyTr.position = new Vector3(3.55f, -2.55f, 0f);
+                    CharacterView eChar = enemyTr.GetComponent<CharacterView>();
+                    if (eChar != null)
+                    {
+                        var soE = new SerializedObject(eChar);
+                        SerializedProperty eH = soE.FindProperty("targetHeight");
+                        if (eH != null) eH.floatValue = 2.80f;
+                        soE.ApplyModifiedPropertiesWithoutUndo();
+                        EditorUtility.SetDirty(eChar);
+                    }
+                    EditorUtility.SetDirty(enemyTr.gameObject);
+                }
+
+                Transform pPlatTr = arena != null ? arena.Find("PlayerPlatform") : null;
+                if (pPlatTr != null)
+                {
+                    pPlatTr.position = new Vector3(-4.85f, -3.85f, 0f);
+                    pPlatTr.localScale = new Vector3(4.5f, 0.80f, 1f);
+                    SpriteRenderer sr = pPlatTr.GetComponent<SpriteRenderer>();
+                    if (sr != null) sr.color = groundShadow;
+                    EditorUtility.SetDirty(pPlatTr.gameObject);
+                }
+
+                Transform ePlatTr = arena != null ? arena.Find("EnemyPlatform") : null;
+                if (ePlatTr != null)
+                {
+                    ePlatTr.position = new Vector3(3.55f, -2.55f, 0f);
+                    ePlatTr.localScale = new Vector3(2.65f, 0.50f, 1f);
+                    SpriteRenderer sr = ePlatTr.GetComponent<SpriteRenderer>();
+                    if (sr != null) sr.color = groundShadow;
+                    EditorUtility.SetDirty(ePlatTr.gameObject);
+                }
+            }
+
+            GameObject uiRoot = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "UI");
+            if (uiRoot == null) return;
+
+            Transform gameplayCanvas = uiRoot.transform.Find("GameplayCanvas");
+            if (gameplayCanvas == null) return;
+
+            // 1. Minimalist HUD plates (Enemy Top-Right, Player Bottom-Left as in Image 2)
+            Transform hud = gameplayCanvas.Find("HUD");
+            if (hud != null)
+            {
+                Transform stageRoundHeader = hud.Find("StageRoundHeader");
+                if (stageRoundHeader != null)
+                {
+                    stageRoundHeader.gameObject.SetActive(false);
+                    EditorUtility.SetDirty(stageRoundHeader.gameObject);
+                }
+
+                ConfigureMinimalistHudPlate(
+                    hud.Find("EnemyHudPlate"),
+                    new Vector2(0.67f, 0.87f),
+                    new Vector2(0.98f, 0.96f));
+
+                ConfigureMinimalistHudPlate(
+                    hud.Find("PlayerHudPlate"),
+                    new Vector2(0.02f, 0.03f),
+                    new Vector2(0.33f, 0.12f));
+            }
+
+            // 2. Bottom-right partial Radial Card Wheel (Image 1) & top-center active-only Intel alert
+            Transform commandDock = gameplayCanvas.Find("CommandDock");
+            if (commandDock is RectTransform dockRt)
+            {
+                dockRt.anchorMin = Vector2.zero;
+                dockRt.anchorMax = Vector2.one;
+                dockRt.offsetMin = Vector2.zero;
+                dockRt.offsetMax = Vector2.zero;
+                dockRt.anchoredPosition = Vector2.zero;
+                EditorUtility.SetDirty(dockRt);
+
+                Transform handRow = commandDock.Find("HandCardsRow");
+                if (handRow is RectTransform rowRt)
+                {
+                    rowRt.anchorMin = Vector2.zero;
+                    rowRt.anchorMax = Vector2.one;
+                    rowRt.offsetMin = Vector2.zero;
+                    rowRt.offsetMax = Vector2.zero;
+                    rowRt.anchoredPosition = Vector2.zero;
+
+                    for (int i = 0; i < rowRt.childCount; i++)
+                    {
+                        if (rowRt.GetChild(i) is RectTransform cardRt)
+                        {
+                            cardRt.anchorMin = new Vector2(1f, 0f);
+                            cardRt.anchorMax = new Vector2(1f, 0f);
+                            cardRt.pivot = new Vector2(0.5f, 0.5f);
+                            ActionCommandDock.ComputeWheelPose(i, rowRt.childCount, false, out Vector2 pos, out float rotZ, out float scale);
+                            cardRt.anchoredPosition = pos;
+                            cardRt.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+                            cardRt.localScale = Vector3.one * scale;
+                            EditorUtility.SetDirty(cardRt);
+                        }
+                    }
+                    EditorUtility.SetDirty(rowRt);
+                }
+
+                Transform intelBanner = commandDock.Find("IntelStatusBanner");
+                if (intelBanner is RectTransform intelRt)
+                {
+                    intelRt.anchorMin = new Vector2(0.31f, 0.88f);
+                    intelRt.anchorMax = new Vector2(0.63f, 0.95f);
+                    intelRt.offsetMin = Vector2.zero;
+                    intelRt.offsetMax = Vector2.zero;
+                    intelRt.anchoredPosition = Vector2.zero;
+                    intelBanner.gameObject.SetActive(false);
+                    EditorUtility.SetDirty(intelBanner.gameObject);
+                }
+            }
+
+            // 2. Ensure JojoScreenFxView under CinematicLayer and bind live scene event channels
+            Transform cinematicLayer = gameplayCanvas.Find("CinematicLayer");
+            if (cinematicLayer != null)
+            {
+                Transform existingFx = cinematicLayer.Find("JojoScreenFxView");
+                GameObject fxObj;
+                if (existingFx != null)
+                {
+                    fxObj = existingFx.gameObject;
+                }
+                else
+                {
+                    fxObj = new GameObject("JojoScreenFxView", typeof(RectTransform), typeof(JojoScreenFxView));
+                    fxObj.transform.SetParent(cinematicLayer, false);
+                }
+
+                fxObj.SetActive(true);
+                fxObj.transform.SetAsFirstSibling();
+
+                var fxRt = fxObj.GetComponent<RectTransform>();
+                fxRt.anchorMin = Vector2.zero;
+                fxRt.anchorMax = Vector2.one;
+                fxRt.offsetMin = Vector2.zero;
+                fxRt.offsetMax = Vector2.zero;
+
+                var fxView = fxObj.GetComponent<JojoScreenFxView>();
+                if (fxView == null) fxView = fxObj.AddComponent<JojoScreenFxView>();
+
+                Object reactionCh = webtoonView != null
+                    ? new SerializedObject(webtoonView).FindProperty("onReactionCinematicChannel")?.objectReferenceValue
+                    : null;
+                Object hideCh = webtoonView != null
+                    ? new SerializedObject(webtoonView).FindProperty("onHideOverlaysChannel")?.objectReferenceValue
+                    : null;
+                Object revealCh = revealOverlay != null
+                    ? new SerializedObject(revealOverlay).FindProperty("onAttackRevealChannel")?.objectReferenceValue
+                    : null;
+                Object clashCh = clashCinematic != null
+                    ? new SerializedObject(clashCinematic).FindProperty("onClashCinematicChannel")?.objectReferenceValue
+                    : null;
+
+                var soFx = new SerializedObject(fxView);
+                if (reactionCh != null) AssignPropertyIfPresent(soFx, "onReactionCinematicChannel", reactionCh);
+                if (revealCh != null) AssignPropertyIfPresent(soFx, "onAttackRevealChannel", revealCh);
+                if (clashCh != null) AssignPropertyIfPresent(soFx, "onClashCinematicChannel", clashCh);
+                if (hideCh != null) AssignPropertyIfPresent(soFx, "onHideOverlaysChannel", hideCh);
+                soFx.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(fxView);
+            }
+        }
+
+        private static void ConfigureMinimalistHudPlate(Transform plateTr, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            if (plateTr == null) return;
+
+            if (plateTr is RectTransform plateRt)
+            {
+                plateRt.anchorMin = anchorMin;
+                plateRt.anchorMax = anchorMax;
+                plateRt.offsetMin = Vector2.zero;
+                plateRt.offsetMax = Vector2.zero;
+                plateRt.anchoredPosition = Vector2.zero;
+            }
+
+            if (plateTr.Find("NameText") is RectTransform nameRt)
+            {
+                nameRt.anchorMin = new Vector2(0.13f, 0.50f);
+                nameRt.anchorMax = new Vector2(0.94f, 0.90f);
+                nameRt.offsetMin = Vector2.zero;
+                nameRt.offsetMax = Vector2.zero;
+                Text nameTxt = nameRt.GetComponent<Text>();
+                if (nameTxt != null)
+                {
+                    nameTxt.fontSize = 26;
+                    nameTxt.fontStyle = FontStyle.BoldAndItalic;
+                    nameTxt.alignment = TextAnchor.MiddleLeft;
+                }
+            }
+
+            if (plateTr.Find("HpBarContainer") is RectTransform hpRt)
+            {
+                hpRt.anchorMin = new Vector2(0.07f, 0.16f);
+                hpRt.anchorMax = new Vector2(0.89f, 0.46f);
+                hpRt.offsetMin = Vector2.zero;
+                hpRt.offsetMax = Vector2.zero;
+            }
+
+            string[] legacyChildren = { "SubtitleText", "HpValueText", "ActionLevelsText", "UpgradesText" };
+            foreach (string childName in legacyChildren)
+            {
+                Transform ch = plateTr.Find(childName);
+                if (ch != null)
+                {
+                    ch.gameObject.SetActive(false);
+                    EditorUtility.SetDirty(ch.gameObject);
+                }
+            }
+
+            EditorUtility.SetDirty(plateTr.gameObject);
         }
 
         private static T CreateOrLoadAsset<T>(string assetPath) where T : ScriptableObject

@@ -110,7 +110,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 145, y: 275}
+  m_AnchoredPosition: {x: 165, y: 390}
   m_SizeDelta: {x: 112, y: 112}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4719614500732595694
@@ -187,7 +187,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 140, y: 230.40001}
+  m_AnchoredPosition: {x: 95, y: 495}
   m_SizeDelta: {x: 204, y: 48}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4237780026270587299
@@ -469,7 +469,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.World.CharacterView
   body: {fileID: 422932882905493604}
   bodyAnimator: {fileID: 9073318171199709403}
-  targetHeight: 3.2
+  targetHeight: 4.95
   idleFrames:
   - {fileID: 3804419739914296938, guid: 424fd184df041a245b261e71b3cb9803, type: 3}
   - {fileID: 5579949240760156496, guid: 424fd184df041a245b261e71b3cb9803, type: 3}

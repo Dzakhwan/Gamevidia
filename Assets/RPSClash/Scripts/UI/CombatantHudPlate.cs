@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using RPSClash.Domain.Models;
 using UnityEngine;
@@ -6,9 +7,9 @@ using UnityEngine.UI;
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Classic Pokemon-style status plate used for Enemy (top-left) and Player (bottom-right).
-    /// Displays name/tag, segmented HP bar (TargetWins or EliminationLosses),
-    /// transparent Action Levels (R/P/S), and active Clash upgrade badges.
+    /// Minimalist JoJo-style status plate used for Enemy (top-left) and Player (right).
+    /// Shows only the character name and a segmented HP bar; plays a chaotic shake/flash when HP drops.
+    /// Legacy text fields (subtitle, HP value, action levels, upgrades) stay serialized but are hidden.
     /// </summary>
     public sealed class CombatantHudPlate : MonoBehaviour
     {
@@ -23,8 +24,24 @@ namespace RPSClash.UI
         [SerializeField] private Transform hpSegmentsContainer;
         [SerializeField] private Image plateBackground;
 
+        private static readonly Color EmptySegmentColor = new Color(0.10f, 0.08f, 0.14f, 1f);
+
         private readonly List<Image> _hpSegments = new List<Image>();
         private int _maxHp;
+        private int _currentHp = -1;
+        private Color _accentColor = Color.white;
+        private Coroutine _damageRoutine;
+        private RectTransform _rect;
+        private Vector2 _restPos;
+        private bool _restCaptured;
+
+        public int CurrentHp => _currentHp;
+
+        private void Awake()
+        {
+            HideLegacyElements();
+            CaptureRest();
+        }
 
         public void SetupCombatant(
             string displayName,
@@ -36,67 +53,181 @@ namespace RPSClash.UI
             Color accentColor)
         {
             _maxHp = Mathf.Max(1, maxHp);
+            _accentColor = accentColor;
+            HideLegacyElements();
+            CaptureRest();
+            StopDamageRoutine();
 
-            if (nameText != null) nameText.text = displayName.ToUpperInvariant();
-            if (subtitleText != null)
+            if (nameText != null)
             {
-                subtitleText.text = subtitle;
-                subtitleText.color = accentColor;
+                nameText.text = (displayName ?? string.Empty).ToUpperInvariant();
+                nameText.fontStyle = FontStyle.BoldAndItalic;
+                nameText.color = Color.white;
+                EnsureTextEffects(nameText, accentColor);
             }
 
             if (plateBackground != null)
             {
-                plateBackground.color = new Color(0.11f, 0.13f, 0.19f, 0.94f);
+                Sprite plate = UiFontHelper.GetJojoHudPlateSprite();
+                if (plate != null)
+                {
+                    plateBackground.sprite = plate;
+                    plateBackground.type = Image.Type.Simple;
+                    plateBackground.preserveAspect = false;
+                }
+                plateBackground.color = Color.Lerp(new Color(0.09f, 0.07f, 0.13f, 0.95f), accentColor, 0.18f);
             }
 
             RebuildHpSegments(_maxHp);
+            _currentHp = -1;
             UpdateHp(currentHp);
-            UpdateActionAndUpgrades(actions, modifiers);
         }
 
         public void UpdateHp(int currentHp)
         {
             int clamped = Mathf.Clamp(currentHp, 0, _maxHp);
-            float ratio = _maxHp > 0 ? (float)clamped / _maxHp : 0f;
+            bool tookDamage = _currentHp >= 0 && clamped < _currentHp;
+            _currentHp = clamped;
 
-            Color activeColor;
-            if (ratio > 0.55f) activeColor = new Color(0.24f, 0.84f, 0.42f, 1f);
-            else if (ratio > 0.28f) activeColor = new Color(0.95f, 0.75f, 0.18f, 1f);
-            else activeColor = new Color(0.92f, 0.28f, 0.28f, 1f);
+            ApplySegmentColors(clamped, null);
 
-            Color emptyColor = new Color(0.18f, 0.21f, 0.27f, 1f);
-
-            for (int i = 0; i < _hpSegments.Count; i++)
+            if (tookDamage && isActiveAndEnabled)
             {
-                _hpSegments[i].color = i < clamped ? activeColor : emptyColor;
-            }
-
-            if (hpValueText != null)
-            {
-                hpValueText.text = $"HP {clamped}/{_maxHp}";
+                StopDamageRoutine();
+                _damageRoutine = StartCoroutine(DamageShakeRoutine(clamped));
             }
         }
 
+        /// <summary>Kept for API compatibility; action levels and upgrades are no longer displayed.</summary>
         public void UpdateActionAndUpgrades(ActionSet actions, ClashModifiers modifiers)
         {
-            if (actionLevelsText != null && actions != null)
+            HideLegacyElements();
+        }
+
+        private void HideLegacyElements()
+        {
+            SetHidden(subtitleText);
+            SetHidden(hpValueText);
+            SetHidden(actionLevelsText);
+            SetHidden(upgradesText);
+        }
+
+        private static void SetHidden(Text t)
+        {
+            if (t != null && t.gameObject.activeSelf) t.gameObject.SetActive(false);
+        }
+
+        private void CaptureRest()
+        {
+            if (_restCaptured) return;
+            _rect = transform as RectTransform;
+            if (_rect == null) return;
+            _restPos = _rect.anchoredPosition;
+            _restCaptured = true;
+        }
+
+        private void StopDamageRoutine()
+        {
+            if (_damageRoutine != null)
             {
-                actionLevelsText.text = $"R Lv.{actions.RockLevel}  |  P Lv.{actions.PaperLevel}  |  S Lv.{actions.ScissorsLevel}";
+                StopCoroutine(_damageRoutine);
+                _damageRoutine = null;
+            }
+            if (_rect != null && _restCaptured)
+            {
+                _rect.anchoredPosition = _restPos;
+                _rect.localRotation = Quaternion.identity;
+                _rect.localScale = Vector3.one;
+            }
+        }
+
+        private Color ActiveSegmentColor(int hp)
+        {
+            float ratio = _maxHp > 0 ? (float)hp / _maxHp : 0f;
+            if (ratio > 0.55f) return new Color(0.26f, 0.92f, 0.52f, 1f);
+            if (ratio > 0.28f) return new Color(1f, 0.80f, 0.16f, 1f);
+            return new Color(1f, 0.24f, 0.36f, 1f);
+        }
+
+        private void ApplySegmentColors(int hp, Color? flashOverride)
+        {
+            Color active = flashOverride ?? ActiveSegmentColor(hp);
+            for (int i = 0; i < _hpSegments.Count; i++)
+            {
+                if (_hpSegments[i] == null) continue;
+                _hpSegments[i].color = i < hp ? active : EmptySegmentColor;
+            }
+        }
+
+        private IEnumerator DamageShakeRoutine(int hp)
+        {
+            const float duration = 0.55f;
+            float elapsed = 0f;
+            Color[] strobe =
+            {
+                Color.white,
+                new Color(1f, 0.20f, 0.70f, 1f),
+                new Color(0.30f, 0.95f, 1f, 1f),
+                new Color(1f, 0.25f, 0.25f, 1f)
+            };
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float damper = 1f - Mathf.Clamp01(elapsed / duration);
+
+                if (_rect != null && _restCaptured)
+                {
+                    _rect.anchoredPosition = _restPos + Random.insideUnitCircle * (22f * damper);
+                    _rect.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-5f, 5f) * damper);
+                    float s = 1f + 0.08f * damper;
+                    _rect.localScale = new Vector3(s, s, 1f);
+                }
+
+                int strobeIndex = (int)(elapsed * 24f) % strobe.Length;
+                ApplySegmentColors(hp, damper > 0.25f ? strobe[strobeIndex] : (Color?)null);
+                if (plateBackground != null && damper > 0.4f)
+                {
+                    plateBackground.color = Color.Lerp(new Color(0.09f, 0.07f, 0.13f, 0.95f), strobe[strobeIndex], 0.35f * damper);
+                }
+
+                if (hp < _hpSegments.Count && _hpSegments[hp] != null)
+                {
+                    _hpSegments[hp].color = Color.Lerp(EmptySegmentColor, Color.white, damper);
+                }
+
+                yield return null;
             }
 
-            if (upgradesText != null)
+            if (plateBackground != null)
             {
-                if (modifiers == null || modifiers.OwnedLabels.Count == 0)
-                {
-                    upgradesText.text = "Upgrades: None";
-                    upgradesText.color = new Color(0.62f, 0.67f, 0.76f, 1f);
-                }
-                else
-                {
-                    upgradesText.text = "Upgrades: " + string.Join(", ", modifiers.OwnedLabels);
-                    upgradesText.color = new Color(0.96f, 0.84f, 0.40f, 1f);
-                }
+                plateBackground.color = Color.Lerp(new Color(0.09f, 0.07f, 0.13f, 0.95f), _accentColor, 0.18f);
             }
+            ApplySegmentColors(hp, null);
+            if (_rect != null && _restCaptured)
+            {
+                _rect.anchoredPosition = _restPos;
+                _rect.localRotation = Quaternion.identity;
+                _rect.localScale = Vector3.one;
+            }
+            _damageRoutine = null;
+        }
+
+        private static void EnsureTextEffects(Text text, Color accent)
+        {
+            var outline = text.GetComponent<Outline>();
+            if (outline == null) outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.04f, 0.03f, 0.06f, 1f);
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
+
+            Shadow shadow = null;
+            foreach (Shadow s in text.GetComponents<Shadow>())
+            {
+                if (!(s is Outline)) { shadow = s; break; }
+            }
+            if (shadow == null) shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(accent.r, accent.g, accent.b, 0.85f);
+            shadow.effectDistance = new Vector2(5f, -4f);
         }
 
         private void RebuildHpSegments(int count)
@@ -121,7 +252,8 @@ namespace RPSClash.UI
                 segObj.transform.SetParent(hpSegmentsContainer, false);
                 var img = segObj.GetComponent<Image>();
                 img.sprite = UiFontHelper.GetSolidSprite();
-                img.color = new Color(0.24f, 0.84f, 0.42f, 1f);
+                img.raycastTarget = false;
+                img.color = new Color(0.26f, 0.92f, 0.52f, 1f);
                 _hpSegments.Add(img);
             }
         }

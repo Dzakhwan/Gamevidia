@@ -37,13 +37,16 @@ namespace RPSClash.UI
             public CardSlotHoverHandler hoverHandler;
         }
 
-        private const float CardSpacing = 172f;
-        private const float FanAngleStep = 4.5f;
-        private const float FanArcDrop = 6.0f;
-        private const float BaseCenterY = 186f;
-        private const float HoverLiftY = 34f;
+        private static readonly Vector2 WheelCenterOffset = new Vector2(18f, -68f);
+        private const float WheelRadius = 290f;
+        private const float WheelMidAngleDeg = 132f;
+        private const float WheelMaxArcSpanDeg = 54f;
+        private const float WheelAngleStepDeg = 13.5f;
+        private const float IdleWheelScale = 0.88f;
+        private const float HoverRadialPopOut = 116f;
         private const float HoverScale = 1.08f;
-        private const float AnimSpeed = 14f;
+        private const float AnimSpeed = 16f;
+        private static readonly Vector2 DockHiddenOffset = new Vector2(360f, -360f);
 
         [Header("Event Channels")]
         [SerializeField] private HandUpdatedEventChannelSO onHandUpdatedChannel;
@@ -91,27 +94,59 @@ namespace RPSClash.UI
             out float zRotation,
             out float scale)
         {
+            ComputeWheelPose(slotIndex, totalCount, isHovered, out anchoredPos, out zRotation, out scale);
+        }
+
+        /// <summary>
+        /// Places hand cards along a partial circular wheel anchored at the bottom-right corner of the screen
+        /// so only the outer arc peeks in at rest, while hovered cards slide radially inward into full view.
+        /// </summary>
+        public static void ComputeWheelPose(
+            int slotIndex,
+            int totalCount,
+            bool isHovered,
+            out Vector2 anchoredPos,
+            out float zRotation,
+            out float scale)
+        {
             if (totalCount <= 0)
             {
-                anchoredPos = new Vector2(0f, BaseCenterY);
-                zRotation = 0f;
-                scale = 1f;
+                anchoredPos = WheelCenterOffset + new Vector2(-WheelRadius * 0.63f, WheelRadius * 0.78f);
+                zRotation = 39f;
+                scale = IdleWheelScale;
                 return;
             }
 
             float centerIndex = (totalCount - 1) * 0.5f;
-            float t = slotIndex - centerIndex;
-            float x = t * CardSpacing;
-            float y = BaseCenterY - (t * t * FanArcDrop) + (isHovered ? HoverLiftY : 0f);
-            anchoredPos = new Vector2(x, y);
-            zRotation = isHovered ? 0f : -t * FanAngleStep;
-            scale = isHovered ? HoverScale : 1f;
+            float span = Mathf.Min(WheelMaxArcSpanDeg, (totalCount - 1) * WheelAngleStepDeg);
+            float step = totalCount > 1 ? span / (totalCount - 1) : 0f;
+            float angleDeg = WheelMidAngleDeg + (centerIndex - slotIndex) * step;
+            float angleRad = angleDeg * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
+
+            float radius = WheelRadius + (isHovered ? HoverRadialPopOut : 0f);
+            anchoredPos = WheelCenterOffset + dir * radius;
+
+            if (isHovered)
+            {
+                // Clamp inside the bottom-right corner viewport so description and X DISCARD are unobstructed.
+                anchoredPos.x = Mathf.Min(anchoredPos.x, -132f);
+                anchoredPos.y = Mathf.Max(anchoredPos.y, 166f);
+                zRotation = (angleDeg - 90f) * 0.22f;
+                scale = HoverScale;
+            }
+            else
+            {
+                zRotation = angleDeg - 90f;
+                scale = IdleWheelScale;
+            }
         }
 
         private void Awake()
         {
             EnsureDockCanvasGroup();
             CaptureDockBasePosition();
+            EnsureWheelCornerAnchors();
             EnsureProceduralSprites();
             BindHoverHandlers();
             WireButtonListeners();
@@ -156,6 +191,7 @@ namespace RPSClash.UI
 
         public void ApplyFanLayoutImmediate()
         {
+            EnsureWheelCornerAnchors();
             int activeCount = GetActiveSlotCount();
             int visibleIndex = 0;
 
@@ -210,6 +246,16 @@ namespace RPSClash.UI
 
         public void SetIntelBanner(string text, bool hasActiveAlert)
         {
+            // Minimalist HUD: the idle DECK/DISCARD/POWER-UPS strip is hidden;
+            // only active intel alerts (Peek, Mind Reader, Tracker, Lockdown...) are shown.
+            GameObject bannerRoot = intelBannerBackground != null
+                ? intelBannerBackground.gameObject
+                : (intelBannerText != null ? intelBannerText.gameObject : null);
+            if (bannerRoot != null && bannerRoot.activeSelf != hasActiveAlert)
+            {
+                bannerRoot.SetActive(hasActiveAlert);
+            }
+
             if (intelBannerText != null)
             {
                 intelBannerText.text = text ?? string.Empty;
@@ -440,7 +486,7 @@ namespace RPSClash.UI
 
             if (_dockRect != null)
             {
-                _dockRect.anchoredPosition = visible ? _dockBasePos : _dockBasePos + new Vector2(0f, -260f);
+                _dockRect.anchoredPosition = visible ? _dockBasePos : _dockBasePos + DockHiddenOffset;
             }
 
             if (dockCanvasGroup != null)
@@ -454,7 +500,7 @@ namespace RPSClash.UI
         private IEnumerator AnimateDockVisibilityRoutine(bool visible, float duration)
         {
             Vector2 startPos = _dockRect != null ? _dockRect.anchoredPosition : _dockBasePos;
-            Vector2 targetPos = visible ? _dockBasePos : _dockBasePos + new Vector2(0f, -260f);
+            Vector2 targetPos = visible ? _dockBasePos : _dockBasePos + DockHiddenOffset;
             float startAlpha = dockCanvasGroup != null ? dockCanvasGroup.alpha : (visible ? 0f : 1f);
             float targetAlpha = visible ? 1f : 0f;
 
@@ -613,6 +659,28 @@ namespace RPSClash.UI
                 slot.slotRect = slot.slotRoot.GetComponent<RectTransform>();
             }
             return slot.slotRect;
+        }
+
+        private void EnsureWheelCornerAnchors()
+        {
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                RectTransform rect = GetSlotRect(cardSlots[i]);
+                if (rect == null) continue;
+
+                if (rect.parent is RectTransform rowRect)
+                {
+                    rowRect.anchorMin = Vector2.zero;
+                    rowRect.anchorMax = Vector2.one;
+                    rowRect.offsetMin = Vector2.zero;
+                    rowRect.offsetMax = Vector2.zero;
+                    rowRect.anchoredPosition = Vector2.zero;
+                }
+
+                rect.anchorMin = new Vector2(1f, 0f);
+                rect.anchorMax = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+            }
         }
 
         private void UpdateCardSiblingOrder()

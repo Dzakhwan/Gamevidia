@@ -33,8 +33,8 @@ namespace RPSClash.UI
         [SerializeField] private CanvasGroup headerCanvasGroup;
         [SerializeField] private RectTransform headerRect;
 
-        private static readonly Vector2 EnemyHiddenOffset = new Vector2(-260f, 80f);
-        private static readonly Vector2 PlayerHiddenOffset = new Vector2(260f, -80f);
+        private static readonly Vector2 EnemyHiddenOffset = new Vector2(340f, 60f);
+        private static readonly Vector2 PlayerHiddenOffset = new Vector2(-340f, -60f);
         private static readonly Vector2 HeaderHiddenOffset = new Vector2(0f, 90f);
 
         private OpponentProfileSO _currentOpponent;
@@ -153,7 +153,7 @@ namespace RPSClash.UI
             {
                 playerHudPlate.SetupCombatant(
                     "CHALLENGER",
-                    "Player",
+                    string.Empty,
                     playerMaxHp,
                     playerHp,
                     playerActions,
@@ -166,9 +166,10 @@ namespace RPSClash.UI
 
         public void UpdateRoundHeader(int totalStages, int roundNumber)
         {
-            if (stageRoundHeaderText != null && _currentOpponent != null)
+            // Minimalist HUD: the stage/round header is intentionally hidden.
+            if (stageRoundHeaderText != null && stageRoundHeaderText.gameObject.activeSelf)
             {
-                stageRoundHeaderText.text = $"{_currentOpponent.stageTitle}/{totalStages}  ·  Round {roundNumber}";
+                stageRoundHeaderText.gameObject.SetActive(false);
             }
         }
 

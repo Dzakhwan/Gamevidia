@@ -184,24 +184,66 @@ namespace RPSClash.UI
 
         private IEnumerator SlideInRoutine()
         {
-            Vector2 pStart = new Vector2(-420f, -150f);
-            Vector2 pEnd = new Vector2(-190f, -20f);
-            Vector2 aStart = new Vector2(420f, 150f);
-            Vector2 aEnd = new Vector2(190f, 20f);
+            Vector2 pStart = new Vector2(-640f, -240f);
+            Vector2 pEnd = new Vector2(-200f, -24f);
+            Vector2 aStart = new Vector2(640f, 240f);
+            Vector2 aEnd = new Vector2(200f, 24f);
+            RectTransform bannerRect = bannerText != null ? bannerText.rectTransform : null;
 
-            const float duration = 0.28f;
+            const float slamDuration = 0.20f;
             float elapsed = 0f;
-            while (elapsed < duration)
+            while (elapsed < slamDuration)
             {
                 elapsed += Time.deltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, elapsed / duration);
-                if (playerCardRect != null) playerCardRect.anchoredPosition = Vector2.Lerp(pStart, pEnd, t);
-                if (aiCardRect != null) aiCardRect.anchoredPosition = Vector2.Lerp(aStart, aEnd, t);
+                float u = Mathf.Clamp01(elapsed / slamDuration);
+                float ease = 1f - Mathf.Pow(1f - u, 3f);
+                float scale = Mathf.Lerp(1.34f, 1f, ease);
+
+                if (playerCardRect != null)
+                {
+                    playerCardRect.anchoredPosition = Vector2.Lerp(pStart, pEnd, ease);
+                    playerCardRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-26f, -6f, ease));
+                    playerCardRect.localScale = Vector3.one * scale;
+                }
+                if (aiCardRect != null)
+                {
+                    aiCardRect.anchoredPosition = Vector2.Lerp(aStart, aEnd, ease);
+                    aiCardRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(26f, 6f, ease));
+                    aiCardRect.localScale = Vector3.one * scale;
+                }
+                if (bannerRect != null)
+                {
+                    bannerRect.localScale = Vector3.one * Mathf.Lerp(1.65f, 1f, ease);
+                }
                 yield return null;
             }
 
-            if (playerCardRect != null) playerCardRect.anchoredPosition = pEnd;
-            if (aiCardRect != null) aiCardRect.anchoredPosition = aEnd;
+            // Chaotic JoJo impact vibration while visible
+            float hold = 0f;
+            while (hold < 1.2f)
+            {
+                hold += Time.deltaTime;
+                float damper = hold < 0.22f ? 14f : 4.5f;
+                if (playerCardRect != null)
+                {
+                    playerCardRect.anchoredPosition = pEnd + Random.insideUnitCircle * damper;
+                    playerCardRect.localRotation = Quaternion.Euler(0f, 0f, -6f + Mathf.Sin(hold * 26f) * 2f);
+                    playerCardRect.localScale = Vector3.one * (1f + Mathf.Sin(hold * 18f) * 0.03f);
+                }
+                if (aiCardRect != null)
+                {
+                    aiCardRect.anchoredPosition = aEnd + Random.insideUnitCircle * damper;
+                    aiCardRect.localRotation = Quaternion.Euler(0f, 0f, 6f - Mathf.Sin(hold * 26f) * 2f);
+                    aiCardRect.localScale = Vector3.one * (1f + Mathf.Cos(hold * 18f) * 0.03f);
+                }
+                if (bannerRect != null)
+                {
+                    float bPulse = 1f + Mathf.Abs(Mathf.Sin(hold * 20f)) * 0.08f;
+                    bannerRect.localScale = Vector3.one * bPulse;
+                    bannerRect.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-1.8f, 1.8f));
+                }
+                yield return null;
+            }
         }
 
         private static Color GetActionColor(ActionType action)

@@ -207,11 +207,13 @@ namespace RPSClash.UI
             if (vsBadgeRect != null)
             {
                 Image vsImg = vsBadgeRect.GetComponent<Image>();
-                if (vsImg != null && vsImg.sprite == null)
+                if (vsImg != null)
                 {
-                    vsImg.sprite = UiFontHelper.GetCircleSprite();
+                    vsImg.sprite = UiFontHelper.GetSpikyBurstSprite();
                     vsImg.type = Image.Type.Simple;
+                    vsImg.color = new Color(1f, 0.86f, 0.16f, 1f);
                 }
+                vsBadgeRect.sizeDelta = new Vector2(Mathf.Max(vsBadgeRect.sizeDelta.x, 220f), Mathf.Max(vsBadgeRect.sizeDelta.y, 220f));
             }
         }
 
@@ -261,45 +263,75 @@ namespace RPSClash.UI
 
             SetLetterboxHeight(96f);
 
-            // Phase 2: VS emblem slams in with overshoot + white flash + micro shake
+            // Phase 2: VS emblem slams in with overshoot + bizarre JoJo palette flash + chaotic shake
+            Color[] clashPalette =
+            {
+                new Color(1f, 1f, 1f, 0.85f),
+                new Color(1f, 0.16f, 0.78f, 0.65f),
+                new Color(0.18f, 0.95f, 1f, 0.50f)
+            };
             elapsed = 0f;
             while (elapsed < slamDuration)
             {
                 elapsed += Time.deltaTime;
                 float u = Mathf.Clamp01(elapsed / slamDuration);
-                float vsScale = Mathf.Lerp(2.4f, 1f, Mathf.SmoothStep(0f, 1f, u));
-                if (vsBadgeRect != null) vsBadgeRect.localScale = Vector3.one * vsScale;
+                float vsScale = Mathf.Lerp(2.9f, 1.05f, 1f - Mathf.Pow(1f - u, 3f));
+                if (vsBadgeRect != null)
+                {
+                    vsBadgeRect.localScale = Vector3.one * vsScale;
+                    vsBadgeRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-32f, 0f, u));
+                }
 
                 if (impactFlashImage != null)
                 {
-                    float alpha = (1f - u) * 0.65f;
-                    impactFlashImage.color = new Color(1f, 1f, 1f, alpha);
+                    int cIdx = Mathf.Min(clashPalette.Length - 1, Mathf.FloorToInt(u * clashPalette.Length));
+                    Color fc = clashPalette[cIdx];
+                    fc.a *= (1f - u * 0.55f);
+                    impactFlashImage.color = fc;
                 }
 
-                Vector2 shake = Random.insideUnitCircle * (14f * (1f - u));
-                if (playerCardRect != null) playerCardRect.anchoredPosition = pEnd + shake;
-                if (enemyCardRect != null) enemyCardRect.anchoredPosition = eEnd - shake;
+                Vector2 shake = Random.insideUnitCircle * (28f * (1f - u * 0.4f));
+                if (playerCardRect != null)
+                {
+                    playerCardRect.anchoredPosition = pEnd + shake;
+                    playerCardRect.localRotation = Quaternion.Euler(0f, 0f, 8.5f + Random.Range(-3f, 3f));
+                }
+                if (enemyCardRect != null)
+                {
+                    enemyCardRect.anchoredPosition = eEnd - shake;
+                    enemyCardRect.localRotation = Quaternion.Euler(0f, 0f, -8.5f + Random.Range(-3f, 3f));
+                }
                 yield return null;
             }
 
             if (vsBadgeRect != null) vsBadgeRect.localScale = Vector3.one;
             if (impactFlashImage != null) impactFlashImage.color = new Color(1f, 1f, 1f, 0f);
 
-            // Phase 3: Tension hold & pulse
+            // Phase 3: Chaotic Stand-off tension tremor & pulse
             float holdDuration = Mathf.Max(0.1f, totalDuration - slideDuration - slamDuration);
             elapsed = 0f;
             while (elapsed < holdDuration)
             {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / holdDuration);
-                float drift = Mathf.Sin(elapsed * 5f) * 6f;
-                float inward = progress * 22f;
-                if (playerCardRect != null) playerCardRect.anchoredPosition = pEnd + new Vector2(inward, drift * 0.4f);
-                if (enemyCardRect != null) enemyCardRect.anchoredPosition = eEnd + new Vector2(-inward, -drift * 0.4f);
+                float inward = progress * 34f;
+                Vector2 pTremor = Random.insideUnitCircle * 9f;
+                Vector2 eTremor = Random.insideUnitCircle * 9f;
+                if (playerCardRect != null)
+                {
+                    playerCardRect.anchoredPosition = pEnd + new Vector2(inward, 0f) + pTremor;
+                    playerCardRect.localRotation = Quaternion.Euler(0f, 0f, 8f + Mathf.Sin(elapsed * 30f) * 2f);
+                }
+                if (enemyCardRect != null)
+                {
+                    enemyCardRect.anchoredPosition = eEnd + new Vector2(-inward, 0f) + eTremor;
+                    enemyCardRect.localRotation = Quaternion.Euler(0f, 0f, -8f - Mathf.Sin(elapsed * 30f) * 2f);
+                }
                 if (vsBadgeRect != null)
                 {
-                    float pulse = 1f + Mathf.Sin(elapsed * 14f) * 0.06f;
+                    float pulse = 1.06f + Mathf.Sin(elapsed * 26f) * 0.12f;
                     vsBadgeRect.localScale = new Vector3(pulse, pulse, 1f);
+                    vsBadgeRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(elapsed * 22f) * 9f);
                 }
                 yield return null;
             }

@@ -14,6 +14,137 @@ namespace RPSClash.UI
         private static Sprite _webtoonLeftBorderSprite;
         private static Sprite _webtoonRightFillSprite;
         private static Sprite _webtoonRightBorderSprite;
+        private static Sprite _radialSpeedlinesSprite;
+        private static Sprite _spikyBurstSprite;
+        private static Sprite _jojoHudPlateSprite;
+
+        /// <summary>Manga radial speedlines with an open center; white so it can be tinted.</summary>
+        public static Sprite GetRadialSpeedlinesSprite()
+        {
+            if (_radialSpeedlinesSprite != null) return _radialSpeedlinesSprite;
+
+            const int size = 512;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var rng = new System.Random(1987);
+            const int lineCount = 120;
+            float[] widths = new float[lineCount];
+            float[] innerRadii = new float[lineCount];
+            for (int i = 0; i < lineCount; i++)
+            {
+                widths[i] = 0.25f + (float)rng.NextDouble() * 0.75f;
+                innerRadii[i] = 0.30f + (float)rng.NextDouble() * 0.30f;
+            }
+
+            float c = (size - 1) * 0.5f;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float angle01 = (Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) + 1f) % 1f;
+                    float slot = angle01 * lineCount;
+                    int idx = Mathf.FloorToInt(slot) % lineCount;
+                    float local = Mathf.Abs(slot - Mathf.Floor(slot) - 0.5f) * 2f;
+
+                    float halfWidthAtR = widths[idx] * Mathf.Clamp01((r - innerRadii[idx]) / 0.9f);
+                    float lineAlpha = Mathf.Clamp01((halfWidthAtR - local) * 6f);
+                    float radialFade = Mathf.Clamp01((r - innerRadii[idx]) * 3.5f);
+                    float a = lineAlpha * radialFade;
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            _radialSpeedlinesSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return _radialSpeedlinesSprite;
+        }
+
+        /// <summary>Spiky comic starburst (white fill) for shout / SFX badges.</summary>
+        public static Sprite GetSpikyBurstSprite()
+        {
+            if (_spikyBurstSprite != null) return _spikyBurstSprite;
+
+            const int size = 256;
+            const int spikes = 14;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var rng = new System.Random(777);
+            float[] spikeOuter = new float[spikes * 2];
+            for (int i = 0; i < spikes * 2; i++)
+            {
+                spikeOuter[i] = i % 2 == 0
+                    ? 0.88f + (float)rng.NextDouble() * 0.10f
+                    : 0.56f + (float)rng.NextDouble() * 0.10f;
+            }
+
+            float c = (size - 1) * 0.5f;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float angle01 = (Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) + 1f) % 1f;
+                    float slot = angle01 * spikes * 2f;
+                    int i0 = Mathf.FloorToInt(slot) % (spikes * 2);
+                    int i1 = (i0 + 1) % (spikes * 2);
+                    float t = slot - Mathf.Floor(slot);
+                    float edge = Mathf.Lerp(spikeOuter[i0], spikeOuter[i1], t);
+
+                    float a = Mathf.Clamp01((edge - r) * c * 0.6f);
+                    float ink = Mathf.Clamp01((edge - r) * c * 0.6f - 7f);
+                    byte shade = (byte)(Mathf.Lerp(20f, 255f, ink));
+                    pixels[y * size + x] = new Color32(shade, shade, shade, (byte)(a * 255f));
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            _spikyBurstSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return _spikyBurstSprite;
+        }
+
+        /// <summary>Slanted parallelogram HUD plate with a thick ink outline (white interior, tintable).</summary>
+        public static Sprite GetJojoHudPlateSprite()
+        {
+            if (_jojoHudPlateSprite != null) return _jojoHudPlateSprite;
+
+            Sprite fill;
+            Sprite border;
+            CreateComicQuadSprites(
+                new Vector2(0.02f, 0.06f),
+                new Vector2(0.90f, 0.06f),
+                new Vector2(0.98f, 0.94f),
+                new Vector2(0.10f, 0.94f),
+                inkThickness: 10f,
+                gutterThickness: 0f,
+                out fill,
+                out border);
+
+            Texture2D fillTex = fill.texture;
+            Texture2D borderTex = border.texture;
+            var composed = new Texture2D(fillTex.width, fillTex.height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color[] f = fillTex.GetPixels();
+            Color[] b = borderTex.GetPixels();
+            var outPixels = new Color[f.Length];
+            for (int i = 0; i < f.Length; i++)
+            {
+                Color fc = f[i];
+                Color bc = b[i];
+                float a = Mathf.Max(fc.a, bc.a);
+                Color rgb = Color.Lerp(Color.white, new Color(bc.r * 0.25f, bc.g * 0.25f, bc.b * 0.25f), bc.a);
+                outPixels[i] = new Color(rgb.r, rgb.g, rgb.b, a);
+            }
+            composed.SetPixels(outPixels);
+            composed.Apply();
+            _jojoHudPlateSprite = Sprite.Create(composed, new Rect(0, 0, composed.width, composed.height), new Vector2(0.5f, 0.5f));
+            return _jojoHudPlateSprite;
+        }
 
         public static Sprite GetSolidSprite()
         {
