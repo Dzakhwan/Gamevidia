@@ -39,11 +39,11 @@ namespace RPSClash.UI
         }
 
         private static readonly Vector2 WheelCenterOffset = new Vector2(18f, -68f);
-        private const float WheelRadius = 290f;
-        private const float WheelMidAngleDeg = 132f;
-        private const float WheelMaxArcSpanDeg = 54f;
-        private const float WheelAngleStepDeg = 13.5f;
-        private const float IdleWheelScale = 0.88f;
+        private const float WheelRadius = 335f;
+        private const float WheelMidAngleDeg = 128f;
+        private const float WheelMaxArcSpanDeg = 80f;
+        private const float WheelAngleStepDeg = 19f;
+        private const float IdleWheelScale = 0.66f;
         private const float HoverRadialPopOut = 116f;
         private const float HoverScale = 1.08f;
         private const float AnimSpeed = 16f;
@@ -169,7 +169,118 @@ namespace RPSClash.UI
 
         private void Update()
         {
+            PollPointerHover();
             AnimateCardFan();
+        }
+
+        private const float CardHalfWidth = 96f;
+        private const float CardHalfHeight = 128f;
+        private Canvas _rootCanvas;
+
+        /// <summary>
+        /// Stable hover detection: hit-tests the pointer against each card's RESTING pose (which never moves),
+        /// with hysteresis for the currently hovered card. This prevents the enter/exit flicker that happened
+        /// when a card popped away from under the pointer and neighbouring cards stole the hover.
+        /// </summary>
+        private void PollPointerHover()
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null) return;
+
+            if (!_inputEnabled || _choicePending)
+            {
+                if (_hoveredSlotIndex != -1)
+                {
+                    _hoveredSlotIndex = -1;
+                    UpdateCardSiblingOrder();
+                }
+                return;
+            }
+
+            if (_rootCanvas == null)
+            {
+                Canvas c = GetComponentInParent<Canvas>();
+                _rootCanvas = c != null ? c.rootCanvas : null;
+            }
+
+            RectTransform space = null;
+            for (int i = 0; i < cardSlots.Count && space == null; i++)
+            {
+                RectTransform r = GetSlotRect(cardSlots[i]);
+                if (r != null) space = r.parent as RectTransform;
+            }
+            if (space == null) return;
+
+            Camera cam = _rootCanvas != null && _rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? _rootCanvas.worldCamera
+                : null;
+            Vector2 screen = mouse.position.ReadValue();
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(space, screen, cam, out Vector2 local))
+            {
+                return;
+            }
+
+            // Slots are anchored to the bottom-right corner of the parent row.
+            Vector2 corner = new Vector2(space.rect.xMax, space.rect.yMin);
+            Vector2 p = local - corner;
+
+            int activeCount = GetActiveSlotCount();
+
+            // Hysteresis: keep the current card while the pointer stays inside its resting OR popped footprint.
+            if (_hoveredSlotIndex >= 0 && _hoveredSlotIndex < cardSlots.Count)
+            {
+                int vi = VisibleIndexOf(_hoveredSlotIndex);
+                if (vi >= 0 &&
+                    (PointInCardPose(p, vi, activeCount, false) || PointInCardPose(p, vi, activeCount, true)))
+                {
+                    return;
+                }
+            }
+
+            // Otherwise pick the top-most card (highest index draws on top) whose resting footprint contains the pointer.
+            int found = -1;
+            int visible = 0;
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot == null || !slot.slotRoot.activeSelf) continue;
+                if (PointInCardPose(p, visible, activeCount, false))
+                {
+                    found = i;
+                }
+                visible++;
+            }
+
+            if (found != _hoveredSlotIndex)
+            {
+                _hoveredSlotIndex = found;
+                UpdateCardSiblingOrder();
+            }
+        }
+
+        private int VisibleIndexOf(int slotIndex)
+        {
+            int visible = 0;
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                CardSlotUI slot = cardSlots[i];
+                if (slot?.slotRoot == null || !slot.slotRoot.activeSelf) continue;
+                if (i == slotIndex) return visible;
+                visible++;
+            }
+            return -1;
+        }
+
+        private static bool PointInCardPose(Vector2 p, int visibleIndex, int activeCount, bool hovered)
+        {
+            ComputeWheelPose(visibleIndex, activeCount, hovered, out Vector2 pos, out float rotZ, out float scale);
+            Vector2 d = p - pos;
+            float rad = -rotZ * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            float x = (d.x * cos - d.y * sin) / Mathf.Max(0.01f, scale);
+            float y = (d.x * sin + d.y * cos) / Mathf.Max(0.01f, scale);
+            return Mathf.Abs(x) <= CardHalfWidth && Mathf.Abs(y) <= CardHalfHeight;
         }
 
         public void SetHoveredSlot(int slotIndex)

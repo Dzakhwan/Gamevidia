@@ -4,7 +4,10 @@ using UnityEngine.EventSystems;
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Forwards pointer enter/exit events from a fanned hand card slot to <see cref="ActionCommandDock"/>.
+    /// Legacy pointer enter/exit forwarder for a hand card slot.
+    /// Hover is now resolved by <see cref="ActionCommandDock"/> via a stable per-frame hit-test against each card's
+    /// resting pose, so these callbacks intentionally do nothing (they used to cause flicker when cards popped out
+    /// from under the pointer and overlapped neighbours). The component is kept so existing scene references stay valid.
     /// </summary>
     public sealed class CardSlotHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
@@ -19,12 +22,10 @@ namespace RPSClash.UI
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            ownerDock?.SetHoveredSlot(slotIndex);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            ownerDock?.ClearHoveredSlot(slotIndex);
         }
     }
 }
