@@ -131,7 +131,6 @@ namespace RPSClash.UI
 
             if (isHovered)
             {
-                // Clamp inside the bottom-right corner viewport so description and X DISCARD are unobstructed.
                 anchoredPos.x = Mathf.Min(anchoredPos.x, -132f);
                 anchoredPos.y = Mathf.Max(anchoredPos.y, 166f);
                 zRotation = (angleDeg - 90f) * 0.22f;
@@ -221,8 +220,8 @@ namespace RPSClash.UI
             }
 
             // Slots are anchored to the bottom-right corner of the parent row.
-            Vector2 corner = new Vector2(space.rect.xMax, space.rect.yMin);
-            Vector2 p = local - corner;
+            Vector2 anchorRef = new Vector2(space.rect.xMax, space.rect.yMin);
+            Vector2 p = local - anchorRef;
 
             int activeCount = GetActiveSlotCount();
 
@@ -794,6 +793,7 @@ namespace RPSClash.UI
                 rect.anchorMin = new Vector2(1f, 0f);
                 rect.anchorMax = new Vector2(1f, 0f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(CardHalfWidth * 2f, CardHalfHeight * 2f);
             }
         }
 

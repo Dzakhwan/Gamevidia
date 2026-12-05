@@ -38,6 +38,7 @@ namespace RPSClash.UI
         private int _aiLevel = 1;
         private Vector2 _panelBasePos;
         private bool _baseCaptured;
+        private bool _jojoStyled;
         private Coroutine _shakeRoutine;
 
         private void OnEnable()
@@ -59,6 +60,7 @@ namespace RPSClash.UI
         {
             SetVisualActive(true);
             CaptureBase();
+            ApplyJojoStyle();
             _playerModifiers = playerModifiers ?? new ClashModifiers();
             _aiLevel = Mathf.Max(1, aiLevel);
 
@@ -74,8 +76,8 @@ namespace RPSClash.UI
 
             if (spacePromptText != null)
             {
-                spacePromptText.text = "[ MASH SPACE! ]";
-                spacePromptText.color = new Color(1f, 0.90f, 0.25f, 1f);
+                spacePromptText.text = "[ ORA ORA!! MASH SPACE! ]";
+                spacePromptText.color = new Color(1f, 0.88f, 0.18f, 1f);
                 spacePromptText.transform.localScale = Vector3.one;
             }
 
@@ -288,13 +290,61 @@ namespace RPSClash.UI
             _shakeRoutine = StartCoroutine(TapPulseAndShakeRoutine());
         }
 
+        private void ApplyJojoStyle()
+        {
+            if (_jojoStyled) return;
+            _jojoStyled = true;
+
+            if (panelRect != null)
+            {
+                Image bg = panelRect.GetComponent<Image>();
+                if (bg != null)
+                {
+                    bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                    bg.type = Image.Type.Simple;
+                    bg.color = new Color(0.11f, 0.07f, 0.19f, 0.96f);
+                }
+                panelRect.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            }
+
+            EnsureTextFx(titleText, new Color(1f, 0.18f, 0.72f, 0.9f));
+            EnsureTextFx(countdownText, new Color(0.20f, 0.92f, 1f, 0.9f));
+            EnsureTextFx(spacePromptText, new Color(0.55f, 0.12f, 0.85f, 0.95f));
+            EnsureTextFx(clashResultText, new Color(0.05f, 0.04f, 0.08f, 1f));
+        }
+
+        private static void EnsureTextFx(Text txt, Color shadowColor)
+        {
+            if (txt == null) return;
+            txt.fontStyle = FontStyle.BoldAndItalic;
+            var ol = txt.GetComponent<Outline>() ?? txt.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0.04f, 0.02f, 0.06f, 1f);
+            ol.effectDistance = new Vector2(2.5f, -2.5f);
+            Shadow sh = null;
+            foreach (Shadow s in txt.GetComponents<Shadow>())
+            {
+                if (!(s is Outline)) { sh = s; break; }
+            }
+            if (sh == null) sh = txt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = shadowColor;
+            sh.effectDistance = new Vector2(4f, -3f);
+        }
+
         private IEnumerator TapPulseAndShakeRoutine()
         {
-            if (spacePromptText != null) spacePromptText.transform.localScale = new Vector3(1.16f, 1.16f, 1f);
-            if (panelRect != null) panelRect.anchoredPosition = _panelBasePos + (Random.insideUnitCircle * 6f);
-            yield return new WaitForSeconds(0.05f);
+            if (spacePromptText != null) spacePromptText.transform.localScale = new Vector3(1.26f, 1.26f, 1f);
+            if (panelRect != null)
+            {
+                panelRect.anchoredPosition = _panelBasePos + (Random.insideUnitCircle * 12f);
+                panelRect.localRotation = Quaternion.Euler(0f, 0f, -1.5f + Random.Range(-2.5f, 2.5f));
+            }
+            yield return new WaitForSeconds(0.055f);
             if (spacePromptText != null) spacePromptText.transform.localScale = Vector3.one;
-            if (panelRect != null) panelRect.anchoredPosition = _panelBasePos;
+            if (panelRect != null)
+            {
+                panelRect.anchoredPosition = _panelBasePos;
+                panelRect.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            }
         }
     }
 }

@@ -67,8 +67,21 @@ namespace RPSClash.UI
                 aiCardTitleText.text = $"OPPONENT\n{aiAction.ToString().ToUpperInvariant()}\nLv.{aiLevel}";
             }
 
-            if (playerCardBg != null) playerCardBg.color = GetActionColor(playerAction);
-            if (aiCardBg != null) aiCardBg.color = GetActionColor(aiAction);
+            if (playerCardBg != null)
+            {
+                playerCardBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                playerCardBg.type = Image.Type.Simple;
+                playerCardBg.color = GetActionColor(playerAction);
+            }
+            if (aiCardBg != null)
+            {
+                aiCardBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                aiCardBg.type = Image.Type.Simple;
+                aiCardBg.color = GetActionColor(aiAction);
+            }
+            EnsureTextFx(playerCardTitleText, new Color(0.04f, 0.02f, 0.06f, 1f));
+            EnsureTextFx(aiCardTitleText, new Color(0.04f, 0.02f, 0.06f, 1f));
+            EnsureTextFx(bannerText, new Color(0.24f, 0.06f, 0.36f, 0.95f));
             ApplyHandIcon(playerHandIconImage, playerAction, playerLevel);
             ApplyHandIcon(aiHandIconImage, aiAction, aiLevel);
 
@@ -244,6 +257,23 @@ namespace RPSClash.UI
                 }
                 yield return null;
             }
+        }
+
+        private static void EnsureTextFx(Text txt, Color shadowColor)
+        {
+            if (txt == null) return;
+            txt.fontStyle = FontStyle.BoldAndItalic;
+            var ol = txt.GetComponent<Outline>() ?? txt.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0.04f, 0.02f, 0.06f, 1f);
+            ol.effectDistance = new Vector2(2.5f, -2.5f);
+            Shadow sh = null;
+            foreach (Shadow s in txt.GetComponents<Shadow>())
+            {
+                if (!(s is Outline)) { sh = s; break; }
+            }
+            if (sh == null) sh = txt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = shadowColor;
+            sh.effectDistance = new Vector2(4f, -3f);
         }
 
         private static Color GetActionColor(ActionType action)

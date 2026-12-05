@@ -408,7 +408,7 @@ namespace RPSClash.Editor
                 SerializedProperty targetHProp = so.FindProperty("targetHeight");
                 if (targetHProp != null)
                 {
-                    targetHProp.floatValue = isPlayer ? 4.95f : 2.80f;
+                    targetHProp.floatValue = isPlayer ? 5.55f : 2.65f;
                 }
                 Transform bodyTr = root.transform.Find("Body");
                 if (bodyTr != null)
@@ -444,7 +444,7 @@ namespace RPSClash.Editor
                             badgeRect.anchorMin = new Vector2(0.5f, 0f);
                             badgeRect.anchorMax = new Vector2(0.5f, 0f);
                             badgeRect.pivot = new Vector2(0.5f, 0.5f);
-                            badgeRect.anchoredPosition = isPlayer ? new Vector2(95f, 495f) : new Vector2(0f, 320f);
+                            badgeRect.anchoredPosition = isPlayer ? new Vector2(95f, 555f) : new Vector2(0f, 305f);
                             badgeRect.sizeDelta = new Vector2(Mathf.Max(badgeRect.sizeDelta.x, 204f), Mathf.Max(badgeRect.sizeDelta.y, 48f));
                         }
 
@@ -519,7 +519,7 @@ namespace RPSClash.Editor
             rect.anchorMin = new Vector2(0.5f, 0f);
             rect.anchorMax = new Vector2(0.5f, 0f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = isPlayer ? new Vector2(165f, 390f) : new Vector2(-150f, 270f);
+            rect.anchoredPosition = isPlayer ? new Vector2(175f, 445f) : new Vector2(-145f, 250f);
             rect.sizeDelta = new Vector2(112f, 112f);
 
             var bgImg = bubbleObj.GetComponent<Image>();
@@ -1119,13 +1119,13 @@ namespace RPSClash.Editor
                 Transform playerTr = characters != null ? characters.Find("PlayerCharacter") : null;
                 if (playerTr != null)
                 {
-                    playerTr.position = new Vector3(-4.85f, -3.85f, 0f);
+                    playerTr.position = new Vector3(-4.95f, -4.10f, 0f);
                     CharacterView pChar = playerTr.GetComponent<CharacterView>();
                     if (pChar != null)
                     {
                         var soP = new SerializedObject(pChar);
                         SerializedProperty pH = soP.FindProperty("targetHeight");
-                        if (pH != null) pH.floatValue = 4.95f;
+                        if (pH != null) pH.floatValue = 5.55f;
                         soP.ApplyModifiedPropertiesWithoutUndo();
                         EditorUtility.SetDirty(pChar);
                     }
@@ -1135,13 +1135,13 @@ namespace RPSClash.Editor
                 Transform enemyTr = characters != null ? characters.Find("EnemyCharacter") : null;
                 if (enemyTr != null)
                 {
-                    enemyTr.position = new Vector3(3.55f, -2.55f, 0f);
+                    enemyTr.position = new Vector3(3.25f, -3.35f, 0f);
                     CharacterView eChar = enemyTr.GetComponent<CharacterView>();
                     if (eChar != null)
                     {
                         var soE = new SerializedObject(eChar);
                         SerializedProperty eH = soE.FindProperty("targetHeight");
-                        if (eH != null) eH.floatValue = 2.80f;
+                        if (eH != null) eH.floatValue = 2.65f;
                         soE.ApplyModifiedPropertiesWithoutUndo();
                         EditorUtility.SetDirty(eChar);
                     }
@@ -1151,8 +1151,8 @@ namespace RPSClash.Editor
                 Transform pPlatTr = arena != null ? arena.Find("PlayerPlatform") : null;
                 if (pPlatTr != null)
                 {
-                    pPlatTr.position = new Vector3(-4.85f, -3.85f, 0f);
-                    pPlatTr.localScale = new Vector3(4.5f, 0.80f, 1f);
+                    pPlatTr.position = new Vector3(-4.95f, -4.10f, 0f);
+                    pPlatTr.localScale = new Vector3(4.9f, 0.86f, 1f);
                     SpriteRenderer sr = pPlatTr.GetComponent<SpriteRenderer>();
                     if (sr != null) sr.color = groundShadow;
                     EditorUtility.SetDirty(pPlatTr.gameObject);
@@ -1161,8 +1161,8 @@ namespace RPSClash.Editor
                 Transform ePlatTr = arena != null ? arena.Find("EnemyPlatform") : null;
                 if (ePlatTr != null)
                 {
-                    ePlatTr.position = new Vector3(3.55f, -2.55f, 0f);
-                    ePlatTr.localScale = new Vector3(2.65f, 0.50f, 1f);
+                    ePlatTr.position = new Vector3(3.25f, -3.35f, 0f);
+                    ePlatTr.localScale = new Vector3(2.55f, 0.48f, 1f);
                     SpriteRenderer sr = ePlatTr.GetComponent<SpriteRenderer>();
                     if (sr != null) sr.color = groundShadow;
                     EditorUtility.SetDirty(ePlatTr.gameObject);
@@ -1224,6 +1224,7 @@ namespace RPSClash.Editor
                             cardRt.anchorMin = new Vector2(1f, 0f);
                             cardRt.anchorMax = new Vector2(1f, 0f);
                             cardRt.pivot = new Vector2(0.5f, 0.5f);
+                            cardRt.sizeDelta = new Vector2(192f, 256f);
                             ActionCommandDock.ComputeWheelPose(i, rowRt.childCount, false, out Vector2 pos, out float rotZ, out float scale);
                             cardRt.anchoredPosition = pos;
                             cardRt.localRotation = Quaternion.Euler(0f, 0f, rotZ);
@@ -1296,6 +1297,97 @@ namespace RPSClash.Editor
                 soFx.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(fxView);
             }
+
+            WirePauseMenu(uiRoot, hud);
+        }
+
+        private static void WirePauseMenu(GameObject uiRoot, Transform hud)
+        {
+            if (uiRoot == null) return;
+
+            Button pauseBtn = null;
+            if (hud != null)
+            {
+                Transform existingBtn = hud.Find("PauseButton");
+                GameObject btnObj;
+                if (existingBtn != null)
+                {
+                    btnObj = existingBtn.gameObject;
+                }
+                else
+                {
+                    btnObj = new GameObject("PauseButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+                    btnObj.transform.SetParent(hud, false);
+                }
+
+                btnObj.SetActive(true);
+                var btnRt = btnObj.GetComponent<RectTransform>();
+                btnRt.anchorMin = new Vector2(0.02f, 0.89f);
+                btnRt.anchorMax = new Vector2(0.075f, 0.96f);
+                btnRt.offsetMin = Vector2.zero;
+                btnRt.offsetMax = Vector2.zero;
+
+                var btnImg = btnObj.GetComponent<Image>();
+                btnImg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                btnImg.color = new Color(0.14f, 0.10f, 0.24f, 0.92f);
+
+                pauseBtn = btnObj.GetComponent<Button>();
+                pauseBtn.targetGraphic = btnImg;
+
+                Transform labelTr = btnObj.transform.Find("Label");
+                GameObject lblObj = labelTr != null
+                    ? labelTr.gameObject
+                    : new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                if (labelTr == null) lblObj.transform.SetParent(btnObj.transform, false);
+
+                var lblRt = lblObj.GetComponent<RectTransform>();
+                lblRt.anchorMin = Vector2.zero;
+                lblRt.anchorMax = Vector2.one;
+                lblRt.offsetMin = Vector2.zero;
+                lblRt.offsetMax = Vector2.zero;
+
+                var lblTxt = lblObj.GetComponent<Text>();
+                lblTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                lblTxt.fontSize = 24;
+                lblTxt.fontStyle = FontStyle.BoldAndItalic;
+                lblTxt.alignment = TextAnchor.MiddleCenter;
+                lblTxt.color = new Color(1f, 0.88f, 0.22f, 1f);
+                lblTxt.text = "||";
+                lblTxt.raycastTarget = false;
+                EditorUtility.SetDirty(btnObj);
+            }
+
+            Transform popupCanvas = uiRoot.transform.Find("PopupCanvas");
+            if (popupCanvas == null) return;
+
+            Transform existingPause = popupCanvas.Find("PauseMenuView");
+            GameObject pauseObj;
+            if (existingPause != null)
+            {
+                pauseObj = existingPause.gameObject;
+            }
+            else
+            {
+                pauseObj = new GameObject("PauseMenuView", typeof(RectTransform), typeof(PauseMenuView));
+                pauseObj.transform.SetParent(popupCanvas, false);
+            }
+
+            pauseObj.SetActive(true);
+            var pauseRt = pauseObj.GetComponent<RectTransform>();
+            pauseRt.anchorMin = Vector2.zero;
+            pauseRt.anchorMax = Vector2.one;
+            pauseRt.offsetMin = Vector2.zero;
+            pauseRt.offsetMax = Vector2.zero;
+
+            var pauseView = pauseObj.GetComponent<PauseMenuView>();
+            if (pauseView == null) pauseView = pauseObj.AddComponent<PauseMenuView>();
+
+            var flow = Object.FindFirstObjectByType<GameFlowController>(FindObjectsInactive.Include);
+            var so = new SerializedObject(pauseView);
+            if (flow != null) AssignPropertyIfPresent(so, "gameFlow", flow);
+            if (pauseBtn != null) AssignPropertyIfPresent(so, "hudPauseButton", pauseBtn);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pauseView);
         }
 
         private static void ConfigureMinimalistHudPlate(Transform plateTr, Vector2 anchorMin, Vector2 anchorMax)
