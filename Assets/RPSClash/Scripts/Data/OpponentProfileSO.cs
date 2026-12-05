@@ -71,6 +71,32 @@ namespace RPSClash.Data
             return new ActionSet(rockLevel, paperLevel, scissorsLevel);
         }
 
+        /// <summary>
+        /// Creates a runtime scaled clone of this opponent for Endless Mode stages.
+        /// Keeps all sprites, AnimatorController, portraits, and dialogues intact while
+        /// scaling HP, action levels, and Clash tap counts per stage cycle.
+        /// </summary>
+        public OpponentProfileSO CreateEndlessVariant(int stageNumber, int cycle)
+        {
+            OpponentProfileSO clone = Instantiate(this);
+            clone.name = $"{opponentName}_Endless_S{stageNumber}";
+            clone.stageTitle = $"Stage {stageNumber}";
+
+            if (cycle > 0)
+            {
+                clone.opponentName = $"{opponentName} +{cycle}";
+                clone.targetWins = Mathf.Min(8, targetWins + (stageNumber - 1) / 2);
+                clone.rockLevel = Mathf.Clamp(rockLevel + cycle, 1, 3);
+                clone.paperLevel = Mathf.Clamp(paperLevel + cycle, 1, 3);
+                clone.scissorsLevel = Mathf.Clamp(scissorsLevel + cycle, 1, 3);
+                clone.rawClashInputsMin = rawClashInputsMin + cycle * 2;
+                clone.rawClashInputsMax = rawClashInputsMax + cycle * 2;
+                clone.difficulty = cycle >= 2 ? AIDifficulty.Hard : AIDifficulty.Medium;
+            }
+
+            return clone;
+        }
+
         public ClashModifiers BuildClashModifiers(GameBalanceConfigSO balance)
         {
             float minInterval = balance != null ? balance.baseMinInputInterval : ClashModifiers.DefaultMinInputInterval;

@@ -40,6 +40,7 @@ namespace RPSClash.Editor
         private const string PlayerPrefabPath = "Assets/RPSClash/Prefabs/World/PlayerCharacter.prefab";
         private const string EnemyPrefabPath = "Assets/RPSClash/Prefabs/World/EnemyCharacter.prefab";
         private const string GameplayScenePath = "Assets/RPSClash/Scenes/Gameplay.unity";
+        private const string MainMenuScenePath = "Assets/RPSClash/Scenes/MainMenu.unity";
         private const string AnimationsRoot = "Assets/RPSClash/Animations";
         private const string BaseAnimDir = AnimationsRoot + "/Base";
         private const string PlayerAnimDir = AnimationsRoot + "/Player";
@@ -155,6 +156,7 @@ namespace RPSClash.Editor
         [MenuItem("RPS Clash/Wire Art Into Prefabs And Gameplay Scene")]
         public static void WireArtIntoPrefabsAndGameplayScene()
         {
+            SetupMainMenuModes();
             WireCharacterPrefab(PlayerPrefabPath, isPlayer: true);
             WireCharacterPrefab(EnemyPrefabPath, isPlayer: false);
 
@@ -1344,6 +1346,82 @@ namespace RPSClash.Editor
             }
 
             EditorUtility.SetDirty(plateTr.gameObject);
+        }
+
+        [MenuItem("RPS Clash/Setup Main Menu Modes")]
+        public static void SetupMainMenuModes()
+        {
+            if (!File.Exists(MainMenuScenePath))
+            {
+                Debug.LogWarning($"[RPS Clash] MainMenu scene not found at {MainMenuScenePath}");
+                return;
+            }
+
+            Scene menuScene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+            var menuView = Object.FindFirstObjectByType<MainMenuView>(FindObjectsInactive.Include);
+            if (menuView != null)
+            {
+                Transform playTr = menuView.transform.Find("PlayButton");
+                if (playTr is RectTransform storyRt)
+                {
+                    storyRt.anchorMin = new Vector2(0.24f, 0.37f);
+                    storyRt.anchorMax = new Vector2(0.485f, 0.48f);
+                    storyRt.offsetMin = Vector2.zero;
+                    storyRt.offsetMax = Vector2.zero;
+
+                    Text storyLabel = playTr.Find("Label")?.GetComponent<Text>();
+                    if (storyLabel != null)
+                    {
+                        storyLabel.text = "STORY MODE";
+                    }
+
+                    Transform endlessTr = menuView.transform.Find("EndlessButton");
+                    GameObject endlessObj;
+                    if (endlessTr != null)
+                    {
+                        endlessObj = endlessTr.gameObject;
+                    }
+                    else
+                    {
+                        endlessObj = Object.Instantiate(playTr.gameObject, menuView.transform, false);
+                        endlessObj.name = "EndlessButton";
+                        endlessObj.transform.SetSiblingIndex(playTr.GetSiblingIndex() + 1);
+                    }
+
+                    if (endlessObj.transform is RectTransform endlessRt)
+                    {
+                        endlessRt.anchorMin = new Vector2(0.515f, 0.37f);
+                        endlessRt.anchorMax = new Vector2(0.76f, 0.48f);
+                        endlessRt.offsetMin = Vector2.zero;
+                        endlessRt.offsetMax = Vector2.zero;
+                    }
+
+                    Text endlessLabel = endlessObj.transform.Find("Label")?.GetComponent<Text>();
+                    if (endlessLabel != null)
+                    {
+                        endlessLabel.text = "ENDLESS MODE";
+                    }
+
+                    Image endlessImg = endlessObj.GetComponent<Image>();
+                    if (endlessImg != null)
+                    {
+                        endlessImg.color = new Color(0.52f, 0.24f, 0.72f, 1f);
+                    }
+
+                    var so = new SerializedObject(menuView);
+                    AssignPropertyIfPresent(so, "storyButton", playTr.GetComponent<Button>());
+                    AssignPropertyIfPresent(so, "storyButtonImage", playTr.GetComponent<Image>());
+                    AssignPropertyIfPresent(so, "endlessButton", endlessObj.GetComponent<Button>());
+                    AssignPropertyIfPresent(so, "endlessButtonImage", endlessImg);
+                    AssignPropertyIfPresent(so, "playButton", playTr.GetComponent<Button>());
+                    AssignPropertyIfPresent(so, "playButtonImage", playTr.GetComponent<Image>());
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(menuView);
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(menuScene);
+            EditorSceneManager.SaveScene(menuScene);
         }
 
         private static T CreateOrLoadAsset<T>(string assetPath) where T : ScriptableObject

@@ -22,6 +22,7 @@ namespace RPSClash.Data
         public GameEventChannelSO onStageFinishedChannel;
 
         [Header("Live Tournament State (Inspector Readout)")]
+        [SerializeField] private GameMode activeGameMode = GameMode.Story;
         [SerializeField] private int currentStageIndex;
         [SerializeField] private int roundNumber = 1;
         [SerializeField] private int playerWins;
@@ -49,6 +50,7 @@ namespace RPSClash.Data
         private CardProgression _cardProgression;
         private Wallet _wallet = new Wallet();
 
+        public GameMode ActiveGameMode => activeGameMode;
         public int CurrentStageIndex => currentStageIndex;
         public ActionSet PlayerActions => _playerActions;
         public CardProgression CardProgression => _cardProgression ??= new CardProgression(_playerActions);
@@ -67,6 +69,11 @@ namespace RPSClash.Data
             if (roundResolved != null) onRoundResolvedChannel = roundResolved;
             if (upgradeApplied != null) onUpgradeAppliedChannel = upgradeApplied;
             if (stageFinished != null) onStageFinishedChannel = stageFinished;
+        }
+
+        public void SetGameMode(GameMode mode)
+        {
+            activeGameMode = mode;
         }
 
         public void ResetTournament(
@@ -172,7 +179,7 @@ namespace RPSClash.Data
         public bool ShouldOfferUpgradeAfterCurrentStage(int totalStages) =>
             _currentMatch != null
             && _currentMatch.IsPlayerStageWinner
-            && currentStageIndex < totalStages - 1;
+            && (activeGameMode == GameMode.Endless || currentStageIndex < totalStages - 1);
 
         private void SyncInspectorFields()
         {

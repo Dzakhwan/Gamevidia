@@ -8,10 +8,14 @@ namespace RPSClash.UI
     public sealed class MainMenuView : MonoBehaviour
     {
         [Header("Events")]
+        [SerializeField] private UnityEvent onStoryClicked = new UnityEvent();
+        [SerializeField] private UnityEvent onEndlessClicked = new UnityEvent();
         [SerializeField] private UnityEvent onPlayClicked = new UnityEvent();
         [SerializeField] private UnityEvent onMuteToggled = new UnityEvent();
         [SerializeField] private UnityEvent onExitClicked = new UnityEvent();
 
+        public UnityEvent OnStoryClicked => onStoryClicked;
+        public UnityEvent OnEndlessClicked => onEndlessClicked;
         public UnityEvent OnPlayClicked => onPlayClicked;
         public UnityEvent OnMuteToggled => onMuteToggled;
         public UnityEvent OnExitClicked => onExitClicked;
@@ -23,6 +27,10 @@ namespace RPSClash.UI
         [SerializeField] private Text taglineText;
 
         [Header("Buttons")]
+        [SerializeField] private Button storyButton;
+        [SerializeField] private Image storyButtonImage;
+        [SerializeField] private Button endlessButton;
+        [SerializeField] private Image endlessButtonImage;
         [SerializeField] private Button playButton;
         [SerializeField] private Image playButtonImage;
         [SerializeField] private Button muteButton;
@@ -81,7 +89,9 @@ namespace RPSClash.UI
                 taglineText.color = theme.taglineColor;
             }
 
-            ApplyButtonStyle(playButtonImage, theme.playButtonSprite, theme.playButtonColor);
+            ApplyButtonStyle(storyButtonImage != null ? storyButtonImage : playButtonImage, theme.playButtonSprite, theme.playButtonColor);
+            Color endlessColor = Color.Lerp(theme.playButtonColor, new Color(0.56f, 0.24f, 0.78f, 1f), 0.75f);
+            ApplyButtonStyle(endlessButtonImage, theme.playButtonSprite, endlessColor);
             ApplyButtonStyle(muteButtonImage, theme.muteButtonSprite, theme.muteButtonColor);
             ApplyButtonStyle(exitButtonImage, theme.exitButtonSprite, theme.exitButtonColor);
         }
@@ -122,7 +132,19 @@ namespace RPSClash.UI
 
         private void WireButtons()
         {
-            if (playButton != null)
+            if (storyButton != null)
+            {
+                storyButton.onClick.RemoveAllListeners();
+                storyButton.onClick.AddListener(() => onStoryClicked?.Invoke());
+            }
+
+            if (endlessButton != null)
+            {
+                endlessButton.onClick.RemoveAllListeners();
+                endlessButton.onClick.AddListener(() => onEndlessClicked?.Invoke());
+            }
+
+            if (playButton != null && playButton != storyButton)
             {
                 playButton.onClick.RemoveAllListeners();
                 playButton.onClick.AddListener(() => onPlayClicked?.Invoke());

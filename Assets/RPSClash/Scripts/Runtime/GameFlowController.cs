@@ -107,7 +107,7 @@ namespace RPSClash.Runtime
         {
             if (startTournamentOnStart)
             {
-                StartTournament();
+                StartTournament(GameModeSelection.SelectedMode);
             }
             else
             {
@@ -131,7 +131,14 @@ namespace RPSClash.Runtime
 
         public void StartTournament()
         {
+            StartTournament(GameModeSelection.SelectedMode);
+        }
+
+        public void StartTournament(GameMode mode)
+        {
             EnsureDefaultData();
+            GameModeSelection.SelectedMode = mode;
+            tournamentState.SetGameMode(mode);
             _aiDecisionEngine.Configure(balanceConfig.BuildAIMLConfig());
             tournamentState.ResetTournament(ClashModifiers.DefaultMaxValidInputs, balanceConfig.baseMinInputInterval);
             _aiDecisionEngine.ResetHistory();
@@ -189,7 +196,7 @@ namespace RPSClash.Runtime
             CurrentState = GameState.PreparingMatch;
             clashController.StopAndReset();
 
-            OpponentProfileSO opponent = _stage.BeginStage(stageIndex, balanceConfig);
+            OpponentProfileSO opponent = _stage.BeginStage(stageIndex, balanceConfig, tournamentState.ActiveGameMode);
             _aiDecisionEngine.ResetHistory();
             _hasPendingRoundForAI = false;
 
@@ -578,7 +585,7 @@ namespace RPSClash.Runtime
         private void HandleResultPrimaryAction()
         {
             if (CurrentState != GameState.GameOver && CurrentState != GameState.TournamentVictory) return;
-            StartTournament();
+            StartTournament(tournamentState != null ? tournamentState.ActiveGameMode : GameModeSelection.SelectedMode);
         }
 
         private void HandleResultMainMenu()
@@ -592,12 +599,19 @@ namespace RPSClash.Runtime
             CurrentState = GameState.GameOver;
             HideAllOverlays();
 
+            bool isEndless = tournamentState != null && tournamentState.ActiveGameMode == GameMode.Endless;
+            string summary = isEndless
+                ? $"ENDLESS MODE — Reached Stage {tournamentState.CurrentStageIndex + 1} (Cleared: {tournamentState.CurrentStageIndex})\n" +
+                  $"Eliminated by {_stage.CurrentOpponent.opponentName}.\n" +
+                  $"Your Actions: {tournamentState.PlayerActions.FormatCompact()}"
+                : $"Eliminated by {_stage.CurrentOpponent.opponentName} on {_stage.CurrentOpponent.stageTitle}.\n" +
+                  $"Your Actions: {tournamentState.PlayerActions.FormatCompact()}";
+
             eventChannels.onResultScreenRequestedChannel?.Raise(new ResultScreenPayload(
-                "DEFEAT",
-                $"Eliminated by {_stage.CurrentOpponent.opponentName} on {_stage.CurrentOpponent.stageTitle}.\n" +
-                $"Your Actions: {tournamentState.PlayerActions.FormatCompact()}",
+                isEndless ? $"STAGE {tournamentState.CurrentStageIndex + 1} DEFEAT" : "DEFEAT",
+                summary,
                 new Color(0.96f, 0.34f, 0.34f, 1f),
-                "TRY AGAIN"));
+                isEndless ? "RETRY ENDLESS" : "TRY AGAIN"));
         }
 
         private void EnterTournamentVictory()
