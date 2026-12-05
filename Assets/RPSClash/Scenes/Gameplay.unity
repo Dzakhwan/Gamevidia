@@ -5457,6 +5457,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 60fcfda71df7b9f4f9ee61ef1bf0b188, type: 2}
   - {fileID: 11400000, guid: f40f1bf4e1174df4097f4dc34aceabf0, type: 2}
   - {fileID: 11400000, guid: 4f244564fd7936c478bb6c0d215401ad, type: 2}
+  - {fileID: 11400000, guid: 83eff661fe883c04e8aed3d8017f84eb, type: 2}
   upgradePool:
   - {fileID: 11400000, guid: 9a735adb018310543994d3135a970f33, type: 2}
   - {fileID: 11400000, guid: 5cb8c54a5a0a10645a7b108230adc6ed, type: 2}

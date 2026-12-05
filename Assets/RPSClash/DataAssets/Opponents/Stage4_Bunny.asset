@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: Stage4_Bunny
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Bunny
+  stageTitle: Stage 4
+  difficulty: 2
+  themeColor: {r: 0.70815814, g: 0.34901962, b: 0.7490196, a: 1}
+  targetWins: 8
+  eliminationLosses: 7
+  rockLevel: 1
+  paperLevel: 1
+  scissorsLevel: 1
+  rawClashInputsMin: 6
+  rawClashInputsMax: 9
+  startingUpgrades: []
+  introDialogue: Hehe... this should be easy. I always pick Rock!
+  winRoundDialogue: Ha! Didn't see that coming, did you?
+  loseRoundDialogue: Whoa! Lucky shot!
+  clashStartDialogue: Same move?! Let's settle this in a CLASH!
+  defeatDialogue: No way... I got outplayed!
+  idleSprite: {fileID: 0}
+  confidentSprite: {fileID: 0}
+  surprisedSprite: {fileID: 0}
+  happySprite: {fileID: 0}
+  angrySprite: {fileID: 0}
+  defeatedSprite: {fileID: 0}
+  laughSprite: {fileID: 0}
+  animatorController: {fileID: 22100000, guid: 41b4adf9b6fea0b41bd8901e9fc5f8fc, type: 2}
+  idleFrames:
+  - {fileID: -768075580349824612, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  - {fileID: -3220244736761671205, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  - {fileID: 6527409663757796524, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  - {fileID: 1527968352936770939, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  idleFramesPerSecond: 6
+  rockActionFrames:
+  - {fileID: 3429340599521698016, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  - {fileID: 2576978288195749105, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  - {fileID: -7637830976467019715, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  - {fileID: -7628660843307966869, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  paperActionFrames:
+  - {fileID: -5363769600337763485, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  - {fileID: -46373425865966452, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  - {fileID: -2948238633019698137, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  - {fileID: 8764315174609283606, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  scissorsActionFrames:
+  - {fileID: -6580235748895992993, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  - {fileID: 7528101383234200330, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  - {fileID: 8581922666589699410, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  - {fileID: 4923342474182740587, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  winPoseSprite: {fileID: 0}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 0
+  laughAudioClip: {fileID: 0}
