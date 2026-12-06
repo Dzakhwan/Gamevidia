@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
@@ -36,6 +37,12 @@ namespace RPSClash.UI
         [SerializeField] private Image aiHandIconImage;
 
         private Coroutine _animRoutine;
+        private Coroutine _peekRoutine;
+        private GameObject _skillBadgePanel;
+        private Text _skillBadgeText;
+        private GameObject _peekPanel;
+        private Text _peekHeaderText;
+        private readonly List<(GameObject root, Image bg, Image icon, Text label)> _peekSlots = new List<(GameObject, Image, Image, Text)>();
 
         private void OnEnable()
         {
@@ -53,9 +60,13 @@ namespace RPSClash.UI
             ActionType aiAction,
             int aiLevel,
             MatchOutcome outcome,
-            bool isReversed = false)
+            bool isReversed = false,
+            bool guardActive = false,
+            ActionType? lockedEnemyAction = null)
         {
+            HidePeekPreviewImmediate();
             SetVisualActive(true);
+            UpdateCenterSkillBadge(guardActive, lockedEnemyAction, isReversed);
 
             if (playerCardTitleText != null)
             {
@@ -120,6 +131,8 @@ namespace RPSClash.UI
                 StopCoroutine(_animRoutine);
                 _animRoutine = null;
             }
+            HidePeekPreviewImmediate();
+            if (_skillBadgePanel != null) _skillBadgePanel.SetActive(false);
             SetVisualActive(false);
         }
 
@@ -148,6 +161,9 @@ namespace RPSClash.UI
                 onHideRevealOverlayChannel.OnEventRaised.RemoveListener(Hide);
                 onHideRevealOverlayChannel.OnEventRaised.AddListener(Hide);
             }
+
+            PeekPreviewNotifier.OnPeekPreviewRequested -= HandlePeekPreviewRequested;
+            PeekPreviewNotifier.OnPeekPreviewRequested += HandlePeekPreviewRequested;
         }
 
         private void UnsubscribeChannels()
@@ -166,6 +182,8 @@ namespace RPSClash.UI
             {
                 onHideRevealOverlayChannel.OnEventRaised.RemoveListener(Hide);
             }
+
+            PeekPreviewNotifier.OnPeekPreviewRequested -= HandlePeekPreviewRequested;
         }
 
         private void HandleAttackReveal(AttackRevealPayload payload)
@@ -181,7 +199,253 @@ namespace RPSClash.UI
                 payload.AiAction,
                 payload.AiLevel,
                 payload.Outcome,
-                payload.IsReversed);
+                payload.IsReversed,
+                payload.GuardActive,
+                payload.LockedEnemyAction);
+        }
+
+        private void HandlePeekPreviewRequested(PeekPreviewPayload payload)
+        {
+            if (payload.ActionVisualSet != null)
+            {
+                actionVisualSet = payload.ActionVisualSet;
+            }
+
+            ShowPeekPreview(payload.EnemyHand, payload.OpponentName, payload.DurationSeconds);
+        }
+
+        public void ShowPeekPreview(IReadOnlyList<CardInstance> enemyHand, string opponentName, float durationSeconds = 2.8f)
+        {
+            EnsurePeekPanel();
+            if (_peekPanel == null) return;
+
+            HidePeekPreviewImmediate();
+            _peekPanel.SetActive(true);
+
+            string foe = string.IsNullOrWhiteSpace(opponentName) ? "OPPONENT" : opponentName.ToUpperInvariant();
+            if (_peekHeaderText != null)
+            {
+                _peekHeaderText.text = $"PEEK! {foe}'S HAND";
+            }
+
+            int count = enemyHand != null ? enemyHand.Count : 0;
+            for (int i = 0; i < _peekSlots.Count; i++)
+            {
+                var slot = _peekSlots[i];
+                bool active = i < count && enemyHand[i] != null;
+                slot.root.SetActive(active);
+                if (!active) continue;
+
+                CardInstance card = enemyHand[i];
+                if (slot.bg != null)
+                {
+                    slot.bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                    slot.bg.type = Image.Type.Simple;
+                    slot.bg.color = GetActionColor(card.BasicAction);
+                }
+                if (slot.label != null)
+                {
+                    slot.label.text = card.Title;
+                }
+                ApplyHandIcon(slot.icon, card.BasicAction, 1);
+            }
+
+            if (gameObject.activeInHierarchy)
+            {
+                _peekRoutine = StartCoroutine(AutoHidePeekRoutine(Mathf.Max(0.5f, durationSeconds)));
+            }
+        }
+
+        private IEnumerator AutoHidePeekRoutine(float durationSeconds)
+        {
+            yield return new WaitForSeconds(durationSeconds);
+            if (_peekPanel != null) _peekPanel.SetActive(false);
+            _peekRoutine = null;
+        }
+
+        private void HidePeekPreviewImmediate()
+        {
+            if (_peekRoutine != null)
+            {
+                StopCoroutine(_peekRoutine);
+                _peekRoutine = null;
+            }
+            if (_peekPanel != null) _peekPanel.SetActive(false);
+        }
+
+        private void UpdateCenterSkillBadge(bool guardActive, ActionType? lockedEnemyAction, bool isReversed)
+        {
+            var activeSkills = new List<string>(3);
+            if (guardActive) activeSkills.Add("GUARD\nNegate Loss");
+            if (lockedEnemyAction.HasValue) activeSkills.Add($"LOCKDOWN\nBan {lockedEnemyAction.Value.ToString().ToUpperInvariant()}");
+            if (isReversed) activeSkills.Add("REVERSE\nRules Flipped");
+
+            if (activeSkills.Count == 0)
+            {
+                if (_skillBadgePanel != null) _skillBadgePanel.SetActive(false);
+                return;
+            }
+
+            EnsureSkillBadgePanel();
+            if (_skillBadgePanel != null)
+            {
+                _skillBadgePanel.SetActive(true);
+                if (_skillBadgeText != null)
+                {
+                    _skillBadgeText.text = $"SKILL\n{string.Join("\n", activeSkills)}";
+                }
+            }
+        }
+
+        private void EnsureSkillBadgePanel()
+        {
+            if (_skillBadgePanel != null) return;
+
+            Transform parent = playerCardRect != null
+                ? playerCardRect.transform
+                : (visualRoot != null ? visualRoot.transform : transform);
+            var panelObj = new GameObject("PlayerSkillBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panelObj.transform.SetParent(parent, false);
+
+            var rect = panelObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = playerCardRect != null ? new Vector2(-230f, 0f) : new Vector2(-430f, -24f);
+            rect.sizeDelta = new Vector2(180f, 150f);
+
+            var bg = panelObj.GetComponent<Image>();
+            bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+            bg.type = Image.Type.Simple;
+            bg.color = new Color(0.14f, 0.06f, 0.24f, 0.96f);
+            bg.raycastTarget = false;
+
+            var ol = panelObj.AddComponent<Outline>();
+            ol.effectColor = new Color(0.98f, 0.84f, 0.24f, 1f);
+            ol.effectDistance = new Vector2(3f, -3f);
+
+            var txtObj = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            txtObj.transform.SetParent(panelObj.transform, false);
+            var txtRect = txtObj.GetComponent<RectTransform>();
+            txtRect.anchorMin = Vector2.zero;
+            txtRect.anchorMax = Vector2.one;
+            txtRect.offsetMin = new Vector2(12f, 10f);
+            txtRect.offsetMax = new Vector2(-12f, -10f);
+
+            var txt = txtObj.GetComponent<Text>();
+            txt.font = ResolveOverlayFont();
+            txt.fontSize = 22;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = new Color(1f, 0.90f, 0.30f, 1f);
+            txt.raycastTarget = false;
+            EnsureTextFx(txt, new Color(0.04f, 0.02f, 0.06f, 1f));
+
+            _skillBadgePanel = panelObj;
+            _skillBadgeText = txt;
+        }
+
+        private void EnsurePeekPanel()
+        {
+            if (_peekPanel != null) return;
+
+            var panelObj = new GameObject("PeekPreviewPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panelObj.transform.SetParent(transform, false);
+
+            var rect = panelObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, 36f);
+            rect.sizeDelta = new Vector2(760f, 236f);
+
+            var bg = panelObj.GetComponent<Image>();
+            bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+            bg.type = Image.Type.Simple;
+            bg.color = new Color(0.08f, 0.07f, 0.16f, 0.95f);
+            bg.raycastTarget = false;
+
+            var ol = panelObj.AddComponent<Outline>();
+            ol.effectColor = new Color(0.32f, 0.86f, 1f, 1f);
+            ol.effectDistance = new Vector2(3f, -3f);
+
+            var headerObj = new GameObject("Header", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            headerObj.transform.SetParent(panelObj.transform, false);
+            var hRect = headerObj.GetComponent<RectTransform>();
+            hRect.anchorMin = new Vector2(0f, 1f);
+            hRect.anchorMax = new Vector2(1f, 1f);
+            hRect.pivot = new Vector2(0.5f, 1f);
+            hRect.anchoredPosition = new Vector2(0f, -12f);
+            hRect.sizeDelta = new Vector2(0f, 40f);
+
+            var hTxt = headerObj.GetComponent<Text>();
+            hTxt.font = ResolveOverlayFont();
+            hTxt.fontSize = 26;
+            hTxt.alignment = TextAnchor.MiddleCenter;
+            hTxt.color = new Color(0.42f, 0.92f, 1f, 1f);
+            hTxt.raycastTarget = false;
+            EnsureTextFx(hTxt, new Color(0.04f, 0.02f, 0.06f, 1f));
+
+            var rowObj = new GameObject("CardsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rowObj.transform.SetParent(panelObj.transform, false);
+            var rowRect = rowObj.GetComponent<RectTransform>();
+            rowRect.anchorMin = new Vector2(0f, 0f);
+            rowRect.anchorMax = new Vector2(1f, 1f);
+            rowRect.offsetMin = new Vector2(24f, 18f);
+            rowRect.offsetMax = new Vector2(-24f, -58f);
+
+            var hlg = rowObj.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 14f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            _peekSlots.Clear();
+            for (int i = 0; i < 5; i++)
+            {
+                var cardObj = new GameObject($"PeekCard_{i}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                cardObj.transform.SetParent(rowObj.transform, false);
+                var cRect = cardObj.GetComponent<RectTransform>();
+                cRect.sizeDelta = new Vector2(124f, 146f);
+
+                var cBg = cardObj.GetComponent<Image>();
+                cBg.raycastTarget = false;
+                var cOl = cardObj.AddComponent<Outline>();
+                cOl.effectColor = new Color(0.05f, 0.03f, 0.08f, 1f);
+                cOl.effectDistance = new Vector2(2f, -2f);
+
+                var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                iconObj.transform.SetParent(cardObj.transform, false);
+                var iRect = iconObj.GetComponent<RectTransform>();
+                iRect.anchorMin = new Vector2(0.5f, 0.62f);
+                iRect.anchorMax = new Vector2(0.5f, 0.62f);
+                iRect.sizeDelta = new Vector2(72f, 72f);
+                var iImg = iconObj.GetComponent<Image>();
+                iImg.preserveAspect = true;
+                iImg.raycastTarget = false;
+
+                var lblObj = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                lblObj.transform.SetParent(cardObj.transform, false);
+                var lRect = lblObj.GetComponent<RectTransform>();
+                lRect.anchorMin = new Vector2(0f, 0f);
+                lRect.anchorMax = new Vector2(1f, 0.32f);
+                lRect.offsetMin = new Vector2(6f, 6f);
+                lRect.offsetMax = new Vector2(-6f, -2f);
+                var lTxt = lblObj.GetComponent<Text>();
+                lTxt.font = ResolveOverlayFont();
+                lTxt.fontSize = 18;
+                lTxt.alignment = TextAnchor.MiddleCenter;
+                lTxt.color = Color.white;
+                lTxt.raycastTarget = false;
+                EnsureTextFx(lTxt, new Color(0.04f, 0.02f, 0.06f, 1f));
+
+                _peekSlots.Add((cardObj, cBg, iImg, lTxt));
+            }
+
+            _peekPanel = panelObj;
+            _peekHeaderText = hTxt;
+            _peekPanel.SetActive(false);
         }
 
         private void ApplyHandIcon(Image iconImg, ActionType action, int level)
@@ -257,6 +521,13 @@ namespace RPSClash.UI
                 }
                 yield return null;
             }
+        }
+
+        private Font ResolveOverlayFont()
+        {
+            if (bannerText != null && bannerText.font != null) return bannerText.font;
+            if (playerCardTitleText != null && playerCardTitleText.font != null) return playerCardTitleText.font;
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
         private static void EnsureTextFx(Text txt, Color shadowColor)

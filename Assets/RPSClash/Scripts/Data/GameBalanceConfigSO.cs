@@ -36,7 +36,7 @@ namespace RPSClash.Data
         [Range(3, 7)] public int handSize = 5;
         [Min(2)] public int basicCopiesPerType = 6;
         [Min(0)] public int maxDiscardsPerRound = 2;
-        [Min(0)] public int maxPowerUpsPerRound = 2;
+        [Min(0)] public int maxPowerUpsPerRound = 1;
         [Min(1)] public int commonPowerUpCopies = 2;
         [Min(1)] public int uncommonPowerUpCopies = 2;
         [Min(1)] public int rarePowerUpCopies = 1;

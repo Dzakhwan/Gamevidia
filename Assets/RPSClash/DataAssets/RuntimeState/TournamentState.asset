@@ -16,6 +16,7 @@ MonoBehaviour:
   onRoundResolvedChannel: {fileID: 11400000, guid: 0348799330c704c41bf4a5753844fe12, type: 2}
   onUpgradeAppliedChannel: {fileID: 11400000, guid: ef2e0a095eca9fc4a99b16be81515c75, type: 2}
   onStageFinishedChannel: {fileID: 11400000, guid: ce10632b0ccf40b43a2edfe41028777e, type: 2}
+  activeGameMode: 0
   currentStageIndex: 0
   roundNumber: 1
   playerWins: 0
@@ -30,3 +31,5 @@ MonoBehaviour:
   clashCritBonus: 0
   clashMinInputInterval: 0.12
   ownedUpgradeLabels: []
+  money: 0
+  cardLevels: []

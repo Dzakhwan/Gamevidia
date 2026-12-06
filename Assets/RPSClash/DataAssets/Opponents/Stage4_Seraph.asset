@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: Stage4_Seraph
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Seraph
+  stageTitle: Stage 4
+  difficulty: 2
+  themeColor: {r: 0.92, g: 0.34, b: 0.28, a: 1}
+  targetWins: 7
+  eliminationLosses: 6
+  rockLevel: 2
+  paperLevel: 3
+  scissorsLevel: 3
+  rawClashInputsMin: 12
+  rawClashInputsMax: 15
+  startingUpgrades:
+  - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
+  - {fileID: 11400000, guid: ff68e93595e01b447829866921c91e01, type: 2}
+  introDialogue: All trials lead to this final judgment. Show me your resolve!
+  winRoundDialogue: A flawless decree. Keep up, challenger!
+  loseRoundDialogue: Impossible... you pierced my guard!
+  clashStartDialogue: A celestial Clash! Give me everything you've got!
+  defeatDialogue: Magnificent! You are the new RPS Clash Champion!
+  idleSprite: {fileID: 8813812741461443719, guid: 96d25d9040a5b3042a83695b85a3ed1e, type: 3}
+  confidentSprite: {fileID: 8813812741461443719, guid: 96d25d9040a5b3042a83695b85a3ed1e, type: 3}
+  surprisedSprite: {fileID: -627198858720517484, guid: 4a4b13ce91d038a4d850615926c9bb6a, type: 3}
+  happySprite: {fileID: -1615326879101135397, guid: d1f9e65f76d728249808b4659aa4ab74, type: 3}
+  angrySprite: {fileID: 7135847278027382225, guid: 612ae609ca071774e89b3831a12ca0ba, type: 3}
+  defeatedSprite: {fileID: 2134939373071443832, guid: 794b56257e4f8d341b07befd5c51baa0, type: 3}
+  laughSprite: {fileID: -1615326879101135397, guid: d1f9e65f76d728249808b4659aa4ab74, type: 3}
+  animatorController: {fileID: 22100000, guid: 331060be6a1339b458408fbc82883b7a, type: 2}
+  idleFrames:
+  - {fileID: -4378243698576643548, guid: 46a4684fc3cd3ab489ef8489954099ab, type: 3}
+  - {fileID: 5669746429335631086, guid: 46a4684fc3cd3ab489ef8489954099ab, type: 3}
+  - {fileID: 3297778445071804328, guid: 46a4684fc3cd3ab489ef8489954099ab, type: 3}
+  - {fileID: 1204960476739135960, guid: 46a4684fc3cd3ab489ef8489954099ab, type: 3}
+  idleFramesPerSecond: 6
+  rockActionFrames:
+  - {fileID: -3444330223181556371, guid: 0d95778fe3debea4cb73a45034c018a5, type: 3}
+  - {fileID: -4209510828474878675, guid: 0d95778fe3debea4cb73a45034c018a5, type: 3}
+  - {fileID: 3445816278177374889, guid: 0d95778fe3debea4cb73a45034c018a5, type: 3}
+  - {fileID: -8115780898316811413, guid: 0d95778fe3debea4cb73a45034c018a5, type: 3}
+  paperActionFrames:
+  - {fileID: -3378241426962392184, guid: 4fa6b8c53e89d684c933adf701ed5070, type: 3}
+  - {fileID: 1046646840253146916, guid: 4fa6b8c53e89d684c933adf701ed5070, type: 3}
+  - {fileID: -2466994752591557254, guid: 4fa6b8c53e89d684c933adf701ed5070, type: 3}
+  - {fileID: 8890652836160395950, guid: 4fa6b8c53e89d684c933adf701ed5070, type: 3}
+  scissorsActionFrames:
+  - {fileID: 1384874380453767403, guid: 62d8f69acdfc7654c8a68ec17d1fe0b5, type: 3}
+  - {fileID: 5812522565199811406, guid: 62d8f69acdfc7654c8a68ec17d1fe0b5, type: 3}
+  - {fileID: -5464227642925376945, guid: 62d8f69acdfc7654c8a68ec17d1fe0b5, type: 3}
+  - {fileID: 2666402782414100596, guid: 62d8f69acdfc7654c8a68ec17d1fe0b5, type: 3}
+  winPoseSprite: {fileID: 0}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 0
+  laughAudioClip: {fileID: 0}

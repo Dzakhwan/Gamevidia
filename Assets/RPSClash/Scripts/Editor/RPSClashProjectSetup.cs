@@ -35,7 +35,7 @@ namespace RPSClash.Editor
         private const string BackgroundArtDir = "Assets/RPSClash/Art/Background";
         private const string RpsHandArtDir = "Assets/RPSClash/Art/RPSHand";
         private const string PlayerCharArtDir = "Assets/RPSClash/Art/Char/Player";
-        private const string PriestCharArtDir = "Assets/RPSClash/Art/Char/Priest";
+        private const string CharRootArtDir = "Assets/RPSClash/Art/Char";
         private const string PlayerEmotArtDir = "Assets/RPSClash/Art/Emot/Player";
         private const string EmotRootArtDir = "Assets/RPSClash/Art/Emot";
         private const string PlayerPrefabPath = "Assets/RPSClash/Prefabs/World/PlayerCharacter.prefab";
@@ -45,7 +45,10 @@ namespace RPSClash.Editor
         private const string AnimationsRoot = "Assets/RPSClash/Animations";
         private const string BaseAnimDir = AnimationsRoot + "/Base";
         private const string PlayerAnimDir = AnimationsRoot + "/Player";
-        private const string PriestAnimDir = AnimationsRoot + "/Priest";
+        private const string GoldfishAnimDir = AnimationsRoot + "/Goldfish";
+        private const string BunnyAnimDir = AnimationsRoot + "/Bunny";
+        private const string MothAnimDir = AnimationsRoot + "/Moth";
+        private const string SeraphAnimDir = AnimationsRoot + "/Seraph";
 
         [MenuItem("RPS Clash/Setup Data Assets")]
         public static void SetupDataAssets()
@@ -58,7 +61,7 @@ namespace RPSClash.Editor
             balance.handSize = 5;
             balance.basicCopiesPerType = 6;
             balance.maxDiscardsPerRound = 2;
-            balance.maxPowerUpsPerRound = 2;
+            balance.maxPowerUpsPerRound = 1;
             balance.commonPowerUpCopies = 2;
             balance.uncommonPowerUpCopies = 2;
             balance.rarePowerUpCopies = 1;
@@ -171,10 +174,13 @@ namespace RPSClash.Editor
 
             ActionVisualSetSO visuals = AssetDatabase.LoadAssetAtPath<ActionVisualSetSO>($"{DataRoot}/ActionVisualSet.asset");
             CharacterEmotSetSO playerEmots = AssetDatabase.LoadAssetAtPath<CharacterEmotSetSO>($"{DataRoot}/PlayerEmotSet.asset");
-            OpponentProfileSO stage1Priest = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage1_Priest.asset");
-            OpponentProfileSO stage2 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage2_Trickster.asset");
-            OpponentProfileSO stage3 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage3_Champion.asset");
-            Sprite arenaBgSprite = LoadFirstSpriteInFolder(BackgroundArtDir);
+            OpponentProfileSO stage1 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage1_Goldfish.asset");
+            OpponentProfileSO stage2 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage2_Bunny.asset");
+            OpponentProfileSO stage3 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage3_Moth.asset");
+            OpponentProfileSO stage4 = AssetDatabase.LoadAssetAtPath<OpponentProfileSO>($"{OpponentsDir}/Stage4_Seraph.asset");
+            Sprite arenaBgSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{BackgroundArtDir}/Background Painted.png")
+                ?? LoadPrimarySpriteAtPath($"{BackgroundArtDir}/Background Painted.png")
+                ?? LoadFirstSpriteInFolder(BackgroundArtDir);
 
             SpriteRenderer arenaBackdropRenderer = EnsureArenaBackdrop(scene, arenaBgSprite);
 
@@ -232,7 +238,7 @@ namespace RPSClash.Editor
                 SerializedProperty oppProp = so.FindProperty("stageOpponents");
                 if (oppProp != null && oppProp.isArray)
                 {
-                    OpponentProfileSO[] desired = { stage1Priest, stage2, stage3 };
+                    OpponentProfileSO[] desired = { stage1, stage2, stage3, stage4 };
                     oppProp.arraySize = desired.Length;
                     for (int i = 0; i < desired.Length; i++)
                     {
@@ -287,14 +293,18 @@ namespace RPSClash.Editor
 
         private static List<OpponentProfileSO> GenerateOpponentAssets(List<UpgradeDefinitionSO> upgrades)
         {
-            string legacyStage1Path = $"{OpponentsDir}/Stage1_Rookie.asset";
-            string priestStage1Path = $"{OpponentsDir}/Stage1_Priest.asset";
-            if (File.Exists(legacyStage1Path) && !File.Exists(priestStage1Path))
+            string[] legacyPaths =
             {
-                string renameError = AssetDatabase.RenameAsset(legacyStage1Path, "Stage1_Priest");
-                if (!string.IsNullOrEmpty(renameError))
+                $"{OpponentsDir}/Stage1_Rookie.asset",
+                $"{OpponentsDir}/Stage1_Priest.asset",
+                $"{OpponentsDir}/Stage2_Trickster.asset",
+                $"{OpponentsDir}/Stage3_Champion.asset"
+            };
+            foreach (string legacyPath in legacyPaths)
+            {
+                if (File.Exists(legacyPath))
                 {
-                    Debug.LogWarning($"[RPS Clash] Could not rename Stage1_Rookie.asset: {renameError}");
+                    AssetDatabase.DeleteAsset(legacyPath);
                 }
             }
 
@@ -359,14 +369,15 @@ namespace RPSClash.Editor
         {
             if (emots == null) return;
 
-            Sprite happy = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_happy.png");
-            Sprite happy2 = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_happy2.png");
-            Sprite angry = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_angry.png");
-            Sprite shocked = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_shocked.png");
-            Sprite sad = LoadPrimarySpriteAtPath($"{PlayerEmotArtDir}/MC_sad.png");
+            Sprite neutral = FindPrimarySpriteByKeyword(PlayerEmotArtDir, "neutral", "idle");
+            Sprite happy = FindPrimarySpriteByKeyword(PlayerEmotArtDir, "happy");
+            Sprite happy2 = FindPrimarySpriteByKeyword(PlayerEmotArtDir, "happy2", "laugh");
+            Sprite angry = FindPrimarySpriteByKeyword(PlayerEmotArtDir, "angry");
+            Sprite shocked = FindPrimarySpriteByKeyword(PlayerEmotArtDir, "shock", "surprised");
+            Sprite sad = FindPrimarySpriteByKeyword(PlayerEmotArtDir, "sad", "defeat");
 
-            emots.idleEmot = happy;
-            emots.confidentEmot = happy;
+            emots.idleEmot = neutral != null ? neutral : happy;
+            emots.confidentEmot = neutral != null ? neutral : happy;
             emots.happyEmot = happy;
             emots.laughEmot = happy2 != null ? happy2 : happy;
             emots.angryEmot = angry;
@@ -374,28 +385,73 @@ namespace RPSClash.Editor
             emots.defeatedEmot = sad;
         }
 
+        private static string GetOpponentCharArtDir(string opponentName)
+        {
+            if (string.Equals(opponentName, "Bunny", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{CharRootArtDir}/Bunny/sprite";
+            }
+
+            return $"{CharRootArtDir}/{opponentName}";
+        }
+
+        private static string GetOpponentAnimDir(string opponentName)
+        {
+            return $"{AnimationsRoot}/{opponentName}";
+        }
+
+        private static string GetOpponentSpritePath(string charDir, string opponentName, string pose)
+        {
+            string lower = opponentName.ToLowerInvariant();
+            string exact = $"{charDir}/tebel_{lower}_{pose}.png";
+            if (File.Exists(exact)) return exact;
+
+            if (string.Equals(opponentName, "Goldfish", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(pose, "rock", StringComparison.OrdinalIgnoreCase))
+            {
+                string typoPath = $"{charDir}/tebel_golfish_rock.png";
+                if (File.Exists(typoPath)) return typoPath;
+            }
+
+            if (!Directory.Exists(charDir)) return exact;
+            string[] files = Directory.GetFiles(charDir, "*.png", SearchOption.TopDirectoryOnly);
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            foreach (string file in files)
+            {
+                string fileName = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+                if (fileName.Contains(pose.ToLowerInvariant()))
+                {
+                    return file.Replace("\\", "/");
+                }
+            }
+
+            return exact;
+        }
+
         private static void AutoAssignOpponentArt(OpponentProfileSO opponent)
         {
-            if (opponent == null) return;
+            if (opponent == null || string.IsNullOrWhiteSpace(opponent.opponentName)) return;
 
-            if (string.Equals(opponent.opponentName, "Priest", StringComparison.OrdinalIgnoreCase))
-            {
-                opponent.animatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>($"{PriestAnimDir}/Priest_Override.overrideController");
-                opponent.idleFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_idle.png");
-                opponent.rockActionFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_rock.png");
-                opponent.paperActionFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_paper.png");
-                opponent.scissorsActionFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_scissors.png");
-                opponent.idleFramesPerSecond = 6f;
-                opponent.portraitFocusTopCrop = true;
-            }
+            string charDir = GetOpponentCharArtDir(opponent.opponentName);
+            string animDir = GetOpponentAnimDir(opponent.opponentName);
+            string overridePath = $"{animDir}/{opponent.opponentName}_Override.overrideController";
+
+            opponent.animatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(overridePath);
+            opponent.idleFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponent.opponentName, "idle"));
+            opponent.rockActionFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponent.opponentName, "rock"));
+            opponent.paperActionFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponent.opponentName, "paper"));
+            opponent.scissorsActionFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponent.opponentName, "scissors"));
+            opponent.winPoseSprite = LoadPrimarySpriteAtPath(GetOpponentSpritePath(charDir, opponent.opponentName, "win"));
+            opponent.idleFramesPerSecond = 6f;
+            opponent.portraitFocusTopCrop = false;
 
             string emotDir = $"{EmotRootArtDir}/{opponent.opponentName}";
             if (Directory.Exists(emotDir))
             {
-                opponent.idleSprite = FindPrimarySpriteByKeyword(emotDir, "idle") ?? opponent.idleSprite;
-                opponent.confidentSprite = FindPrimarySpriteByKeyword(emotDir, "confident", "smug") ?? opponent.confidentSprite;
+                opponent.idleSprite = FindPrimarySpriteByKeyword(emotDir, "neutral", "idle") ?? opponent.idleSprite;
+                opponent.confidentSprite = FindPrimarySpriteByKeyword(emotDir, "confident", "smug", "neutral", "idle") ?? opponent.confidentSprite;
                 opponent.happySprite = FindPrimarySpriteByKeyword(emotDir, "happy", "win") ?? opponent.happySprite;
-                opponent.laughSprite = FindPrimarySpriteByKeyword(emotDir, "laugh", "happy2") ?? opponent.laughSprite;
+                opponent.laughSprite = FindPrimarySpriteByKeyword(emotDir, "happy2", "laugh", "happy") ?? opponent.laughSprite;
                 opponent.angrySprite = FindPrimarySpriteByKeyword(emotDir, "angry") ?? opponent.angrySprite;
                 opponent.surprisedSprite = FindPrimarySpriteByKeyword(emotDir, "shock", "surprised") ?? opponent.surprisedSprite;
                 opponent.defeatedSprite = FindPrimarySpriteByKeyword(emotDir, "sad", "defeat", "hit") ?? opponent.defeatedSprite;
@@ -436,9 +492,9 @@ namespace RPSClash.Editor
 
                 if (isPlayer)
                 {
-                    AssignPropertyIfPresent(so, "winSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_win.png"));
-                    AssignPropertyIfPresent(so, "hitSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit.png"));
-                    AssignPropertyIfPresent(so, "defeatedSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit2.png"));
+                    AssignPropertyIfPresent(so, "winSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/tebel_MC_win.png"));
+                    AssignPropertyIfPresent(so, "hitSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/tebel_MC_hit.png"));
+                    AssignPropertyIfPresent(so, "defeatedSprite", LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/tebel_MC_hit2.png"));
                 }
 
                 Transform overhead = root.transform.Find("Overhead");
@@ -705,10 +761,10 @@ namespace RPSClash.Editor
                 basePaper,
                 baseScissors);
 
-            Sprite[] mcIdleFrames = LoadAnimationFramesAtPath($"{PlayerCharArtDir}/mc.png");
-            Sprite mcWinSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_win.png");
-            Sprite mcHitSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit.png");
-            Sprite mcDefeatSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/MC_hit2.png");
+            Sprite[] mcIdleFrames = LoadAnimationFramesAtPath($"{PlayerCharArtDir}/tebel_MC_idle.png");
+            Sprite mcWinSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/tebel_MC_win.png");
+            Sprite mcHitSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/tebel_MC_hit.png");
+            Sprite mcDefeatSprite = LoadPrimarySpriteAtPath($"{PlayerCharArtDir}/tebel_MC_hit2.png");
 
             AnimationClip mcIdle = CreateOrUpdateSpriteClip($"{PlayerAnimDir}/MC_Idle.anim", mcIdleFrames, 6f);
             AnimationClip mcWin = CreateOrUpdateSpriteClip($"{PlayerAnimDir}/MC_Win.anim", mcWinSprite != null ? new[] { mcWinSprite } : mcIdleFrames, 6f);
@@ -729,44 +785,56 @@ namespace RPSClash.Editor
                     (baseScissors, mcIdle)
                 });
 
-            Sprite[] priestIdleFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_idle.png");
-            Sprite[] priestRockFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_rock.png");
-            Sprite[] priestPaperFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_paper.png");
-            Sprite[] priestScissorsFrames = LoadAnimationFramesAtPath($"{PriestCharArtDir}/priest_scissors.png");
-
-            AnimationClip priestIdle = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Idle.anim", priestIdleFrames, 6f);
-            AnimationClip priestRock = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Rock.anim", priestRockFrames, 8f);
-            AnimationClip priestPaper = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Paper.anim", priestPaperFrames, 8f);
-            AnimationClip priestScissors = CreateOrUpdateSpriteClip($"{PriestAnimDir}/Priest_Scissors.anim", priestScissorsFrames, 8f);
-            AnimationClip priestWin = CreateOrUpdateSpriteClip(
-                $"{PriestAnimDir}/Priest_Win.anim",
-                priestPaperFrames.Length > 0 ? new[] { priestPaperFrames[0] } : priestIdleFrames,
-                6f);
-            AnimationClip priestHit = CreateOrUpdateSpriteClip(
-                $"{PriestAnimDir}/Priest_Hit.anim",
-                priestRockFrames.Length > 0 ? new[] { priestRockFrames[0] } : priestIdleFrames,
-                6f);
-            AnimationClip priestDefeated = CreateOrUpdateSpriteClip(
-                $"{PriestAnimDir}/Priest_Defeated.anim",
-                priestScissorsFrames.Length > 0 ? new[] { priestScissorsFrames[0] } : priestIdleFrames,
-                6f);
-
-            CreateOrUpdateOverrideController(
-                $"{PriestAnimDir}/Priest_Override.overrideController",
-                baseController,
-                new (AnimationClip baseClip, AnimationClip overrideClip)[]
+            string[] opponentNames = { "Goldfish", "Bunny", "Moth", "Seraph" };
+            foreach (string opponentName in opponentNames)
+            {
+                string charDir = GetOpponentCharArtDir(opponentName);
+                string animDir = GetOpponentAnimDir(opponentName);
+                if (!Directory.Exists(animDir))
                 {
-                    (baseIdle, priestIdle),
-                    (baseWin, priestWin),
-                    (baseHit, priestHit),
-                    (baseDefeated, priestDefeated),
-                    (baseRock, priestRock),
-                    (basePaper, priestPaper),
-                    (baseScissors, priestScissors)
-                });
+                    Directory.CreateDirectory(animDir);
+                }
+
+                Sprite[] idleFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponentName, "idle"));
+                Sprite[] rockFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponentName, "rock"));
+                Sprite[] paperFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponentName, "paper"));
+                Sprite[] scissorsFrames = LoadAnimationFramesAtPath(GetOpponentSpritePath(charDir, opponentName, "scissors"));
+                Sprite winPose = LoadPrimarySpriteAtPath(GetOpponentSpritePath(charDir, opponentName, "win"));
+
+                AnimationClip oppIdle = CreateOrUpdateSpriteClip($"{animDir}/{opponentName}_Idle.anim", idleFrames, 6f);
+                AnimationClip oppRock = CreateOrUpdateSpriteClip($"{animDir}/{opponentName}_Rock.anim", rockFrames, 8f);
+                AnimationClip oppPaper = CreateOrUpdateSpriteClip($"{animDir}/{opponentName}_Paper.anim", paperFrames, 8f);
+                AnimationClip oppScissors = CreateOrUpdateSpriteClip($"{animDir}/{opponentName}_Scissors.anim", scissorsFrames, 8f);
+                AnimationClip oppWin = CreateOrUpdateSpriteClip(
+                    $"{animDir}/{opponentName}_Win.anim",
+                    winPose != null ? new[] { winPose } : (paperFrames.Length > 0 ? new[] { paperFrames[0] } : idleFrames),
+                    6f);
+                AnimationClip oppHit = CreateOrUpdateSpriteClip(
+                    $"{animDir}/{opponentName}_Hit.anim",
+                    rockFrames.Length > 0 ? new[] { rockFrames[0] } : idleFrames,
+                    6f);
+                AnimationClip oppDefeated = CreateOrUpdateSpriteClip(
+                    $"{animDir}/{opponentName}_Defeated.anim",
+                    scissorsFrames.Length > 0 ? new[] { scissorsFrames[0] } : idleFrames,
+                    6f);
+
+                CreateOrUpdateOverrideController(
+                    $"{animDir}/{opponentName}_Override.overrideController",
+                    baseController,
+                    new (AnimationClip baseClip, AnimationClip overrideClip)[]
+                    {
+                        (baseIdle, oppIdle),
+                        (baseWin, oppWin),
+                        (baseHit, oppHit),
+                        (baseDefeated, oppDefeated),
+                        (baseRock, oppRock),
+                        (basePaper, oppPaper),
+                        (baseScissors, oppScissors)
+                    });
+            }
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[RPS Clash] Generated BaseCharacter.controller, sprite AnimationClips, MC_Override, and Priest_Override.");
+            Debug.Log("[RPS Clash] Generated BaseCharacter.controller, sprite AnimationClips, MC_Override, and opponent overrides (Goldfish, Bunny, Moth, Seraph).");
         }
 
         private static AnimationClip CreateOrUpdateSpriteClip(string clipPath, Sprite[] frames, float fps)
@@ -1609,7 +1677,8 @@ namespace RPSClash.Editor
             string[] dirs =
             {
                 "Assets/RPSClash", DataRoot, UpgradesDir, OpponentsDir, EventsDir, StateDir,
-                MainMenuArtDir, MainMenuAudioDir, SfxAudioDir, BackgroundArtDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir, PriestAnimDir
+                MainMenuArtDir, MainMenuAudioDir, SfxAudioDir, BackgroundArtDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir,
+                GoldfishAnimDir, BunnyAnimDir, MothAnimDir, SeraphAnimDir
             };
             foreach (string dir in dirs)
             {

@@ -117,7 +117,9 @@ namespace RPSClash.Runtime
                 outcome,
                 opponent.opponentName,
                 attack.IsReversed,
-                _actionVisualSet));
+                _actionVisualSet,
+                _cards.Effects.PlayerGuardActive,
+                _cards.Effects.LockedEnemyAction));
 
             RaiseReaction(ReactionCinematicPhase.SemanticAction, attack, outcome, false, _balance.semanticActionReactionDuration);
             await Awaitable.WaitForSecondsAsync(_balance.semanticActionReactionDuration, ct);

@@ -29,10 +29,18 @@ MonoBehaviour:
   handSize: 5
   basicCopiesPerType: 6
   maxDiscardsPerRound: 2
-  maxPowerUpsPerRound: 2
+  maxPowerUpsPerRound: 1
   commonPowerUpCopies: 2
   uncommonPowerUpCopies: 2
   rarePowerUpCopies: 1
+  stagePayoutBase: 5
+  payoutPerRemainingHp: 1
+  interestStep: 5
+  interestCap: 5
+  shopOfferCount: 3
+  shopPriceCommon: 4
+  shopPriceUncommon: 6
+  shopPriceRare: 8
   aiDecayFactor: 0.85
   aiQLearningRate: 0.25
   aiQDiscountFactor: 0.6

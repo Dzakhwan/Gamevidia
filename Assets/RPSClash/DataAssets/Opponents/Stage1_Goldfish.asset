@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: Stage1_Goldfish
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Goldfish
+  stageTitle: Stage 1
+  difficulty: 0
+  themeColor: {r: 0.95, g: 0.56, b: 0.22, a: 1}
+  targetWins: 3
+  eliminationLosses: 2
+  rockLevel: 1
+  paperLevel: 1
+  scissorsLevel: 1
+  rawClashInputsMin: 6
+  rawClashInputsMax: 9
+  startingUpgrades: []
+  introDialogue: "Blub... blub! Even a goldfish remembers three moves\u2014show me
+    yours!"
+  winRoundDialogue: Splash! Caught you in my current!
+  loseRoundDialogue: Glub?! That stung my fins!
+  clashStartDialogue: Fin to fin! Let the Clash decide!
+  defeatDialogue: Blub... well played. Swim onward to Stage 2!
+  idleSprite: {fileID: 4561281501729689859, guid: c92675c50a837f6498fe78c0c5d2c2a0, type: 3}
+  confidentSprite: {fileID: 4561281501729689859, guid: c92675c50a837f6498fe78c0c5d2c2a0, type: 3}
+  surprisedSprite: {fileID: -346890375114127234, guid: 6213ab09fe481a0458fa6d8351694d69, type: 3}
+  happySprite: {fileID: -308319950119180004, guid: 5ecd1b5f3539be743b974e9b25846b39, type: 3}
+  angrySprite: {fileID: 1534175159616560576, guid: 653c1bfc6b4a26d4da4f83ecec9db9b3, type: 3}
+  defeatedSprite: {fileID: 7057309733409531425, guid: a936e8cee8c7daf4db9ecce65e16775b, type: 3}
+  laughSprite: {fileID: -308319950119180004, guid: 5ecd1b5f3539be743b974e9b25846b39, type: 3}
+  animatorController: {fileID: 22100000, guid: c7a507d8de0430c41a14f1581f4bcb07, type: 2}
+  idleFrames:
+  - {fileID: -8184852194427789826, guid: cc3eacf2c54c15749805a98058ff936d, type: 3}
+  - {fileID: -131597505854723515, guid: cc3eacf2c54c15749805a98058ff936d, type: 3}
+  - {fileID: -5677369699259018888, guid: cc3eacf2c54c15749805a98058ff936d, type: 3}
+  - {fileID: -5812904405324375353, guid: cc3eacf2c54c15749805a98058ff936d, type: 3}
+  idleFramesPerSecond: 6
+  rockActionFrames:
+  - {fileID: -2047248415230576900, guid: 97c7619de6ffa9d47aecd24e825a5113, type: 3}
+  - {fileID: -1441636822932711260, guid: 97c7619de6ffa9d47aecd24e825a5113, type: 3}
+  - {fileID: -5319318769923569102, guid: 97c7619de6ffa9d47aecd24e825a5113, type: 3}
+  - {fileID: -8731550687555597828, guid: 97c7619de6ffa9d47aecd24e825a5113, type: 3}
+  paperActionFrames:
+  - {fileID: 4784161549601203169, guid: 179dfd23aaef7e444a92f906ba55685d, type: 3}
+  - {fileID: 6584108371888675056, guid: 179dfd23aaef7e444a92f906ba55685d, type: 3}
+  - {fileID: 8920987450929158630, guid: 179dfd23aaef7e444a92f906ba55685d, type: 3}
+  - {fileID: 8596378433260750172, guid: 179dfd23aaef7e444a92f906ba55685d, type: 3}
+  scissorsActionFrames:
+  - {fileID: -1321266137346578736, guid: 44b3f0511a9517b469d28f04f2abc831, type: 3}
+  - {fileID: 4292823869173613457, guid: 44b3f0511a9517b469d28f04f2abc831, type: 3}
+  - {fileID: -513864910392018591, guid: 44b3f0511a9517b469d28f04f2abc831, type: 3}
+  - {fileID: 4590053221597902010, guid: 44b3f0511a9517b469d28f04f2abc831, type: 3}
+  winPoseSprite: {fileID: -8996537351118893793, guid: 6f962e7cd4b79e24a9399ac194d87460, type: 3}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 0
+  laughAudioClip: {fileID: 0}

@@ -15,13 +15,8 @@ namespace RPSClash.Domain.Models
     {
         None = 0,
         Peek = 1,
-        MindReader = 2,
-        Tracker = 3,
-        Pickpocket = 4,
         Lockdown = 5,
         Exchange = 6,
-        Wildcard = 7,
-        Reverse = 8,
         Guard = 9
     }
 
@@ -47,9 +42,8 @@ namespace RPSClash.Domain.Models
         public string IconTag { get; }
 
         public bool IsBasic => Category == CardCategory.Basic;
-        public bool IsWildcard => PowerUp == PowerUpType.Wildcard;
-        public bool IsPlayableAttackCard => IsBasic || IsWildcard;
-        public bool RequiresActionChoice => PowerUp == PowerUpType.Wildcard || PowerUp == PowerUpType.Lockdown;
+        public bool IsPlayableAttackCard => IsBasic;
+        public bool RequiresActionChoice => PowerUp == PowerUpType.Lockdown;
 
         private CardInstance(
             int instanceId,
@@ -94,32 +88,17 @@ namespace RPSClash.Domain.Models
             {
                 PowerUpType.Peek => new CardInstance(
                     instanceId, CardCategory.Information, ActionType.Rock, PowerUpType.Peek,
-                    CardRarity.Common, "PEEK", "Reveal 1 random foe card", "PEEK"),
-                PowerUpType.MindReader => new CardInstance(
-                    instanceId, CardCategory.Information, ActionType.Rock, PowerUpType.MindReader,
-                    CardRarity.Rare, "MIND READ", "Reveal foe's next play", "MIND"),
-                PowerUpType.Tracker => new CardInstance(
-                    instanceId, CardCategory.Information, ActionType.Rock, PowerUpType.Tracker,
-                    CardRarity.Uncommon, "TRACKER", "Count foe's draw pile", "TRK"),
-                PowerUpType.Pickpocket => new CardInstance(
-                    instanceId, CardCategory.Manipulation, ActionType.Rock, PowerUpType.Pickpocket,
-                    CardRarity.Uncommon, "PICKPOCKET", "Steal 1 random foe basic", "STL"),
+                    CardRarity.Common, "PEEK", "Preview all foe cards", "PEEK"),
                 PowerUpType.Lockdown => new CardInstance(
                     instanceId, CardCategory.Manipulation, ActionType.Rock, PowerUpType.Lockdown,
                     CardRarity.Uncommon, "LOCKDOWN", "Ban 1 foe type this rnd", "LOCK"),
                 PowerUpType.Exchange => new CardInstance(
                     instanceId, CardCategory.Manipulation, ActionType.Rock, PowerUpType.Exchange,
                     CardRarity.Common, "EXCHANGE", "Swap 1 random card", "SWAP"),
-                PowerUpType.Wildcard => new CardInstance(
-                    instanceId, CardCategory.RPS, ActionType.Rock, PowerUpType.Wildcard,
-                    CardRarity.Rare, "WILDCARD", "Play as any RPS type", "WILD"),
-                PowerUpType.Reverse => new CardInstance(
-                    instanceId, CardCategory.RPS, ActionType.Rock, PowerUpType.Reverse,
-                    CardRarity.Uncommon, "REVERSE", "Flip RPS rules this rnd", "REV"),
                 PowerUpType.Guard => new CardInstance(
                     instanceId, CardCategory.RPS, ActionType.Rock, PowerUpType.Guard,
                     CardRarity.Common, "GUARD", "Negate loss this round", "GRD"),
-                _ => throw new ArgumentOutOfRangeException(nameof(powerUp), powerUp, null)
+                _ => throw new ArgumentNullException(nameof(powerUp), $"Unsupported power-up: {powerUp}")
             };
         }
     }
@@ -132,21 +111,14 @@ namespace RPSClash.Domain.Models
         public bool IsReversed { get; set; }
         public bool PlayerGuardActive { get; set; }
         public ActionType? LockedEnemyAction { get; set; }
-        public CardInstance PeekedEnemyCard { get; set; }
-        public ActionType? MindReadEnemyAction { get; set; }
-        public bool HasTrackedEnemyDeck { get; set; }
-        public int TrackedRockCount { get; set; }
-        public int TrackedPaperCount { get; set; }
-        public int TrackedScissorsCount { get; set; }
+        public IReadOnlyList<CardInstance> PeekedEnemyHand { get; set; }
         public string LastStatusNote { get; set; } = string.Empty;
 
         public bool HasAnyActiveInfo =>
             IsReversed
             || PlayerGuardActive
             || LockedEnemyAction.HasValue
-            || PeekedEnemyCard != null
-            || MindReadEnemyAction.HasValue
-            || HasTrackedEnemyDeck
+            || (PeekedEnemyHand != null && PeekedEnemyHand.Count > 0)
             || !string.IsNullOrEmpty(LastStatusNote);
 
         public void Reset()
@@ -154,25 +126,26 @@ namespace RPSClash.Domain.Models
             IsReversed = false;
             PlayerGuardActive = false;
             LockedEnemyAction = null;
-            PeekedEnemyCard = null;
-            MindReadEnemyAction = null;
-            HasTrackedEnemyDeck = false;
-            TrackedRockCount = 0;
-            TrackedPaperCount = 0;
-            TrackedScissorsCount = 0;
+            PeekedEnemyHand = null;
             LastStatusNote = string.Empty;
         }
 
         public string FormatIntelSummary()
         {
-            var parts = new List<string>(7);
+            var parts = new List<string>(5);
 
             if (IsReversed) parts.Add("REVERSE!");
             if (PlayerGuardActive) parts.Add("GUARD ON");
             if (LockedEnemyAction.HasValue) parts.Add($"LOCKED: {LockedEnemyAction.Value.ToString().ToUpperInvariant()}");
-            if (MindReadEnemyAction.HasValue) parts.Add($"MIND READ: {MindReadEnemyAction.Value.ToString().ToUpperInvariant()}");
-            if (PeekedEnemyCard != null) parts.Add($"PEEK: {PeekedEnemyCard.Title}");
-            if (HasTrackedEnemyDeck) parts.Add($"FOE DECK: R{TrackedRockCount} P{TrackedPaperCount} S{TrackedScissorsCount}");
+            if (PeekedEnemyHand != null && PeekedEnemyHand.Count > 0)
+            {
+                var cardNames = new List<string>(PeekedEnemyHand.Count);
+                for (int i = 0; i < PeekedEnemyHand.Count; i++)
+                {
+                    if (PeekedEnemyHand[i] != null) cardNames.Add(PeekedEnemyHand[i].Title);
+                }
+                parts.Add($"PEEK: {string.Join(", ", cardNames)}");
+            }
             if (!string.IsNullOrEmpty(LastStatusNote)) parts.Add(LastStatusNote);
 
             return parts.Count > 0 ? string.Join("  |  ", parts) : string.Empty;

@@ -166,13 +166,6 @@ namespace RPSClash.Domain.Logic
                 return CardPlayResult.Attack(card.BasicAction);
             }
 
-            // Wildcard is an attack, so it ignores the power-up quota.
-            if (card.IsWildcard)
-            {
-                SetPendingChoice(slotIndex, PowerUpType.Wildcard);
-                return CardPlayResult.Choice(PowerUpType.Wildcard);
-            }
-
             if (_rules.MaxPowerUpsPerRound > 0 && PowerUpsUsed >= _rules.MaxPowerUpsPerRound)
             {
                 return CardPlayResult.Rejected;
@@ -204,13 +197,6 @@ namespace RPSClash.Domain.Logic
             int slotIndex = _pendingChoiceHandIndex;
             PowerUpType powerUp = PendingChoicePowerUp;
             CancelChoice();
-
-            if (powerUp == PowerUpType.Wildcard)
-            {
-                PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
-                _playedThisStage.Add(CardTypeKey.PowerUpCard(PowerUpType.Wildcard));
-                return CardPlayResult.Attack(chosenAction);
-            }
 
             if (powerUp == PowerUpType.Lockdown)
             {
@@ -271,11 +257,6 @@ namespace RPSClash.Domain.Logic
             {
                 CommitEnemyAction();
             }
-
-            if (Effects.MindReadEnemyAction.HasValue)
-            {
-                Effects.MindReadEnemyAction = CommittedEnemyAction;
-            }
         }
 
         private bool ApplyImmediatePowerUp(int slotIndex, PowerUpType powerUp)
@@ -284,40 +265,9 @@ namespace RPSClash.Domain.Logic
             {
                 case PowerUpType.Peek:
                     PlayAndRefill(slotIndex);
-                    Effects.PeekedEnemyCard = EnemyDeck != null ? EnemyDeck.PeekRandomCard(_rng) : null;
-                    break;
-
-                case PowerUpType.MindReader:
-                    PlayAndRefill(slotIndex);
-                    Effects.MindReadEnemyAction = CommittedEnemyAction;
-                    break;
-
-                case PowerUpType.Tracker:
-                    PlayAndRefill(slotIndex);
-                    if (EnemyDeck != null)
-                    {
-                        (int rock, int paper, int scissors) = EnemyDeck.CountRemainingBasicCards();
-                        Effects.HasTrackedEnemyDeck = true;
-                        Effects.TrackedRockCount = rock;
-                        Effects.TrackedPaperCount = paper;
-                        Effects.TrackedScissorsCount = scissors;
-                    }
-                    break;
-
-                case PowerUpType.Pickpocket:
-                    PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
-                    CardInstance stolen = EnemyDeck != null ? EnemyDeck.StealRandomBasicCard(_rng, _rules.HandSize) : null;
-                    if (stolen != null)
-                    {
-                        PlayerDeck.InsertCardIntoHandAt(slotIndex, stolen);
-                        Effects.LastStatusNote = $"STOLE {stolen.Title}!";
-                    }
-                    else
-                    {
-                        PlayerDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
-                        Effects.LastStatusNote = "NO BASIC TO STEAL";
-                    }
-                    RevalidateCommittedEnemyAction();
+                    Effects.PeekedEnemyHand = EnemyDeck != null
+                        ? new List<CardInstance>(EnemyDeck.Hand)
+                        : new List<CardInstance>();
                     break;
 
                 case PowerUpType.Exchange:
@@ -331,11 +281,6 @@ namespace RPSClash.Domain.Logic
                     }
                     PlayerDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
                     RevalidateCommittedEnemyAction();
-                    break;
-
-                case PowerUpType.Reverse:
-                    PlayAndRefill(slotIndex);
-                    Effects.IsReversed = true;
                     break;
 
                 case PowerUpType.Guard:

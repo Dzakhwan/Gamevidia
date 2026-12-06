@@ -146,6 +146,11 @@ namespace RPSClash.Runtime
 
             RaiseAudioCue(AudioCueType.UiSelect);
 
+            if (mode == GameMode.Endless)
+            {
+                _stage.ShuffleEndlessRoster(_rng);
+            }
+
             StartStage(0);
         }
 
@@ -196,7 +201,7 @@ namespace RPSClash.Runtime
             CurrentState = GameState.PreparingMatch;
             clashController.StopAndReset();
 
-            OpponentProfileSO opponent = _stage.BeginStage(stageIndex, balanceConfig, tournamentState.ActiveGameMode);
+            OpponentProfileSO opponent = _stage.BeginStage(stageIndex, balanceConfig, tournamentState.ActiveGameMode, _rng);
             _aiDecisionEngine.ResetHistory();
             _hasPendingRoundForAI = false;
 
@@ -236,14 +241,17 @@ namespace RPSClash.Runtime
                 0f));
             eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, 0f));
 
-            _ = PrepareMatchAsync(ct);
+            float introDuration = Mathf.Max(3.4f, balanceConfig != null ? balanceConfig.preparingMatchDuration : 3.4f);
+            DeckSpinWheelNotifier.Raise(introDuration);
+
+            _ = PrepareMatchAsync(introDuration, ct);
         }
 
-        private async Awaitable PrepareMatchAsync(CancellationToken ct)
+        private async Awaitable PrepareMatchAsync(float durationSeconds, CancellationToken ct)
         {
             try
             {
-                await Awaitable.WaitForSecondsAsync(balanceConfig.preparingMatchDuration, ct);
+                await Awaitable.WaitForSecondsAsync(durationSeconds, ct);
                 EnterPlayerSelecting();
             }
             catch (OperationCanceledException) { }
@@ -302,12 +310,19 @@ namespace RPSClash.Runtime
 
                 case CardPlayResultKind.ChoiceRequested:
                     eventChannels.onActionChoiceRequestedChannel?.Raise(new ActionChoiceRequestPayload(
-                        result.PowerUp == PowerUpType.Wildcard
-                            ? "WILDCARD — CHOOSE YOUR RPS ACTION"
-                            : "LOCKDOWN — BAN 1 ENEMY ACTION"));
+                        "LOCKDOWN — BAN 1 ENEMY ACTION"));
                     break;
 
                 case CardPlayResultKind.PowerUpApplied:
+                    if (result.PowerUp == PowerUpType.Peek)
+                    {
+                        string foeName = _stage.CurrentOpponent != null ? _stage.CurrentOpponent.opponentName : "OPPONENT";
+                        PeekPreviewNotifier.Raise(new PeekPreviewPayload(
+                            _cards.Effects.PeekedEnemyHand,
+                            foeName,
+                            actionVisualSet,
+                            2.8f));
+                    }
                     PublishPlayerHandChange();
                     break;
             }

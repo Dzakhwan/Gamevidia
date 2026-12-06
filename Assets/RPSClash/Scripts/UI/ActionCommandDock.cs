@@ -5,6 +5,7 @@ using RPSClash.Data;
 using RPSClash.Domain.Logic;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
+using RPSClash.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -87,6 +88,21 @@ namespace RPSClash.UI
         private Vector2 _dockBasePos;
         private bool _dockBaseCaptured;
         private Coroutine _hudVisibilityRoutine;
+        private Coroutine _spinWheelRoutine;
+        private float _wheelSpinAngleOffset;
+        private GameObject _discardHubRoot;
+        private Button _discardHubButton;
+        private Image _discardHubBg;
+        private Text _discardHubLabel;
+        private RectTransform _discardHubRect;
+        private int _discardsRemaining;
+        private int _maxDiscardsPerRound = 2;
+        private int _draggingSlotIndex = -1;
+        private Vector2 _dragTargetAnchoredPos;
+        private bool _isDragOverDiscardHub;
+        private int _suppressClickSlotIndex = -1;
+        private float _suppressClickClearTime;
+        private AudioManager _audioManager;
 
         public static void ComputeFanPose(
             int slotIndex,
@@ -109,7 +125,8 @@ namespace RPSClash.UI
             bool isHovered,
             out Vector2 anchoredPos,
             out float zRotation,
-            out float scale)
+            out float scale,
+            float wheelAngleOffsetDeg = 0f)
         {
             if (totalCount <= 0)
             {
@@ -122,7 +139,7 @@ namespace RPSClash.UI
             float centerIndex = (totalCount - 1) * 0.5f;
             float span = Mathf.Min(WheelMaxArcSpanDeg, (totalCount - 1) * WheelAngleStepDeg);
             float step = totalCount > 1 ? span / (totalCount - 1) : 0f;
-            float angleDeg = WheelMidAngleDeg + (centerIndex - slotIndex) * step;
+            float angleDeg = WheelMidAngleDeg + (centerIndex - slotIndex) * step + wheelAngleOffsetDeg;
             float angleRad = angleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
 
@@ -151,6 +168,8 @@ namespace RPSClash.UI
             EnsureProceduralSprites();
             BindHoverHandlers();
             WireButtonListeners();
+            EnsureDiscardHub();
+            UpdateDiscardHubVisuals();
             ApplyFanLayoutImmediate();
             UpdateCardSiblingOrder();
             SetDockVisibleImmediate(true);
@@ -186,7 +205,7 @@ namespace RPSClash.UI
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return;
 
-            if (!_inputEnabled || _choicePending)
+            if (!_inputEnabled || _choicePending || _spinWheelRoutine != null || _draggingSlotIndex >= 0)
             {
                 if (_hoveredSlotIndex != -1)
                 {
@@ -358,29 +377,17 @@ namespace RPSClash.UI
 
         public void SetIntelBanner(string text, bool hasActiveAlert)
         {
-            // Minimalist HUD: the idle DECK/DISCARD/POWER-UPS strip is hidden;
-            // only active intel alerts (Peek, Mind Reader, Tracker, Lockdown...) are shown.
             GameObject bannerRoot = intelBannerBackground != null
                 ? intelBannerBackground.gameObject
                 : (intelBannerText != null ? intelBannerText.gameObject : null);
-            if (bannerRoot != null && bannerRoot.activeSelf != hasActiveAlert)
+            if (bannerRoot != null && bannerRoot.activeSelf)
             {
-                bannerRoot.SetActive(hasActiveAlert);
+                bannerRoot.SetActive(false);
             }
 
-            if (intelBannerText != null)
+            if (intelBannerText != null && intelBannerText.gameObject.activeSelf)
             {
-                intelBannerText.text = text ?? string.Empty;
-                intelBannerText.color = hasActiveAlert
-                    ? new Color(1f, 0.92f, 0.45f, 1f)
-                    : new Color(0.88f, 0.93f, 0.99f, 1f);
-            }
-
-            if (intelBannerBackground != null)
-            {
-                intelBannerBackground.color = hasActiveAlert
-                    ? new Color(0.14f, 0.22f, 0.34f, 0.90f)
-                    : new Color(0.08f, 0.11f, 0.17f, 0.80f);
+                intelBannerText.gameObject.SetActive(false);
             }
         }
 
@@ -414,7 +421,7 @@ namespace RPSClash.UI
                 ApplyCardSlotVisual(slot, i, card, LevelOf(card), payload.ActionVisualSet);
 
                 bool canPlayCard = payload.InputEnabled;
-                if (canPlayCard && !card.IsBasic && !card.IsWildcard && payload.MaxPowerUpsPerRound > 0)
+                if (canPlayCard && !card.IsBasic && payload.MaxPowerUpsPerRound > 0)
                 {
                     canPlayCard = payload.PowerUpsRemaining > 0;
                 }
@@ -428,9 +435,19 @@ namespace RPSClash.UI
                     && (payload.MaxDiscardsPerRound <= 0 || payload.DiscardsRemaining > 0);
                 if (slot.discardButton != null)
                 {
+                    slot.discardButton.gameObject.SetActive(false);
                     slot.discardButton.interactable = canDiscard;
                 }
             }
+
+            _discardsRemaining = payload.DiscardsRemaining;
+            _maxDiscardsPerRound = payload.MaxDiscardsPerRound;
+            if (!payload.InputEnabled)
+            {
+                _draggingSlotIndex = -1;
+                _isDragOverDiscardHub = false;
+            }
+            UpdateDiscardHubVisuals();
 
             int activeCount = GetActiveSlotCount();
             if (_lastVisibleCardCount != activeCount)
@@ -490,6 +507,9 @@ namespace RPSClash.UI
                 onActionChoiceCancelledChannel.OnEventRaised.RemoveListener(ClearChoicePending);
                 onActionChoiceCancelledChannel.OnEventRaised.AddListener(ClearChoicePending);
             }
+
+            DeckSpinWheelNotifier.OnDeckSpinRequested -= HandleDeckSpinRequested;
+            DeckSpinWheelNotifier.OnDeckSpinRequested += HandleDeckSpinRequested;
         }
 
         private void UnsubscribeChannels()
@@ -522,6 +542,224 @@ namespace RPSClash.UI
             if (onActionChoiceRequestedChannel != null) onActionChoiceRequestedChannel.OnEventRaised.RemoveListener(HandleChoiceRequested);
             if (onActionChoicePickedChannel != null) onActionChoicePickedChannel.OnEventRaised.RemoveListener(HandleChoicePicked);
             if (onActionChoiceCancelledChannel != null) onActionChoiceCancelledChannel.OnEventRaised.RemoveListener(ClearChoicePending);
+            DeckSpinWheelNotifier.OnDeckSpinRequested -= HandleDeckSpinRequested;
+        }
+
+        private void HandleDeckSpinRequested(float durationSeconds)
+        {
+            if (_spinWheelRoutine != null)
+            {
+                StopCoroutine(_spinWheelRoutine);
+                _spinWheelRoutine = null;
+            }
+
+            if (!gameObject.activeInHierarchy)
+            {
+                _wheelSpinAngleOffset = 0f;
+                return;
+            }
+
+            _spinWheelRoutine = StartCoroutine(PlaySpinWheelRoutine(Mathf.Max(0.4f, durationSeconds)));
+        }
+
+        private IEnumerator PlaySpinWheelRoutine(float duration)
+        {
+            _hoveredSlotIndex = -1;
+            _draggingSlotIndex = -1;
+            _isDragOverDiscardHub = false;
+            UpdateDiscardHubVisuals();
+
+            if (_audioManager == null)
+            {
+                _audioManager = FindFirstObjectByType<AudioManager>();
+            }
+
+            const float startAngle = 1800f; // 5 full turns: extended fast spin -> slow roulette stop
+            const float pegStepDeg = 22.5f;
+            int lastPegIndex = Mathf.FloorToInt(startAngle / pegStepDeg);
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / duration);
+                float easeOut = 1f - Mathf.Pow(1f - u, 3.6f);
+                _wheelSpinAngleOffset = Mathf.Lerp(startAngle, 0f, easeOut);
+
+                int currentPegIndex = Mathf.FloorToInt(_wheelSpinAngleOffset / pegStepDeg);
+                if (currentPegIndex != lastPegIndex)
+                {
+                    lastPegIndex = currentPegIndex;
+                    float speed01 = Mathf.Pow(1f - u, 3f);
+                    _audioManager?.PlaySpinWheelTick(speed01);
+                }
+                yield return null;
+            }
+
+            _wheelSpinAngleOffset = 0f;
+            _spinWheelRoutine = null;
+            _audioManager?.PlaySpinWheelStop();
+        }
+
+        private void EnsureDiscardHub()
+        {
+            if (_discardHubRoot != null) return;
+
+            var hubObj = new GameObject("CenterDiscardHub", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            hubObj.transform.SetParent(transform, false);
+            hubObj.transform.SetAsLastSibling();
+
+            var rect = hubObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(-78f, 78f);
+            rect.sizeDelta = new Vector2(118f, 118f);
+
+            var bg = hubObj.GetComponent<Image>();
+            bg.sprite = UiFontHelper.GetCircleSprite();
+            bg.type = Image.Type.Simple;
+            bg.color = new Color(0.58f, 0.14f, 0.22f, 0.96f);
+
+            var ol = hubObj.AddComponent<Outline>();
+            ol.effectColor = new Color(0.98f, 0.84f, 0.26f, 1f);
+            ol.effectDistance = new Vector2(3f, -3f);
+
+            var btn = hubObj.GetComponent<Button>();
+            btn.targetGraphic = bg;
+            btn.interactable = false;
+
+            var lblObj = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            lblObj.transform.SetParent(hubObj.transform, false);
+            var lRect = lblObj.GetComponent<RectTransform>();
+            lRect.anchorMin = Vector2.zero;
+            lRect.anchorMax = Vector2.one;
+            lRect.offsetMin = new Vector2(10f, 10f);
+            lRect.offsetMax = new Vector2(-10f, -10f);
+
+            var txt = lblObj.GetComponent<Text>();
+            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.fontSize = 18;
+            txt.fontStyle = FontStyle.BoldAndItalic;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = Color.white;
+            txt.raycastTarget = false;
+            var txtOl = lblObj.AddComponent<Outline>();
+            txtOl.effectColor = new Color(0.05f, 0.02f, 0.08f, 1f);
+            txtOl.effectDistance = new Vector2(2f, -2f);
+
+            _discardHubRoot = hubObj;
+            _discardHubButton = btn;
+            _discardHubBg = bg;
+            _discardHubLabel = txt;
+            _discardHubRect = rect;
+        }
+
+        private void UpdateDiscardHubVisuals()
+        {
+            if (_discardHubRoot == null) return;
+            _discardHubRoot.transform.SetAsLastSibling();
+
+            bool canDiscard = _inputEnabled && !_choicePending && (_maxDiscardsPerRound <= 0 || _discardsRemaining > 0);
+            if (_discardHubRect != null)
+            {
+                _discardHubRect.localScale = _isDragOverDiscardHub && canDiscard
+                    ? Vector3.one * 1.15f
+                    : Vector3.one;
+            }
+
+            if (_discardHubBg != null)
+            {
+                if (_isDragOverDiscardHub && canDiscard)
+                {
+                    _discardHubBg.color = new Color(0.98f, 0.24f, 0.24f, 1f);
+                }
+                else if (canDiscard)
+                {
+                    _discardHubBg.color = new Color(0.56f, 0.14f, 0.22f, 0.96f);
+                }
+                else
+                {
+                    _discardHubBg.color = new Color(0.24f, 0.20f, 0.26f, 0.78f);
+                }
+            }
+
+            if (_discardHubLabel != null)
+            {
+                string countText = _maxDiscardsPerRound > 0 ? $"{_discardsRemaining}/{_maxDiscardsPerRound}" : "∞";
+                _discardHubLabel.text = _isDragOverDiscardHub && canDiscard
+                    ? "DROP TO\nDISCARD"
+                    : $"DISCARD\n{countText}";
+            }
+        }
+
+        public void BeginCardDrag(int slotIndex, Vector2 screenPos, Camera eventCamera)
+        {
+            if (!_inputEnabled || _choicePending || _spinWheelRoutine != null) return;
+            if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
+            if (_maxDiscardsPerRound > 0 && _discardsRemaining <= 0) return;
+
+            CardSlotUI slot = cardSlots[slotIndex];
+            if (slot?.slotRoot == null || !slot.slotRoot.activeSelf) return;
+
+            _draggingSlotIndex = slotIndex;
+            _hoveredSlotIndex = -1;
+            UpdateCardSiblingOrder();
+            UpdateCardDrag(slotIndex, screenPos, eventCamera);
+        }
+
+        public void UpdateCardDrag(int slotIndex, Vector2 screenPos, Camera eventCamera)
+        {
+            if (_draggingSlotIndex != slotIndex || slotIndex < 0 || slotIndex >= cardSlots.Count) return;
+
+            RectTransform slotRect = GetSlotRect(cardSlots[slotIndex]);
+            if (slotRect != null && slotRect.parent is RectTransform parentRect)
+            {
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screenPos, eventCamera, out Vector2 localPoint))
+                {
+                    Vector2 anchorOffset = new Vector2(parentRect.rect.width * 0.5f, -parentRect.rect.height * 0.5f);
+                    _dragTargetAnchoredPos = localPoint - anchorOffset;
+                }
+            }
+
+            bool overHub = IsPointerOverDiscardHub(screenPos, eventCamera);
+            if (overHub != _isDragOverDiscardHub)
+            {
+                _isDragOverDiscardHub = overHub;
+                UpdateDiscardHubVisuals();
+            }
+        }
+
+        public void EndCardDrag(int slotIndex, Vector2 screenPos, Camera eventCamera)
+        {
+            if (_draggingSlotIndex != slotIndex) return;
+
+            _suppressClickSlotIndex = slotIndex;
+            _suppressClickClearTime = Time.unscaledTime + 0.15f;
+
+            bool canDiscard = _inputEnabled && !_choicePending && (_maxDiscardsPerRound <= 0 || _discardsRemaining > 0);
+            bool shouldDiscard = canDiscard && IsPointerOverDiscardHub(screenPos, eventCamera);
+
+            _draggingSlotIndex = -1;
+            _isDragOverDiscardHub = false;
+            UpdateDiscardHubVisuals();
+            UpdateCardSiblingOrder();
+
+            if (shouldDiscard)
+            {
+                onCardDiscardRequestedChannel?.Raise(slotIndex);
+            }
+        }
+
+        private bool IsPointerOverDiscardHub(Vector2 screenPos, Camera eventCamera)
+        {
+            if (_discardHubRect == null || !_discardHubRoot.activeInHierarchy) return false;
+            if (RectTransformUtility.RectangleContainsScreenPoint(_discardHubRect, screenPos, eventCamera))
+            {
+                return true;
+            }
+
+            Vector2 hubScreen = RectTransformUtility.WorldToScreenPoint(eventCamera, _discardHubRect.position);
+            return Vector2.Distance(screenPos, hubScreen) <= 92f;
         }
 
         private void HandleChoiceRequested(ActionChoiceRequestPayload payload)
@@ -728,8 +966,14 @@ namespace RPSClash.UI
 
         private void TriggerCardSlot(int slotIndex)
         {
-            if (!_inputEnabled || _choicePending) return;
+            if (!_inputEnabled || _choicePending || _spinWheelRoutine != null) return;
             if (slotIndex < 0 || slotIndex >= cardSlots.Count) return;
+
+            if (_suppressClickSlotIndex == slotIndex && Time.unscaledTime <= _suppressClickClearTime)
+            {
+                _suppressClickSlotIndex = -1;
+                return;
+            }
 
             CardSlotUI slot = cardSlots[slotIndex];
             if (slot?.playButton != null && !slot.playButton.interactable) return;
@@ -820,6 +1064,7 @@ namespace RPSClash.UI
         private void AnimateCardFan()
         {
             _pulseTimer += Time.deltaTime * 4f;
+            bool isSpinning = _spinWheelRoutine != null;
             float lerpT = 1f - Mathf.Exp(-AnimSpeed * Time.deltaTime);
             int activeCount = GetActiveSlotCount();
             int visibleIndex = 0;
@@ -837,17 +1082,35 @@ namespace RPSClash.UI
                     continue;
                 }
 
-                bool isHovered = i == _hoveredSlotIndex && _inputEnabled && !modalOpen;
-                ComputeFanPose(visibleIndex, activeCount, isHovered, out Vector2 targetPos, out float targetRot, out float targetScale);
-
-                if (!isHovered && IsHighlightCard(i))
+                if (i == _draggingSlotIndex && !isSpinning)
                 {
-                    targetScale *= 1f + Mathf.Sin(_pulseTimer) * 0.02f;
+                    rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, _dragTargetAnchoredPos, 1f - Mathf.Exp(-28f * Time.deltaTime));
+                    rect.localRotation = Quaternion.Slerp(rect.localRotation, Quaternion.identity, lerpT);
+                    rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * 0.78f, lerpT);
+                    visibleIndex++;
+                    continue;
                 }
 
-                rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, targetPos, lerpT);
-                rect.localRotation = Quaternion.Slerp(rect.localRotation, Quaternion.Euler(0f, 0f, targetRot), lerpT);
-                rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * targetScale, lerpT);
+                bool isHovered = i == _hoveredSlotIndex && _inputEnabled && !modalOpen && !isSpinning && _draggingSlotIndex < 0;
+                ComputeWheelPose(visibleIndex, activeCount, isHovered, out Vector2 targetPos, out float targetRot, out float targetScale, _wheelSpinAngleOffset);
+
+                if (isSpinning)
+                {
+                    rect.anchoredPosition = targetPos;
+                    rect.localRotation = Quaternion.Euler(0f, 0f, targetRot);
+                    rect.localScale = Vector3.one * targetScale;
+                }
+                else
+                {
+                    if (!isHovered && IsHighlightCard(i))
+                    {
+                        targetScale *= 1f + Mathf.Sin(_pulseTimer) * 0.02f;
+                    }
+
+                    rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, targetPos, lerpT);
+                    rect.localRotation = Quaternion.Slerp(rect.localRotation, Quaternion.Euler(0f, 0f, targetRot), lerpT);
+                    rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * targetScale, lerpT);
+                }
                 visibleIndex++;
             }
         }

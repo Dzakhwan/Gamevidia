@@ -69,13 +69,13 @@ namespace RPSClash.Tests.EditMode
         public void PowerUpBonusCopies_ArriveAtLevelThreeAndFive()
         {
             var progression = new CardProgression(new ActionSet());
-            var tracker = CardTypeKey.PowerUpCard(PowerUpType.Tracker);
+            var guard = CardTypeKey.PowerUpCard(PowerUpType.Guard);
             var expected = new[] { 0, 0, 1, 1, 2 };
 
             for (int level = 1; level <= 5; level++)
             {
-                Assert.AreEqual(expected[level - 1], progression.GetBonusCopies(PowerUpType.Tracker), $"Lv.{level}");
-                progression.LevelUp(tracker);
+                Assert.AreEqual(expected[level - 1], progression.GetBonusCopies(PowerUpType.Guard), $"Lv.{level}");
+                progression.LevelUp(guard);
             }
         }
 
@@ -95,21 +95,21 @@ namespace RPSClash.Tests.EditMode
             CardManager manager = CreateStartedManager(DefaultRules);
             manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreateBasic(900, ActionType.Paper));
             manager.TryPlayCard(0);
-            manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(901, PowerUpType.Reverse));
+            manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(901, PowerUpType.Guard));
             manager.TryPlayCard(0);
-            manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(902, PowerUpType.Tracker));
+            manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(902, PowerUpType.Lockdown));
             manager.TryDiscard(0);
 
             CollectionAssert.AreEquivalent(
-                new[] { CardTypeKey.Basic(ActionType.Paper), CardTypeKey.PowerUpCard(PowerUpType.Reverse) },
+                new[] { CardTypeKey.Basic(ActionType.Paper), CardTypeKey.PowerUpCard(PowerUpType.Guard) },
                 manager.PlayedThisStage.ToArray());
         }
 
         [Test]
-        public void CardManager_TracksWildcardAndLockdownOnlyWhenResolved()
+        public void CardManager_TracksLockdownOnlyWhenResolved()
         {
             CardManager manager = CreateStartedManager(DefaultRules);
-            manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(903, PowerUpType.Wildcard));
+            manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(903, PowerUpType.Lockdown));
             manager.TryPlayCard(0);
             manager.CancelChoice();
             Assert.IsEmpty(manager.PlayedThisStage, "A cancelled choice plays nothing.");
@@ -117,7 +117,7 @@ namespace RPSClash.Tests.EditMode
             manager.TryPlayCard(0);
             manager.ResolveChoice(ActionType.Scissors);
 
-            CollectionAssert.AreEquivalent(new[] { CardTypeKey.PowerUpCard(PowerUpType.Wildcard) }, manager.PlayedThisStage.ToArray());
+            CollectionAssert.AreEquivalent(new[] { CardTypeKey.PowerUpCard(PowerUpType.Lockdown) }, manager.PlayedThisStage.ToArray());
         }
 
         [Test]

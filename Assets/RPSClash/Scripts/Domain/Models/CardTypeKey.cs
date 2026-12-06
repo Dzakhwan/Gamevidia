@@ -38,12 +38,7 @@ namespace RPSClash.Domain.Models
             PowerUpCard(PowerUpType.Peek),
             PowerUpCard(PowerUpType.Exchange),
             PowerUpCard(PowerUpType.Guard),
-            PowerUpCard(PowerUpType.Tracker),
-            PowerUpCard(PowerUpType.Pickpocket),
-            PowerUpCard(PowerUpType.Lockdown),
-            PowerUpCard(PowerUpType.Reverse),
-            PowerUpCard(PowerUpType.MindReader),
-            PowerUpCard(PowerUpType.Wildcard)
+            PowerUpCard(PowerUpType.Lockdown)
         };
 
         /// <summary>A representative card of this type, for titles, rarity and visuals.</summary>

@@ -47,13 +47,7 @@ namespace RPSClash.Domain.Logic
                 AddPowerUpCopies(deck, PowerUpType.Exchange, Copies(PowerUpType.Exchange, commonPowerUpCopies));
                 AddPowerUpCopies(deck, PowerUpType.Guard, Copies(PowerUpType.Guard, commonPowerUpCopies));
 
-                AddPowerUpCopies(deck, PowerUpType.Tracker, Copies(PowerUpType.Tracker, uncommonPowerUpCopies));
-                AddPowerUpCopies(deck, PowerUpType.Pickpocket, Copies(PowerUpType.Pickpocket, uncommonPowerUpCopies));
                 AddPowerUpCopies(deck, PowerUpType.Lockdown, Copies(PowerUpType.Lockdown, uncommonPowerUpCopies));
-                AddPowerUpCopies(deck, PowerUpType.Reverse, Copies(PowerUpType.Reverse, uncommonPowerUpCopies));
-
-                AddPowerUpCopies(deck, PowerUpType.MindReader, Copies(PowerUpType.MindReader, rarePowerUpCopies));
-                AddPowerUpCopies(deck, PowerUpType.Wildcard, Copies(PowerUpType.Wildcard, rarePowerUpCopies));
             }
 
             Shuffle(deck._drawPile, rng);

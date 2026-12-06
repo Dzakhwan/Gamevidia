@@ -134,6 +134,8 @@ namespace RPSClash.Events
         public MatchOutcome Outcome;
         public string OpponentName;
         public bool IsReversed;
+        public bool GuardActive;
+        public ActionType? LockedEnemyAction;
         public ActionVisualSetSO ActionVisualSet;
 
         public AttackRevealPayload(
@@ -144,7 +146,9 @@ namespace RPSClash.Events
             MatchOutcome outcome,
             string opponentName,
             bool isReversed = false,
-            ActionVisualSetSO actionVisualSet = null)
+            ActionVisualSetSO actionVisualSet = null,
+            bool guardActive = false,
+            ActionType? lockedEnemyAction = null)
         {
             PlayerAction = playerAction;
             PlayerLevel = playerLevel;
@@ -154,6 +158,48 @@ namespace RPSClash.Events
             OpponentName = opponentName;
             IsReversed = isReversed;
             ActionVisualSet = actionVisualSet;
+            GuardActive = guardActive;
+            LockedEnemyAction = lockedEnemyAction;
+        }
+    }
+
+    public readonly struct PeekPreviewPayload
+    {
+        public readonly IReadOnlyList<CardInstance> EnemyHand;
+        public readonly string OpponentName;
+        public readonly ActionVisualSetSO ActionVisualSet;
+        public readonly float DurationSeconds;
+
+        public PeekPreviewPayload(
+            IReadOnlyList<CardInstance> enemyHand,
+            string opponentName,
+            ActionVisualSetSO actionVisualSet,
+            float durationSeconds = 2.8f)
+        {
+            EnemyHand = enemyHand;
+            OpponentName = opponentName;
+            ActionVisualSet = actionVisualSet;
+            DurationSeconds = durationSeconds;
+        }
+    }
+
+    public static class PeekPreviewNotifier
+    {
+        public static event Action<PeekPreviewPayload> OnPeekPreviewRequested;
+
+        public static void Raise(PeekPreviewPayload payload)
+        {
+            OnPeekPreviewRequested?.Invoke(payload);
+        }
+    }
+
+    public static class DeckSpinWheelNotifier
+    {
+        public static event Action<float> OnDeckSpinRequested;
+
+        public static void Raise(float durationSeconds)
+        {
+            OnDeckSpinRequested?.Invoke(durationSeconds);
         }
     }
 

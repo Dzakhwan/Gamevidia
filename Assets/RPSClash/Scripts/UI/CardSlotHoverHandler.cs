@@ -4,12 +4,10 @@ using UnityEngine.EventSystems;
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Legacy pointer enter/exit forwarder for a hand card slot.
-    /// Hover is now resolved by <see cref="ActionCommandDock"/> via a stable per-frame hit-test against each card's
-    /// resting pose, so these callbacks intentionally do nothing (they used to cause flicker when cards popped out
-    /// from under the pointer and overlapped neighbours). The component is kept so existing scene references stay valid.
+    /// Forwards drag gestures on a hand card slot to <see cref="ActionCommandDock"/>
+    /// for drag-to-discard onto the bottom-right discard hub.
     /// </summary>
-    public sealed class CardSlotHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public sealed class CardSlotHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private ActionCommandDock ownerDock;
         [SerializeField] private int slotIndex = -1;
@@ -26,6 +24,21 @@ namespace RPSClash.UI
 
         public void OnPointerExit(PointerEventData eventData)
         {
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            ownerDock?.BeginCardDrag(slotIndex, eventData.position, eventData.pressEventCamera);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            ownerDock?.UpdateCardDrag(slotIndex, eventData.position, eventData.pressEventCamera);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            ownerDock?.EndCardDrag(slotIndex, eventData.position, eventData.pressEventCamera);
         }
     }
 }
