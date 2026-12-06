@@ -35,6 +35,7 @@ namespace RPSClash.UI
         [SerializeField] private RectTransform tugMarker;
 
         [Header("VS Clash Art (@2x)")]
+        [SerializeField] private Sprite boomBoxSprite;
         [SerializeField] private Sprite vsBoxTextSprite;
         [SerializeField] private Sprite vsPanelBlueSprite;
         [SerializeField] private Sprite vsBarChallengerSprite;
@@ -297,6 +298,19 @@ namespace RPSClash.UI
             if (_jojoStyled) return;
             _jojoStyled = true;
 
+            if (boomBoxSprite != null && tugMarker != null)
+            {
+                Image markerImg = tugMarker.GetComponent<Image>();
+                if (markerImg != null)
+                {
+                    markerImg.sprite = boomBoxSprite;
+                    markerImg.type = Image.Type.Simple;
+                    markerImg.preserveAspect = true;
+                    markerImg.color = Color.white;
+                }
+                tugMarker.sizeDelta = new Vector2(96f, 96f);
+            }
+
             if (titleText != null && vsBoxTextSprite != null)
             {
                 var boxBg = titleText.transform.parent != null ? titleText.transform.parent.GetComponent<Image>() : null;
@@ -366,6 +380,11 @@ namespace RPSClash.UI
         private IEnumerator TapPulseAndShakeRoutine()
         {
             if (spacePromptText != null) spacePromptText.transform.localScale = new Vector3(1.26f, 1.26f, 1f);
+            if (tugMarker != null)
+            {
+                tugMarker.localScale = new Vector3(1.25f, 1.25f, 1f);
+                tugMarker.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-8f, 8f));
+            }
             if (titleText != null && vsBoxTextSprite != null)
             {
                 var boxBg = titleText.transform.parent != null ? titleText.transform.parent.GetComponent<Image>() : null;
@@ -383,6 +402,11 @@ namespace RPSClash.UI
             }
             yield return new WaitForSeconds(0.055f);
             if (spacePromptText != null) spacePromptText.transform.localScale = Vector3.one;
+            if (tugMarker != null)
+            {
+                tugMarker.localScale = Vector3.one;
+                tugMarker.localRotation = Quaternion.identity;
+            }
             if (titleText != null && vsBoxTextSprite != null)
             {
                 var boxBg = titleText.transform.parent != null ? titleText.transform.parent.GetComponent<Image>() : null;

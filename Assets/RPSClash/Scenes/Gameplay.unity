@@ -2977,7 +2977,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 12, y: 64}
+  m_SizeDelta: {x: 96, y: 96}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &274943960
 MonoBehaviour:
@@ -2999,9 +2999,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1657348629}
+  m_Sprite: {fileID: -4872626521132594654, guid: 5a468ece1008d05428b6d319e90de474, type: 3}
   m_Type: 0
-  m_PreserveAspect: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -21595,6 +21595,7 @@ MonoBehaviour:
   clashResultText: {fileID: 1435114226}
   playerBarFill: {fileID: 699597681}
   tugMarker: {fileID: 274943959}
+  boomBoxSprite: {fileID: -4872626521132594654, guid: 5a468ece1008d05428b6d319e90de474, type: 3}
   vsBoxTextSprite: {fileID: -4660845592952281625, guid: 48dcafdc3261f5c4fb42b0e265577e24, type: 3}
   vsPanelBlueSprite: {fileID: -131524651235145061, guid: 9d2ac7cdd133c8c489539215421daff9, type: 3}
   vsBarChallengerSprite: {fileID: 1913492247843065232, guid: 9784cb71eac81d242990b0a1d4757d0a, type: 3}
