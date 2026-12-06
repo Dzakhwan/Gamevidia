@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
   opponentName: Seraph
   stageTitle: Stage 4
-  difficulty: 2
+  difficulty: 3
   themeColor: {r: 0.92, g: 0.34, b: 0.28, a: 1}
   targetWins: 7
   eliminationLosses: 6
   rockLevel: 2
   paperLevel: 3
   scissorsLevel: 3
-  rawClashInputsMin: 12
-  rawClashInputsMax: 15
+  rawClashInputsMin: 24
+  rawClashInputsMax: 29
   startingUpgrades:
   - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
   - {fileID: 11400000, guid: ff68e93595e01b447829866921c91e01, type: 2}

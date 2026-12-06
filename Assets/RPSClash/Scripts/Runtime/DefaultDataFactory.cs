@@ -120,8 +120,8 @@ namespace RPSClash.Runtime
             goldfish.rockLevel = 1;
             goldfish.paperLevel = 1;
             goldfish.scissorsLevel = 1;
-            goldfish.rawClashInputsMin = 6;
-            goldfish.rawClashInputsMax = 9;
+            goldfish.rawClashInputsMin = 10;
+            goldfish.rawClashInputsMax = 14;
             goldfish.introDialogue = "Blub... blub! Even a goldfish remembers three moves—show me yours!";
             goldfish.winRoundDialogue = "Splash! Caught you in my current!";
             goldfish.loseRoundDialogue = "Glub?! That stung my fins!";
@@ -139,8 +139,8 @@ namespace RPSClash.Runtime
             bunny.rockLevel = 1;
             bunny.paperLevel = 2;
             bunny.scissorsLevel = 1;
-            bunny.rawClashInputsMin = 8;
-            bunny.rawClashInputsMax = 11;
+            bunny.rawClashInputsMin = 16;
+            bunny.rawClashInputsMax = 20;
             if (quickReflex != null) bunny.startingUpgrades.Add(quickReflex);
             bunny.introDialogue = "Hop, hop! Think you can catch a reflex faster than a rabbit?";
             bunny.winRoundDialogue = "Too slow! Already three hops ahead!";
@@ -151,7 +151,7 @@ namespace RPSClash.Runtime
             var moth = ScriptableObject.CreateInstance<OpponentProfileSO>();
             moth.opponentName = "Moth";
             moth.stageTitle = "Stage 3";
-            moth.difficulty = AIDifficulty.Medium;
+            moth.difficulty = AIDifficulty.Hard;
             moth.themeColor = new Color(0.58f, 0.40f, 0.90f, 1f);
             moth.portraitFocusTopCrop = false;
             moth.targetWins = 5;
@@ -159,8 +159,8 @@ namespace RPSClash.Runtime
             moth.rockLevel = 2;
             moth.paperLevel = 2;
             moth.scissorsLevel = 2;
-            moth.rawClashInputsMin = 10;
-            moth.rawClashInputsMax = 13;
+            moth.rawClashInputsMin = 20;
+            moth.rawClashInputsMax = 25;
             if (quickReflex != null) moth.startingUpgrades.Add(quickReflex);
             moth.introDialogue = "Drawn to the flame of battle... let me read your pattern.";
             moth.winRoundDialogue = "Dust settles, and your hand is sealed.";
@@ -171,7 +171,7 @@ namespace RPSClash.Runtime
             var seraph = ScriptableObject.CreateInstance<OpponentProfileSO>();
             seraph.opponentName = "Seraph";
             seraph.stageTitle = "Stage 4";
-            seraph.difficulty = AIDifficulty.Hard;
+            seraph.difficulty = AIDifficulty.Boss;
             seraph.themeColor = new Color(0.92f, 0.34f, 0.28f, 1f);
             seraph.portraitFocusTopCrop = false;
             seraph.targetWins = 7;
@@ -179,8 +179,8 @@ namespace RPSClash.Runtime
             seraph.rockLevel = 2;
             seraph.paperLevel = 3;
             seraph.scissorsLevel = 3;
-            seraph.rawClashInputsMin = 12;
-            seraph.rawClashInputsMax = 15;
+            seraph.rawClashInputsMin = 24;
+            seraph.rawClashInputsMax = 29;
             if (quickReflex != null) seraph.startingUpgrades.Add(quickReflex);
             if (criticalTap != null) seraph.startingUpgrades.Add(criticalTap);
             seraph.introDialogue = "All trials lead to this final judgment. Show me your resolve!";

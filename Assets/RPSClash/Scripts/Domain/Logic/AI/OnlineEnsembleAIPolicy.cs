@@ -110,7 +110,7 @@ namespace RPSClash.Domain.Logic.AI
                     break;
 
                 default:
-                    // Stage 3 (Hard): full Hedge ensemble + Q-Learning + Level-Aware Clash utility.
+                    // Hard & Boss: full Hedge ensemble + Q-Learning + Level-Aware Clash utility.
                     for (int i = 0; i < 3; i++)
                     {
                         pCombined[i] =
@@ -118,9 +118,10 @@ namespace RPSClash.Domain.Logic.AI
                             (_expertWeights[1] * pMarkov[i]) +
                             (_expertWeights[2] * pOutcome[i]);
                     }
-                    strategyName = "Hard(Hedge+Q)";
-                    temperature = _config.HardTemperature;
-                    qWeight = 0.35;
+                    bool isBoss = context.Difficulty == AIDifficulty.Boss;
+                    strategyName = isBoss ? "Boss(Hedge+Q)" : "Hard(Hedge+Q)";
+                    temperature = isBoss ? _config.HardTemperature * 0.85 : _config.HardTemperature;
+                    qWeight = isBoss ? 0.42 : 0.35;
                     break;
             }
 

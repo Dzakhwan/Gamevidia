@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
   opponentName: Moth
   stageTitle: Stage 3
-  difficulty: 1
+  difficulty: 2
   themeColor: {r: 0.58, g: 0.4, b: 0.9, a: 1}
   targetWins: 5
   eliminationLosses: 4
   rockLevel: 2
   paperLevel: 2
   scissorsLevel: 2
-  rawClashInputsMin: 10
-  rawClashInputsMax: 13
+  rawClashInputsMin: 20
+  rawClashInputsMax: 25
   startingUpgrades:
   - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
   introDialogue: Drawn to the flame of battle... let me read your pattern.

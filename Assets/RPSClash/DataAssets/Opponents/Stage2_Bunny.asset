@@ -21,8 +21,8 @@ MonoBehaviour:
   rockLevel: 1
   paperLevel: 2
   scissorsLevel: 1
-  rawClashInputsMin: 8
-  rawClashInputsMax: 11
+  rawClashInputsMin: 16
+  rawClashInputsMax: 20
   startingUpgrades:
   - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
   introDialogue: Hop, hop! Think you can catch a reflex faster than a rabbit?

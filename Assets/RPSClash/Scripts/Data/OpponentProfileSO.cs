@@ -95,8 +95,10 @@ namespace RPSClash.Data
                 clone.scissorsLevel = Mathf.Clamp(scissorsLevel + cycle, 1, 3);
                 clone.rawClashInputsMin = Mathf.Min(EndlessMaxInputsCap, rawClashInputsMin + cycle * 2);
                 clone.rawClashInputsMax = Mathf.Clamp(rawClashInputsMax + cycle * 2, clone.rawClashInputsMin, EndlessMaxInputsCap);
-                // Keep difficulty from dropping below base opponent on early endless cycles.
-                AIDifficulty scaledDifficulty = cycle >= 2 ? AIDifficulty.Hard : AIDifficulty.Medium;
+                // Keep difficulty from dropping below base opponent on early endless cycles; cycle 3+ unlocks Boss patterns.
+                AIDifficulty scaledDifficulty = cycle >= 3
+                    ? AIDifficulty.Boss
+                    : (cycle == 2 ? AIDifficulty.Hard : AIDifficulty.Medium);
                 if (scaledDifficulty > clone.difficulty)
                 {
                     clone.difficulty = scaledDifficulty;

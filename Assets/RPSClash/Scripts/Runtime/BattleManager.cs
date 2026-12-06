@@ -289,7 +289,8 @@ namespace RPSClash.Runtime
             {
                 using (ct.Register(() => finished.TrySetCanceled()))
                 {
-                    _clash.BeginClash(_balance.clashDuration, effectivePlayerMods, effectiveAiMods, aiRaw, _rng);
+                    AIDifficulty aiDifficulty = opponent != null ? opponent.difficulty : AIDifficulty.Easy;
+                    _clash.BeginClash(_balance.clashDuration, effectivePlayerMods, effectiveAiMods, aiRaw, _rng, aiDifficulty);
                     return await finished.Awaitable;
                 }
             }

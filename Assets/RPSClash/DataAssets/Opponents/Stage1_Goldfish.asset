@@ -21,8 +21,8 @@ MonoBehaviour:
   rockLevel: 1
   paperLevel: 1
   scissorsLevel: 1
-  rawClashInputsMin: 6
-  rawClashInputsMax: 9
+  rawClashInputsMin: 10
+  rawClashInputsMax: 14
   startingUpgrades: []
   introDialogue: "Blub... blub! Even a goldfish remembers three moves\u2014show me
     yours!"
