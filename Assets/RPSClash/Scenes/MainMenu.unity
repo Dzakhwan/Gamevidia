@@ -432,8 +432,8 @@ MonoBehaviour:
   onClashFinishedChannel: {fileID: 0}
   sfxSource: {fileID: 0}
   bgmSource: {fileID: 0}
-  uiHoverClip: {fileID: 0}
-  uiSelectClip: {fileID: 0}
+  uiHoverClip: {fileID: 8300000, guid: bc341698a0e22704fb686abd1f2e6940, type: 3}
+  uiSelectClip: {fileID: 8300000, guid: f4493e85f406f464c8fe43a5d36b623c, type: 3}
   actionRockClip: {fileID: 0}
   actionPaperClip: {fileID: 0}
   actionScissorsClip: {fileID: 0}
@@ -470,7 +470,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Runtime.MainMenuController
   gameplaySceneName: Gameplay
-  menuTheme: {fileID: 0}
+  menuTheme: {fileID: 11400000, guid: cca1dee78466ed142b494d96e73106ab, type: 2}
   mainMenuView: {fileID: 1629258127}
   audioManager: {fileID: 398209081}
 --- !u!4 &398209083

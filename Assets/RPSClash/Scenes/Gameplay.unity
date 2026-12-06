@@ -5594,28 +5594,28 @@ MonoBehaviour:
   onClashFinishedChannel: {fileID: 1525003660}
   sfxSource: {fileID: 0}
   bgmSource: {fileID: 0}
-  uiHoverClip: {fileID: 0}
-  uiSelectClip: {fileID: 0}
-  actionRockClip: {fileID: 0}
-  actionPaperClip: {fileID: 0}
-  actionScissorsClip: {fileID: 0}
-  actionRevealClip: {fileID: 0}
-  roundWinClip: {fileID: 0}
-  roundLoseClip: {fileID: 0}
-  roundDrawClip: {fileID: 0}
-  clashStartClip: {fileID: 0}
-  clashTickClip: {fileID: 0}
-  clashTapClip: {fileID: 0}
-  clashWinClip: {fileID: 0}
-  clashLoseClip: {fileID: 0}
-  upgradeAcquiredClip: {fileID: 0}
-  stageVictoryClip: {fileID: 0}
-  stageDefeatClip: {fileID: 0}
-  tournamentVictoryClip: {fileID: 0}
-  clashIntroClip: {fileID: 0}
-  winnerZoomClip: {fileID: 0}
-  playerLaughClip: {fileID: 0}
-  enemyLaughClip: {fileID: 0}
+  uiHoverClip: {fileID: 8300000, guid: bc341698a0e22704fb686abd1f2e6940, type: 3}
+  uiSelectClip: {fileID: 8300000, guid: f4493e85f406f464c8fe43a5d36b623c, type: 3}
+  actionRockClip: {fileID: 8300000, guid: dd5cffd28cef75e499edf476e362c1c8, type: 3}
+  actionPaperClip: {fileID: 8300000, guid: bf2ded892f936404998cb1cdbdde5ce2, type: 3}
+  actionScissorsClip: {fileID: 8300000, guid: 15577726993428a42b83f0c35c671784, type: 3}
+  actionRevealClip: {fileID: 8300000, guid: 441f6784130a6a64fa51367c1469a83d, type: 3}
+  roundWinClip: {fileID: 8300000, guid: 348990fa06a88b74985d419831d118df, type: 3}
+  roundLoseClip: {fileID: 8300000, guid: 6da467a7272516a45be056190af6a920, type: 3}
+  roundDrawClip: {fileID: 8300000, guid: 275fea629b553f44d8ff5e54dafbb01e, type: 3}
+  clashStartClip: {fileID: 8300000, guid: 4dd58e12b110de7478b626dafe4b1547, type: 3}
+  clashTickClip: {fileID: 8300000, guid: ba8f0c3e5342da6499f7266bd639bc3a, type: 3}
+  clashTapClip: {fileID: 8300000, guid: 65ebf8c70bcb92048ab7a5bdee19d880, type: 3}
+  clashWinClip: {fileID: 8300000, guid: 4488d28b28f7852449fdb447b08e0aab, type: 3}
+  clashLoseClip: {fileID: 8300000, guid: 6922f45eea905054595f263a565e6b2c, type: 3}
+  upgradeAcquiredClip: {fileID: 8300000, guid: af874d642330d0e4a89b06e3c2bb0d43, type: 3}
+  stageVictoryClip: {fileID: 8300000, guid: 6e8bc243cac32d44b9936794318107bd, type: 3}
+  stageDefeatClip: {fileID: 8300000, guid: dabe17006542b7e429ffdee0d65d620b, type: 3}
+  tournamentVictoryClip: {fileID: 8300000, guid: 9c2ec5ab375918348803904e10700083, type: 3}
+  clashIntroClip: {fileID: 8300000, guid: 3d543d11b4280f449b1bceef12f9abc5, type: 3}
+  winnerZoomClip: {fileID: 8300000, guid: 45d4531a2c3bae44e9b298ec50ee61be, type: 3}
+  playerLaughClip: {fileID: 8300000, guid: ad3fda48a32bab64cb0bfddac8c3bd80, type: 3}
+  enemyLaughClip: {fileID: 8300000, guid: 5c4478ac8a27bc4428439b418811e33d, type: 3}
   menuBgm: {fileID: 0}
   battleBgm: {fileID: 0}
   masterVolume: 0.85

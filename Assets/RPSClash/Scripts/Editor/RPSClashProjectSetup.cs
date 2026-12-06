@@ -31,6 +31,7 @@ namespace RPSClash.Editor
         private const string StateDir = DataRoot + "/RuntimeState";
         private const string MainMenuArtDir = "Assets/RPSClash/Art/MainMenu";
         private const string MainMenuAudioDir = "Assets/RPSClash/Audio/MainMenu";
+        private const string SfxAudioDir = "Assets/RPSClash/Audio/SFX";
         private const string BackgroundArtDir = "Assets/RPSClash/Art/Background";
         private const string RpsHandArtDir = "Assets/RPSClash/Art/RPSHand";
         private const string PlayerCharArtDir = "Assets/RPSClash/Art/Char/Player";
@@ -243,6 +244,13 @@ namespace RPSClash.Editor
                 }
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(flow);
+            }
+
+            var audio = Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include);
+            if (audio != null)
+            {
+                AutoAssignAudioManagerSfx(audio, includeGameplay: true);
+                EditorUtility.SetDirty(audio);
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -993,15 +1001,58 @@ namespace RPSClash.Editor
         {
             if (theme == null) return;
 
-            theme.backgroundSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "bg", "background");
-            theme.titleLogoSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "logo", "title");
-            theme.playButtonSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "play");
-            theme.muteButtonSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "mute", "audio", "sound");
-            theme.exitButtonSprite ??= FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "exit", "quit");
+            if (theme.backgroundSprite == null) theme.backgroundSprite = FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "bg", "background");
+            if (theme.titleLogoSprite == null) theme.titleLogoSprite = FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "logo", "title");
+            if (theme.playButtonSprite == null) theme.playButtonSprite = FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "play");
+            if (theme.muteButtonSprite == null) theme.muteButtonSprite = FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "mute", "audio", "sound");
+            if (theme.exitButtonSprite == null) theme.exitButtonSprite = FindFirstAssetByKeyword<Sprite>(MainMenuArtDir, "exit", "quit");
 
-            theme.menuBgm ??= FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "bgm", "music", "menu");
-            theme.uiSelectClip ??= FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "click", "select");
-            theme.uiHoverClip ??= FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "hover");
+            if (theme.menuBgm == null) theme.menuBgm = FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "bgm", "music", "menu");
+            if (theme.uiSelectClip == null) theme.uiSelectClip = FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "click", "select");
+            if (theme.uiHoverClip == null) theme.uiHoverClip = FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "hover");
+        }
+
+        private static void AutoAssignAudioManagerSfx(AudioManager audio, bool includeGameplay)
+        {
+            if (audio == null) return;
+
+            static void AssignIfUnset(ref AudioClip slot, AudioClip clip)
+            {
+                if (slot == null && clip != null) slot = clip;
+            }
+
+            AudioClip selectClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{MainMenuAudioDir}/sfx_ui_select.wav")
+                ?? FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "click", "select");
+            AudioClip hoverClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{MainMenuAudioDir}/sfx_ui_hover.wav")
+                ?? FindFirstAssetByKeyword<AudioClip>(MainMenuAudioDir, "hover");
+
+            AssignIfUnset(ref audio.uiSelectClip, selectClip);
+            AssignIfUnset(ref audio.uiHoverClip, hoverClip);
+
+            if (!includeGameplay) return;
+
+            AudioClip LoadSfx(string fileName) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SfxAudioDir}/{fileName}");
+
+            AssignIfUnset(ref audio.actionRockClip, LoadSfx("sfx_action_rock.wav"));
+            AssignIfUnset(ref audio.actionPaperClip, LoadSfx("sfx_action_paper.wav"));
+            AssignIfUnset(ref audio.actionScissorsClip, LoadSfx("sfx_action_scissors.wav"));
+            AssignIfUnset(ref audio.actionRevealClip, LoadSfx("sfx_action_reveal.wav"));
+            AssignIfUnset(ref audio.roundWinClip, LoadSfx("sfx_round_win.wav"));
+            AssignIfUnset(ref audio.roundLoseClip, LoadSfx("sfx_round_lose.wav"));
+            AssignIfUnset(ref audio.roundDrawClip, LoadSfx("sfx_round_draw.wav"));
+            AssignIfUnset(ref audio.clashStartClip, LoadSfx("sfx_clash_start.wav"));
+            AssignIfUnset(ref audio.clashTickClip, LoadSfx("sfx_clash_tick.wav"));
+            AssignIfUnset(ref audio.clashTapClip, LoadSfx("sfx_clash_tap.wav"));
+            AssignIfUnset(ref audio.clashWinClip, LoadSfx("sfx_clash_win.wav"));
+            AssignIfUnset(ref audio.clashLoseClip, LoadSfx("sfx_clash_lose.wav"));
+            AssignIfUnset(ref audio.upgradeAcquiredClip, LoadSfx("sfx_upgrade_acquired.wav"));
+            AssignIfUnset(ref audio.stageVictoryClip, LoadSfx("sfx_stage_victory.wav"));
+            AssignIfUnset(ref audio.stageDefeatClip, LoadSfx("sfx_stage_defeat.wav"));
+            AssignIfUnset(ref audio.tournamentVictoryClip, LoadSfx("sfx_tournament_victory.wav"));
+            AssignIfUnset(ref audio.clashIntroClip, LoadSfx("sfx_clash_intro.wav"));
+            AssignIfUnset(ref audio.winnerZoomClip, LoadSfx("sfx_winner_zoom.wav"));
+            AssignIfUnset(ref audio.playerLaughClip, LoadSfx("sfx_player_laugh.wav"));
+            AssignIfUnset(ref audio.enemyLaughClip, LoadSfx("sfx_enemy_laugh.wav"));
         }
 
         private static T FindFirstAssetByKeyword<T>(string folder, params string[] keywords) where T : Object
@@ -1512,6 +1563,33 @@ namespace RPSClash.Editor
                 }
             }
 
+            MainMenuThemeSO mainMenuTheme = AssetDatabase.LoadAssetAtPath<MainMenuThemeSO>($"{DataRoot}/MainMenuTheme.asset");
+            if (mainMenuTheme != null)
+            {
+                AutoAssignMainMenuAssets(mainMenuTheme);
+                EditorUtility.SetDirty(mainMenuTheme);
+            }
+
+            var menuAudio = Object.FindFirstObjectByType<AudioManager>(FindObjectsInactive.Include);
+            if (menuAudio != null)
+            {
+                AutoAssignAudioManagerSfx(menuAudio, includeGameplay: false);
+                EditorUtility.SetDirty(menuAudio);
+            }
+
+            var menuController = Object.FindFirstObjectByType<MainMenuController>(FindObjectsInactive.Include);
+            if (menuController != null && mainMenuTheme != null)
+            {
+                var soCtrl = new SerializedObject(menuController);
+                SerializedProperty themeProp = soCtrl.FindProperty("menuTheme");
+                if (themeProp != null && themeProp.objectReferenceValue == null)
+                {
+                    themeProp.objectReferenceValue = mainMenuTheme;
+                    soCtrl.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(menuController);
+                }
+            }
+
             EditorSceneManager.MarkSceneDirty(menuScene);
             EditorSceneManager.SaveScene(menuScene);
         }
@@ -1531,7 +1609,7 @@ namespace RPSClash.Editor
             string[] dirs =
             {
                 "Assets/RPSClash", DataRoot, UpgradesDir, OpponentsDir, EventsDir, StateDir,
-                MainMenuArtDir, MainMenuAudioDir, BackgroundArtDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir, PriestAnimDir
+                MainMenuArtDir, MainMenuAudioDir, SfxAudioDir, BackgroundArtDir, AnimationsRoot, BaseAnimDir, PlayerAnimDir, PriestAnimDir
             };
             foreach (string dir in dirs)
             {
