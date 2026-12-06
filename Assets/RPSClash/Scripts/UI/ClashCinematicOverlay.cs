@@ -43,6 +43,13 @@ namespace RPSClash.UI
         [SerializeField] private Text clashSubBannerText;
         [SerializeField] private Image impactFlashImage;
 
+        [Header("VS Intro Art (@2x)")]
+        [SerializeField] private Sprite vsBackgroundSprite;
+        [SerializeField] private Sprite vsEmblemSprite;
+        [SerializeField] private Sprite vsBoxTextSprite;
+
+        private GameObject _vsBgObj;
+
         private Coroutine _animRoutine;
 
         private void Awake()
@@ -71,8 +78,56 @@ namespace RPSClash.UI
             string foeName = opponent != null ? opponent.opponentName.ToUpperInvariant() : "OPPONENT";
             Color foeTheme = opponent != null ? opponent.themeColor : new Color(0.82f, 0.28f, 0.28f, 1f);
 
-            if (leftSplitBg != null) leftSplitBg.color = new Color(0.11f, 0.30f, 0.58f, 0.92f);
-            if (rightSplitBg != null) rightSplitBg.color = Color.Lerp(foeTheme, new Color(0.18f, 0.08f, 0.12f, 1f), 0.55f);
+            if (vsBackgroundSprite != null && visualRoot != null)
+            {
+                if (_vsBgObj == null)
+                {
+                    _vsBgObj = new GameObject("VS_Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                    _vsBgObj.transform.SetParent(visualRoot.transform, false);
+                    _vsBgObj.transform.SetAsFirstSibling();
+                    var bgRect = _vsBgObj.GetComponent<RectTransform>();
+                    bgRect.anchorMin = Vector2.zero;
+                    bgRect.anchorMax = Vector2.one;
+                    bgRect.offsetMin = Vector2.zero;
+                    bgRect.offsetMax = Vector2.zero;
+                    var bgImg = _vsBgObj.GetComponent<Image>();
+                    bgImg.sprite = vsBackgroundSprite;
+                    bgImg.preserveAspect = false;
+                    bgImg.raycastTarget = false;
+                }
+                _vsBgObj.SetActive(true);
+                if (leftSplitBg != null) leftSplitBg.enabled = false;
+                if (rightSplitBg != null) rightSplitBg.enabled = false;
+            }
+            else
+            {
+                if (leftSplitBg != null) { leftSplitBg.enabled = true; leftSplitBg.color = new Color(0.11f, 0.30f, 0.58f, 0.92f); }
+                if (rightSplitBg != null) { rightSplitBg.enabled = true; rightSplitBg.color = Color.Lerp(foeTheme, new Color(0.18f, 0.08f, 0.12f, 1f), 0.55f); }
+            }
+
+            if (vsEmblemSprite != null && vsBadgeRect != null)
+            {
+                Image vsImg = vsBadgeRect.GetComponent<Image>();
+                if (vsImg != null)
+                {
+                    vsImg.sprite = vsEmblemSprite;
+                    vsImg.type = Image.Type.Simple;
+                    vsImg.preserveAspect = true;
+                    vsImg.color = Color.white;
+                }
+                if (vsBadgeText != null) vsBadgeText.gameObject.SetActive(false);
+            }
+
+            if (vsBoxTextSprite != null && clashSubBannerText != null && clashSubBannerText.transform.parent != null)
+            {
+                Image boxImg = clashSubBannerText.transform.parent.GetComponent<Image>();
+                if (boxImg != null && boxImg.gameObject != visualRoot)
+                {
+                    boxImg.sprite = vsBoxTextSprite;
+                    boxImg.type = Image.Type.Simple;
+                    boxImg.color = Color.white;
+                }
+            }
 
             if (playerNameText != null) playerNameText.text = "CHALLENGER";
             if (playerMoveText != null) playerMoveText.text = $"{actionUpper}\nLv.{payload.PlayerLevel}";

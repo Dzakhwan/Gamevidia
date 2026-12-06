@@ -8605,6 +8605,9 @@ MonoBehaviour:
   vsBadgeText: {fileID: 1970413855}
   clashSubBannerText: {fileID: 377917909}
   impactFlashImage: {fileID: 1936829186}
+  vsBackgroundSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
+  vsEmblemSprite: {fileID: 1025728400638427540, guid: 952c766c125c02547a6955582705b5ee, type: 3}
+  vsBoxTextSprite: {fileID: -4660845592952281625, guid: 48dcafdc3261f5c4fb42b0e265577e24, type: 3}
 --- !u!1 &909173437
 GameObject:
   m_ObjectHideFlags: 0
@@ -21592,8 +21595,6 @@ MonoBehaviour:
   clashResultText: {fileID: 1435114226}
   playerBarFill: {fileID: 699597681}
   tugMarker: {fileID: 274943959}
-  vsBackgroundSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
-  vsTextSprite: {fileID: 1025728400638427540, guid: 952c766c125c02547a6955582705b5ee, type: 3}
   vsBoxTextSprite: {fileID: -4660845592952281625, guid: 48dcafdc3261f5c4fb42b0e265577e24, type: 3}
   vsPanelBlueSprite: {fileID: -131524651235145061, guid: 9d2ac7cdd133c8c489539215421daff9, type: 3}
   vsBarChallengerSprite: {fileID: 1913492247843065232, guid: 9784cb71eac81d242990b0a1d4757d0a, type: 3}
