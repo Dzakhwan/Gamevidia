@@ -98,11 +98,14 @@ namespace RPSClash.UI
         private int _discardsRemaining;
         private int _maxDiscardsPerRound = 2;
         private int _draggingSlotIndex = -1;
-        private Vector2 _dragTargetAnchoredPos;
+        private Vector3 _dragTargetWorldPos;
+        private bool _hasDragWorldPos;
         private bool _isDragOverDiscardHub;
         private int _suppressClickSlotIndex = -1;
         private float _suppressClickClearTime;
         private AudioManager _audioManager;
+        private readonly List<(RectTransform rect, Image bg, CanvasGroup cg)> _spinFillerCards = new List<(RectTransform, Image, CanvasGroup)>();
+        private float _spinProgress01 = 1f;
 
         public static void ComputeFanPose(
             int slotIndex,
@@ -577,11 +580,16 @@ namespace RPSClash.UI
             const float startAngle = 1800f; // 5 full turns: extended fast spin -> slow roulette stop
             const float pegStepDeg = 22.5f;
             int lastPegIndex = Mathf.FloorToInt(startAngle / pegStepDeg);
+            EnsureSpinFillerCards();
+            SetSpinFillerActive(true);
+            _spinProgress01 = 0f;
+
             float elapsed = 0f;
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
                 float u = Mathf.Clamp01(elapsed / duration);
+                _spinProgress01 = u;
                 float easeOut = 1f - Mathf.Pow(1f - u, 3.6f);
                 _wheelSpinAngleOffset = Mathf.Lerp(startAngle, 0f, easeOut);
 
@@ -596,8 +604,105 @@ namespace RPSClash.UI
             }
 
             _wheelSpinAngleOffset = 0f;
+            _spinProgress01 = 1f;
             _spinWheelRoutine = null;
+            SetSpinFillerActive(false);
             _audioManager?.PlaySpinWheelStop();
+        }
+
+        private void EnsureSpinFillerCards()
+        {
+            if (_spinFillerCards.Count > 0) return;
+
+            Transform parent = transform;
+            for (int i = 0; i < cardSlots.Count; i++)
+            {
+                RectTransform r = GetSlotRect(cardSlots[i]);
+                if (r != null && r.parent != null)
+                {
+                    parent = r.parent;
+                    break;
+                }
+            }
+
+            const int fillerCount = 14; // 5 hand cards + 14 filler cards = 19 cards @ ~18.95 deg = full 360° ring
+            Color[] colors =
+            {
+                new Color(0.68f, 0.24f, 0.22f, 1f),
+                new Color(0.22f, 0.46f, 0.78f, 1f),
+                new Color(0.76f, 0.54f, 0.16f, 1f),
+                new Color(0.46f, 0.22f, 0.68f, 1f)
+            };
+
+            for (int i = 0; i < fillerCount; i++)
+            {
+                var cardObj = new GameObject($"SpinFillerCard_{i}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+                cardObj.transform.SetParent(parent, false);
+                cardObj.transform.SetAsFirstSibling();
+
+                var rect = cardObj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(1f, 0f);
+                rect.anchorMax = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(CardHalfWidth * 2f, CardHalfHeight * 2f);
+
+                var bg = cardObj.GetComponent<Image>();
+                bg.sprite = UiFontHelper.GetRoundedRectSprite();
+                bg.type = bg.sprite != null && bg.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                bg.color = Color.white;
+                bg.raycastTarget = false;
+
+                var ol = cardObj.AddComponent<Outline>();
+                ol.effectColor = new Color(0.06f, 0.03f, 0.10f, 1f);
+                ol.effectDistance = new Vector2(3f, -3f);
+
+                var innerObj = new GameObject("Inner", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                innerObj.transform.SetParent(cardObj.transform, false);
+                var iRect = innerObj.GetComponent<RectTransform>();
+                iRect.anchorMin = Vector2.zero;
+                iRect.anchorMax = Vector2.one;
+                iRect.offsetMin = new Vector2(12f, 12f);
+                iRect.offsetMax = new Vector2(-12f, -12f);
+                var iImg = innerObj.GetComponent<Image>();
+                iImg.sprite = UiFontHelper.GetRoundedRectSprite();
+                iImg.type = iImg.sprite != null && iImg.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                iImg.color = colors[i % colors.Length];
+                iImg.raycastTarget = false;
+
+                var lblObj = new GameObject("Emblem", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                lblObj.transform.SetParent(innerObj.transform, false);
+                var lRect = lblObj.GetComponent<RectTransform>();
+                lRect.anchorMin = Vector2.zero;
+                lRect.anchorMax = Vector2.one;
+                lRect.offsetMin = Vector2.zero;
+                lRect.offsetMax = Vector2.zero;
+                var txt = lblObj.GetComponent<Text>();
+                txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                txt.fontSize = 32;
+                txt.fontStyle = FontStyle.BoldAndItalic;
+                txt.alignment = TextAnchor.MiddleCenter;
+                txt.text = "RPS\n★";
+                txt.color = new Color(1f, 0.90f, 0.34f, 1f);
+                txt.raycastTarget = false;
+
+                var cg = cardObj.GetComponent<CanvasGroup>();
+                cg.blocksRaycasts = false;
+                cg.interactable = false;
+
+                cardObj.SetActive(false);
+                _spinFillerCards.Add((rect, bg, cg));
+            }
+        }
+
+        private void SetSpinFillerActive(bool active)
+        {
+            for (int i = 0; i < _spinFillerCards.Count; i++)
+            {
+                if (_spinFillerCards[i].rect != null)
+                {
+                    _spinFillerCards[i].rect.gameObject.SetActive(active);
+                }
+            }
         }
 
         private void EnsureDiscardHub()
@@ -712,12 +817,13 @@ namespace RPSClash.UI
             if (_draggingSlotIndex != slotIndex || slotIndex < 0 || slotIndex >= cardSlots.Count) return;
 
             RectTransform slotRect = GetSlotRect(cardSlots[slotIndex]);
-            if (slotRect != null && slotRect.parent is RectTransform parentRect)
+            if (slotRect != null)
             {
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screenPos, eventCamera, out Vector2 localPoint))
+                RectTransform refRect = slotRect.parent as RectTransform ?? slotRect;
+                if (RectTransformUtility.ScreenPointToWorldPointInRectangle(refRect, screenPos, eventCamera, out Vector3 worldPoint))
                 {
-                    Vector2 anchorOffset = new Vector2(parentRect.rect.width * 0.5f, -parentRect.rect.height * 0.5f);
-                    _dragTargetAnchoredPos = localPoint - anchorOffset;
+                    _dragTargetWorldPos = worldPoint;
+                    _hasDragWorldPos = true;
                 }
             }
 
@@ -740,6 +846,7 @@ namespace RPSClash.UI
             bool shouldDiscard = canDiscard && IsPointerOverDiscardHub(screenPos, eventCamera);
 
             _draggingSlotIndex = -1;
+            _hasDragWorldPos = false;
             _isDragOverDiscardHub = false;
             UpdateDiscardHubVisuals();
             UpdateCardSiblingOrder();
@@ -1084,7 +1191,10 @@ namespace RPSClash.UI
 
                 if (i == _draggingSlotIndex && !isSpinning)
                 {
-                    rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, _dragTargetAnchoredPos, 1f - Mathf.Exp(-28f * Time.deltaTime));
+                    if (_hasDragWorldPos)
+                    {
+                        rect.position = _dragTargetWorldPos;
+                    }
                     rect.localRotation = Quaternion.Slerp(rect.localRotation, Quaternion.identity, lerpT);
                     rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * 0.78f, lerpT);
                     visibleIndex++;
@@ -1112,6 +1222,29 @@ namespace RPSClash.UI
                     rect.localScale = Vector3.Lerp(rect.localScale, Vector3.one * targetScale, lerpT);
                 }
                 visibleIndex++;
+            }
+
+            if (isSpinning && _spinFillerCards.Count > 0)
+            {
+                float step = activeCount > 1 ? Mathf.Min(WheelMaxArcSpanDeg, (activeCount - 1) * WheelAngleStepDeg) / (activeCount - 1) : WheelAngleStepDeg;
+                float firstAngle = WheelMidAngleDeg + ((activeCount - 1) * 0.5f) * step;
+                float fillerFade = _spinProgress01 < 0.78f ? 1f : Mathf.Clamp01(1f - (_spinProgress01 - 0.78f) / 0.22f);
+                float fillerStep = (360f - (activeCount - 1) * step) / (_spinFillerCards.Count + 1);
+
+                for (int f = 0; f < _spinFillerCards.Count; f++)
+                {
+                    var filler = _spinFillerCards[f];
+                    if (filler.rect == null) continue;
+
+                    float angleDeg = firstAngle + (f + 1) * fillerStep + _wheelSpinAngleOffset;
+                    float angleRad = angleDeg * Mathf.Deg2Rad;
+                    Vector2 dir = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
+
+                    filler.rect.anchoredPosition = WheelCenterOffset + dir * WheelRadius;
+                    filler.rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg - 90f);
+                    filler.rect.localScale = Vector3.one * (IdleWheelScale * Mathf.Lerp(0.35f, 1f, fillerFade));
+                    if (filler.cg != null) filler.cg.alpha = fillerFade;
+                }
             }
         }
 

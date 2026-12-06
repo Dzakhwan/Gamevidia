@@ -105,11 +105,7 @@ namespace RPSClash.UI
 
             if (playerFormulaText != null && _playerModifiers != null)
             {
-                int critCount = _playerModifiers.CritEveryN > 0 ? playerInputs / _playerModifiers.CritEveryN : 0;
-                int critPts = critCount * _playerModifiers.CritBonus;
-                playerFormulaText.text =
-                    $"YOU (Lv.{_playerModifiers.ActionLevel}): {playerInputs} taps ×{_playerModifiers.InputMultiplier}" +
-                    $" +{_playerModifiers.FlatBonus} +{_playerModifiers.ActionLevelFlatBonus}lv +{critPts}crit = {playerScore}";
+                playerFormulaText.text = $"YOU (Lv.{_playerModifiers.ActionLevel}): {playerScore}";
             }
 
             if (aiScoreText != null)
