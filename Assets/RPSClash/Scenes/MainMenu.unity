@@ -311,7 +311,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 09ab863dd6465434d815576e95d04c18, type: 3}
     m_FontSize: 24
     m_FontStyle: 1
     m_BestFit: 0
@@ -739,6 +739,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.MainMenuButtonHoverScale
   hoverScale: 1.09
+  starSprite: {fileID: 1732004658938318668, guid: 52706f4722ba51e43a5ad0bb5878dbb2, type: 3}
 --- !u!115 &1002757127
 MonoScript:
   m_ObjectHideFlags: 0
@@ -1125,6 +1126,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.UI.MainMenuButtonHoverScale
   hoverScale: 1.09
+  starSprite: {fileID: 1732004658938318668, guid: 52706f4722ba51e43a5ad0bb5878dbb2, type: 3}
 --- !u!1 &1312824736
 GameObject:
   m_ObjectHideFlags: 0
@@ -1258,7 +1260,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 09ab863dd6465434d815576e95d04c18, type: 3}
     m_FontSize: 24
     m_FontStyle: 1
     m_BestFit: 0
@@ -1573,6 +1575,7 @@ MonoBehaviour:
   soundOnSprite: {fileID: -6124769658358171481, guid: 024958ecedee129428dd744935fea0ce, type: 3}
   soundOffSprite: {fileID: -8372481842773604451, guid: 133a429fc35517048b41546d3adb0373, type: 3}
   exitArtSprite: {fileID: -217410939497857466, guid: dfc024c6dbd62c64fbc70f86e5cd8fe0, type: 3}
+  starHoverSprite: {fileID: 1732004658938318668, guid: 52706f4722ba51e43a5ad0bb5878dbb2, type: 3}
 --- !u!114 &1629258128
 MonoBehaviour:
   m_ObjectHideFlags: 0

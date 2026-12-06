@@ -17,6 +17,19 @@ namespace RPSClash.UI
         private static Sprite _radialSpeedlinesSprite;
         private static Sprite _spikyBurstSprite;
         private static Sprite _jojoHudPlateSprite;
+        private static Font _customFont;
+
+        public static void SetCustomFont(Font font)
+        {
+            if (font != null) _customFont = font;
+        }
+
+        public static Font GetCustomFont(Font fallback = null)
+        {
+            if (_customFont != null) return _customFont;
+            if (fallback != null) return fallback;
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
 
         /// <summary>Manga radial speedlines with an open center; white so it can be tinted.</summary>
         public static Sprite GetRadialSpeedlinesSprite()

@@ -34,6 +34,11 @@ namespace RPSClash.UI
         [SerializeField] private RectTransform playerBarFill;
         [SerializeField] private RectTransform tugMarker;
 
+        [Header("VS Clash Art (@2x)")]
+        [SerializeField] private Sprite vsPanelBlueSprite;
+        [SerializeField] private Sprite vsBarChallengerSprite;
+        [SerializeField] private Sprite vsBarEnemySprite;
+
         private ClashModifiers _playerModifiers;
         private int _aiLevel = 1;
         private Vector2 _panelBasePos;
@@ -296,11 +301,32 @@ namespace RPSClash.UI
                 Image bg = panelRect.GetComponent<Image>();
                 if (bg != null)
                 {
-                    bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                    bg.type = Image.Type.Simple;
-                    bg.color = new Color(0.11f, 0.07f, 0.19f, 0.96f);
+                    if (vsPanelBlueSprite != null)
+                    {
+                        bg.sprite = vsPanelBlueSprite;
+                        bg.type = Image.Type.Simple;
+                        bg.preserveAspect = true;
+                        bg.color = Color.white;
+                    }
+                    else
+                    {
+                        bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                        bg.type = Image.Type.Simple;
+                        bg.color = new Color(0.11f, 0.07f, 0.19f, 0.96f);
+                    }
                 }
                 panelRect.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            }
+
+            if (playerBarFill != null)
+            {
+                Image pImg = playerBarFill.GetComponent<Image>();
+                if (pImg != null && vsBarChallengerSprite != null)
+                {
+                    pImg.sprite = vsBarChallengerSprite;
+                    pImg.type = Image.Type.Simple;
+                    pImg.color = Color.white;
+                }
             }
 
             EnsureTextFx(titleText, new Color(1f, 0.18f, 0.72f, 0.9f));

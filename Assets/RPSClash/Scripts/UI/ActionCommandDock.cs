@@ -76,6 +76,20 @@ namespace RPSClash.UI
         [Header("Centered 5-Card Hand Slots")]
         [SerializeField] private List<CardSlotUI> cardSlots = new List<CardSlotUI>();
 
+        [Header("Illustrated Card & HUD Art (@2x)")]
+        [SerializeField] private Font customUiFont;
+        [SerializeField] private Sprite discardHubSprite;
+        [SerializeField] private Sprite cardRockSprite;
+        [SerializeField] private Sprite cardPaperSprite;
+        [SerializeField] private Sprite cardScissorsSprite;
+        [SerializeField] private Sprite cardHoverRockSprite;
+        [SerializeField] private Sprite cardHoverPaperSprite;
+        [SerializeField] private Sprite cardHoverScissorsSprite;
+        [SerializeField] private Sprite cardPeekSprite;
+        [SerializeField] private Sprite cardExchangeSprite;
+        [SerializeField] private Sprite cardGuardSprite;
+        [SerializeField] private Sprite cardLockdownSprite;
+
         private bool _inputEnabled;
         private bool _choicePending;
         private IReadOnlyList<CardInstance> _cachedHand;
@@ -165,6 +179,7 @@ namespace RPSClash.UI
 
         private void Awake()
         {
+            if (customUiFont != null) UiFontHelper.SetCustomFont(customUiFont);
             EnsureDockCanvasGroup();
             CaptureDockBasePosition();
             EnsureWheelCornerAnchors();
@@ -734,13 +749,17 @@ namespace RPSClash.UI
             rect.sizeDelta = new Vector2(118f, 118f);
 
             var bg = hubObj.GetComponent<Image>();
-            bg.sprite = UiFontHelper.GetCircleSprite();
+            bg.sprite = discardHubSprite != null ? discardHubSprite : UiFontHelper.GetCircleSprite();
             bg.type = Image.Type.Simple;
-            bg.color = new Color(0.58f, 0.14f, 0.22f, 0.96f);
+            bg.preserveAspect = discardHubSprite != null;
+            bg.color = discardHubSprite != null ? Color.white : new Color(0.58f, 0.14f, 0.22f, 0.96f);
 
-            var ol = hubObj.AddComponent<Outline>();
-            ol.effectColor = new Color(0.98f, 0.84f, 0.26f, 1f);
-            ol.effectDistance = new Vector2(3f, -3f);
+            if (discardHubSprite == null)
+            {
+                var ol = hubObj.AddComponent<Outline>();
+                ol.effectColor = new Color(0.98f, 0.84f, 0.26f, 1f);
+                ol.effectDistance = new Vector2(3f, -3f);
+            }
 
             var btn = hubObj.GetComponent<Button>();
             btn.targetGraphic = bg;
@@ -755,7 +774,7 @@ namespace RPSClash.UI
             lRect.offsetMax = new Vector2(-10f, -10f);
 
             var txt = lblObj.GetComponent<Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.font = UiFontHelper.GetCustomFont(customUiFont);
             txt.fontSize = 18;
             txt.fontStyle = FontStyle.BoldAndItalic;
             txt.alignment = TextAnchor.MiddleCenter;
@@ -787,7 +806,15 @@ namespace RPSClash.UI
 
             if (_discardHubBg != null)
             {
-                if (_isDragOverDiscardHub && canDiscard)
+                if (discardHubSprite != null)
+                {
+                    _discardHubBg.sprite = discardHubSprite;
+                    _discardHubBg.preserveAspect = true;
+                    _discardHubBg.color = _isDragOverDiscardHub && canDiscard
+                        ? new Color(1f, 0.55f, 0.55f, 1f)
+                        : (canDiscard ? Color.white : new Color(0.65f, 0.65f, 0.65f, 0.78f));
+                }
+                else if (_isDragOverDiscardHub && canDiscard)
                 {
                     _discardHubBg.color = new Color(0.98f, 0.24f, 0.24f, 1f);
                 }
@@ -1217,6 +1244,15 @@ namespace RPSClash.UI
                 bool isHovered = i == _hoveredSlotIndex && _inputEnabled && !modalOpen && !isSpinning && _draggingSlotIndex < 0;
                 ComputeWheelPose(visibleIndex, activeCount, isHovered, out Vector2 targetPos, out float targetRot, out float targetScale, _wheelSpinAngleOffset);
 
+                if (!isSpinning && _cachedHand != null && i < _cachedHand.Count && _cachedHand[i] != null && slot.outerCardImage != null)
+                {
+                    Sprite desiredArt = ResolveCardArtSprite(_cachedHand[i], isHovered);
+                    if (desiredArt != null && slot.outerCardImage.sprite != desiredArt)
+                    {
+                        slot.outerCardImage.sprite = desiredArt;
+                    }
+                }
+
                 if (isSpinning)
                 {
                     rect.anchoredPosition = targetPos;
@@ -1275,13 +1311,74 @@ namespace RPSClash.UI
             return card.Rarity == CardRarity.Rare;
         }
 
-        private static void ApplyCardSlotVisual(
+        private Sprite ResolveCardArtSprite(CardInstance card, bool isHovered)
+        {
+            if (card == null) return null;
+            if (card.IsBasic)
+            {
+                if (isHovered)
+                {
+                    Sprite hoverSprite = card.BasicAction switch
+                    {
+                        ActionType.Rock => cardHoverRockSprite,
+                        ActionType.Paper => cardHoverPaperSprite,
+                        ActionType.Scissors => cardHoverScissorsSprite,
+                        _ => null
+                    };
+                    if (hoverSprite != null) return hoverSprite;
+                }
+
+                return card.BasicAction switch
+                {
+                    ActionType.Rock => cardRockSprite,
+                    ActionType.Paper => cardPaperSprite,
+                    ActionType.Scissors => cardScissorsSprite,
+                    _ => null
+                };
+            }
+
+            return card.PowerUp switch
+            {
+                PowerUpType.Peek => cardPeekSprite,
+                PowerUpType.Exchange => cardExchangeSprite,
+                PowerUpType.Guard => cardGuardSprite,
+                PowerUpType.Lockdown => cardLockdownSprite,
+                _ => null
+            };
+        }
+
+        private void ApplyCardSlotVisual(
             CardSlotUI slot,
             int slotIndex,
             CardInstance card,
             int level,
             ActionVisualSetSO visualSet)
         {
+            Sprite illustratedCard = ResolveCardArtSprite(card, isHovered: false);
+            bool useIllustrated = illustratedCard != null && slot.outerCardImage != null;
+
+            if (useIllustrated)
+            {
+                slot.outerCardImage.sprite = illustratedCard;
+                slot.outerCardImage.type = Image.Type.Simple;
+                slot.outerCardImage.preserveAspect = true;
+                slot.outerCardImage.color = Color.white;
+            }
+
+            if (slot.frameImage != null) slot.frameImage.gameObject.SetActive(!useIllustrated);
+            if (slot.faceImage != null) slot.faceImage.gameObject.SetActive(!useIllustrated);
+            if (slot.accentBannerImage != null) slot.accentBannerImage.gameObject.SetActive(!useIllustrated);
+            if (slot.iconImage != null) slot.iconImage.gameObject.SetActive(!useIllustrated);
+            if (slot.iconSymbolText != null) slot.iconSymbolText.gameObject.SetActive(!useIllustrated);
+            if (slot.categoryBadgeText != null) slot.categoryBadgeText.gameObject.SetActive(!useIllustrated);
+            if (slot.titleText != null) slot.titleText.gameObject.SetActive(!useIllustrated);
+            if (slot.subtitleText != null) slot.subtitleText.gameObject.SetActive(!useIllustrated);
+
+            if (useIllustrated)
+            {
+                return;
+            }
+
             if (slot.outerCardImage != null)
             {
                 slot.outerCardImage.color = Color.white;

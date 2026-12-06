@@ -56,6 +56,7 @@ namespace RPSClash.UI
         [SerializeField] private Sprite soundOnSprite;
         [SerializeField] private Sprite soundOffSprite;
         [SerializeField] private Sprite exitArtSprite;
+        [SerializeField] private Sprite starHoverSprite;
 
         private bool _layeredBuilt;
 
@@ -329,10 +330,11 @@ namespace RPSClash.UI
             img.raycastTarget = false;
         }
 
-        private static void EnsureHoverScale(GameObject target, float hoverScale)
+        private static void EnsureHoverScale(GameObject target, float hoverScale, Sprite starSprite = null)
         {
             var scaler = target.GetComponent<MainMenuButtonHoverScale>() ?? target.AddComponent<MainMenuButtonHoverScale>();
             scaler.SetHoverScale(hoverScale);
+            if (starSprite != null) scaler.SetStarSprite(starSprite);
         }
 
         private static void ApplyButtonStyle(Image img, Sprite customSprite, Color fallbackColor)
@@ -387,17 +389,51 @@ namespace RPSClash.UI
     public sealed class MainMenuButtonHoverScale : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         [SerializeField] private float hoverScale = 1.09f;
+        [SerializeField] private Sprite starSprite;
         private bool _isHovered;
+        private GameObject _hoverStarObj;
 
         public void SetHoverScale(float scale) => hoverScale = scale;
+        public void SetStarSprite(Sprite sprite) => starSprite = sprite;
 
-        public void OnPointerEnter(PointerEventData eventData) => _isHovered = true;
-        public void OnPointerExit(PointerEventData eventData) => _isHovered = false;
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            _isHovered = true;
+            SetStarVisible(true);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _isHovered = false;
+            SetStarVisible(false);
+        }
 
         private void OnDisable()
         {
             _isHovered = false;
             transform.localScale = Vector3.one;
+            SetStarVisible(false);
+        }
+
+        private void SetStarVisible(bool visible)
+        {
+            if (starSprite == null) return;
+            if (_hoverStarObj == null && visible)
+            {
+                _hoverStarObj = new GameObject("HoverStar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _hoverStarObj.transform.SetParent(transform, false);
+                var rect = _hoverStarObj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = new Vector2(28f, -24f);
+                rect.sizeDelta = new Vector2(56f, 56f);
+                var img = _hoverStarObj.GetComponent<Image>();
+                img.sprite = starSprite;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+            }
+            if (_hoverStarObj != null) _hoverStarObj.SetActive(visible);
         }
 
         private void Update()
