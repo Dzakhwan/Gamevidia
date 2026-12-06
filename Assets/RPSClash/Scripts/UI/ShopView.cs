@@ -85,7 +85,16 @@ namespace RPSClash.UI
                 colors.disabledColor = new Color(0.62f, 0.62f, 0.66f, 1f);
                 slot.button.colors = colors;
 
-                if (slot.borderImage != null) slot.borderImage.color = offer.Purchased ? SoldTint : new Color(0.14f, 0.18f, 0.26f, 1f);
+                if (slot.borderImage != null)
+                {
+                    Sprite gradCard = UiFontHelper.GetUpgradeCardGradientFrameSprite();
+                    slot.borderImage.sprite = gradCard;
+                    slot.borderImage.type = gradCard != null && gradCard.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    slot.borderImage.color = offer.Purchased ? SoldTint : Color.white;
+                }
+                if (slot.titleText != null) slot.titleText.color = offer.Purchased ? Color.gray : new Color(0.10f, 0.12f, 0.22f, 1f);
+                if (slot.descriptionText != null) slot.descriptionText.color = offer.Purchased ? Color.gray : new Color(0.18f, 0.22f, 0.30f, 1f);
+                if (slot.priceText != null) slot.priceText.color = offer.Purchased ? Color.gray : new Color(0.08f, 0.56f, 0.36f, 1f);
                 if (slot.rarityText != null)
                 {
                     slot.rarityText.text = ability.rarity.ToString().ToUpperInvariant();

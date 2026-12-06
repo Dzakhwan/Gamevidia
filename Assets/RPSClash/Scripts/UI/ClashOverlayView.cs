@@ -35,9 +35,15 @@ namespace RPSClash.UI
         [SerializeField] private RectTransform tugMarker;
 
         [Header("VS Clash Art (@2x)")]
+        [SerializeField] private Sprite vsBackgroundSprite;
+        [SerializeField] private Sprite vsTextSprite;
+        [SerializeField] private Sprite vsBoxTextSprite;
         [SerializeField] private Sprite vsPanelBlueSprite;
         [SerializeField] private Sprite vsBarChallengerSprite;
         [SerializeField] private Sprite vsBarEnemySprite;
+
+        private GameObject _vsBgObj;
+        private GameObject _vsEmblemObj;
 
         private ClashModifiers _playerModifiers;
         private int _aiLevel = 1;
@@ -296,6 +302,47 @@ namespace RPSClash.UI
             if (_jojoStyled) return;
             _jojoStyled = true;
 
+            if (vsBackgroundSprite != null && visualRoot != null && _vsBgObj == null)
+            {
+                _vsBgObj = new GameObject("VS_Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _vsBgObj.transform.SetParent(visualRoot.transform, false);
+                _vsBgObj.transform.SetAsFirstSibling();
+                var bgRect = _vsBgObj.GetComponent<RectTransform>();
+                bgRect.anchorMin = Vector2.zero;
+                bgRect.anchorMax = Vector2.one;
+                bgRect.offsetMin = Vector2.zero;
+                bgRect.offsetMax = Vector2.zero;
+                var bgImg = _vsBgObj.GetComponent<Image>();
+                bgImg.sprite = vsBackgroundSprite;
+                bgImg.preserveAspect = false;
+                bgImg.raycastTarget = false;
+            }
+
+            if (vsTextSprite != null && visualRoot != null && _vsEmblemObj == null)
+            {
+                _vsEmblemObj = new GameObject("VS_Emblem", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _vsEmblemObj.transform.SetParent(visualRoot.transform, false);
+                var vsRect = _vsEmblemObj.GetComponent<RectTransform>();
+                vsRect.anchorMin = new Vector2(0.5f, 0.5f);
+                vsRect.anchorMax = new Vector2(0.5f, 0.5f);
+                vsRect.anchoredPosition = new Vector2(0f, 18f);
+                vsRect.sizeDelta = new Vector2(220f, 220f);
+                var vsImg = _vsEmblemObj.GetComponent<Image>();
+                vsImg.sprite = vsTextSprite;
+                vsImg.preserveAspect = true;
+                vsImg.raycastTarget = false;
+            }
+
+            if (titleText != null && vsBoxTextSprite != null)
+            {
+                var boxBg = titleText.transform.parent != null ? titleText.transform.parent.GetComponent<Image>() : null;
+                if (boxBg != null && boxBg.gameObject != visualRoot && (panelRect == null || boxBg.gameObject != panelRect.gameObject))
+                {
+                    boxBg.sprite = vsBoxTextSprite;
+                    boxBg.color = Color.white;
+                }
+            }
+
             if (panelRect != null)
             {
                 Image bg = panelRect.GetComponent<Image>();
@@ -355,6 +402,47 @@ namespace RPSClash.UI
         private IEnumerator TapPulseAndShakeRoutine()
         {
             if (spacePromptText != null) spacePromptText.transform.localScale = new Vector3(1.26f, 1.26f, 1f);
+            if (vsBackgroundSprite != null && visualRoot != null && _vsBgObj == null)
+            {
+                _vsBgObj = new GameObject("VS_Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _vsBgObj.transform.SetParent(visualRoot.transform, false);
+                _vsBgObj.transform.SetAsFirstSibling();
+                var bgRect = _vsBgObj.GetComponent<RectTransform>();
+                bgRect.anchorMin = Vector2.zero;
+                bgRect.anchorMax = Vector2.one;
+                bgRect.offsetMin = Vector2.zero;
+                bgRect.offsetMax = Vector2.zero;
+                var bgImg = _vsBgObj.GetComponent<Image>();
+                bgImg.sprite = vsBackgroundSprite;
+                bgImg.preserveAspect = false;
+                bgImg.raycastTarget = false;
+            }
+
+            if (vsTextSprite != null && visualRoot != null && _vsEmblemObj == null)
+            {
+                _vsEmblemObj = new GameObject("VS_Emblem", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _vsEmblemObj.transform.SetParent(visualRoot.transform, false);
+                var vsRect = _vsEmblemObj.GetComponent<RectTransform>();
+                vsRect.anchorMin = new Vector2(0.5f, 0.5f);
+                vsRect.anchorMax = new Vector2(0.5f, 0.5f);
+                vsRect.anchoredPosition = new Vector2(0f, 18f);
+                vsRect.sizeDelta = new Vector2(220f, 220f);
+                var vsImg = _vsEmblemObj.GetComponent<Image>();
+                vsImg.sprite = vsTextSprite;
+                vsImg.preserveAspect = true;
+                vsImg.raycastTarget = false;
+            }
+
+            if (titleText != null && vsBoxTextSprite != null)
+            {
+                var boxBg = titleText.transform.parent != null ? titleText.transform.parent.GetComponent<Image>() : null;
+                if (boxBg != null && boxBg.gameObject != visualRoot && (panelRect == null || boxBg.gameObject != panelRect.gameObject))
+                {
+                    boxBg.sprite = vsBoxTextSprite;
+                    boxBg.color = Color.white;
+                }
+            }
+
             if (panelRect != null)
             {
                 panelRect.anchoredPosition = _panelBasePos + (Random.insideUnitCircle * 12f);
@@ -362,6 +450,47 @@ namespace RPSClash.UI
             }
             yield return new WaitForSeconds(0.055f);
             if (spacePromptText != null) spacePromptText.transform.localScale = Vector3.one;
+            if (vsBackgroundSprite != null && visualRoot != null && _vsBgObj == null)
+            {
+                _vsBgObj = new GameObject("VS_Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _vsBgObj.transform.SetParent(visualRoot.transform, false);
+                _vsBgObj.transform.SetAsFirstSibling();
+                var bgRect = _vsBgObj.GetComponent<RectTransform>();
+                bgRect.anchorMin = Vector2.zero;
+                bgRect.anchorMax = Vector2.one;
+                bgRect.offsetMin = Vector2.zero;
+                bgRect.offsetMax = Vector2.zero;
+                var bgImg = _vsBgObj.GetComponent<Image>();
+                bgImg.sprite = vsBackgroundSprite;
+                bgImg.preserveAspect = false;
+                bgImg.raycastTarget = false;
+            }
+
+            if (vsTextSprite != null && visualRoot != null && _vsEmblemObj == null)
+            {
+                _vsEmblemObj = new GameObject("VS_Emblem", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _vsEmblemObj.transform.SetParent(visualRoot.transform, false);
+                var vsRect = _vsEmblemObj.GetComponent<RectTransform>();
+                vsRect.anchorMin = new Vector2(0.5f, 0.5f);
+                vsRect.anchorMax = new Vector2(0.5f, 0.5f);
+                vsRect.anchoredPosition = new Vector2(0f, 18f);
+                vsRect.sizeDelta = new Vector2(220f, 220f);
+                var vsImg = _vsEmblemObj.GetComponent<Image>();
+                vsImg.sprite = vsTextSprite;
+                vsImg.preserveAspect = true;
+                vsImg.raycastTarget = false;
+            }
+
+            if (titleText != null && vsBoxTextSprite != null)
+            {
+                var boxBg = titleText.transform.parent != null ? titleText.transform.parent.GetComponent<Image>() : null;
+                if (boxBg != null && boxBg.gameObject != visualRoot && (panelRect == null || boxBg.gameObject != panelRect.gameObject))
+                {
+                    boxBg.sprite = vsBoxTextSprite;
+                    boxBg.color = Color.white;
+                }
+            }
+
             if (panelRect != null)
             {
                 panelRect.anchoredPosition = _panelBasePos;

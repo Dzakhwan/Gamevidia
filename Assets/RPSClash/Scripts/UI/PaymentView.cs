@@ -20,6 +20,8 @@ namespace RPSClash.UI
         [SerializeField] private Text interestValueText;
         [SerializeField] private Text totalValueText;
         [SerializeField] private Button cashOutButton;
+        [SerializeField] private Image panelBackgroundImage;
+        [SerializeField] private Sprite bluePanelSprite;
 
         public UnityEvent OnCashOutClicked => onCashOutClicked;
 
@@ -36,6 +38,7 @@ namespace RPSClash.UI
         {
             int interestStep = payload.InterestStep;
             gameObject.SetActive(true);
+            ApplyPaymentTheme();
 
             if (headerText != null) headerText.text = "$ PAYMENT";
             if (balanceText != null) balanceText.text = $"SAVED  ${payload.BalanceBefore}";
@@ -50,6 +53,29 @@ namespace RPSClash.UI
         public void Hide()
         {
             gameObject.SetActive(false);
+        }
+
+        private void ApplyPaymentTheme()
+        {
+            if (panelBackgroundImage != null && bluePanelSprite != null)
+            {
+                panelBackgroundImage.sprite = bluePanelSprite;
+                panelBackgroundImage.type = Image.Type.Simple;
+                panelBackgroundImage.preserveAspect = false;
+                panelBackgroundImage.color = Color.white;
+            }
+
+            if (cashOutButton != null)
+            {
+                Image btnImg = cashOutButton.GetComponent<Image>();
+                if (btnImg != null)
+                {
+                    Sprite grad = UiFontHelper.GetMintCyanGradientSprite();
+                    btnImg.sprite = grad;
+                    btnImg.type = grad != null && grad.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    btnImg.color = Color.white;
+                }
+            }
         }
     }
 }

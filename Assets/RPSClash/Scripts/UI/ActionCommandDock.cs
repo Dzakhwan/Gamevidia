@@ -1244,15 +1244,6 @@ namespace RPSClash.UI
                 bool isHovered = i == _hoveredSlotIndex && _inputEnabled && !modalOpen && !isSpinning && _draggingSlotIndex < 0;
                 ComputeWheelPose(visibleIndex, activeCount, isHovered, out Vector2 targetPos, out float targetRot, out float targetScale, _wheelSpinAngleOffset);
 
-                if (!isSpinning && _cachedHand != null && i < _cachedHand.Count && _cachedHand[i] != null && slot.outerCardImage != null)
-                {
-                    Sprite desiredArt = ResolveCardArtSprite(_cachedHand[i], isHovered);
-                    if (desiredArt != null && slot.outerCardImage.sprite != desiredArt)
-                    {
-                        slot.outerCardImage.sprite = desiredArt;
-                    }
-                }
-
                 if (isSpinning)
                 {
                     rect.anchoredPosition = targetPos;

@@ -36,6 +36,13 @@ namespace RPSClash.UI
         [SerializeField] private Image playerHandIconImage;
         [SerializeField] private Image aiHandIconImage;
 
+        [Header("Reveal Card Art (@2x)")]
+        [SerializeField] private Sprite revealRockSprite;
+        [SerializeField] private Sprite revealPaperSprite;
+        [SerializeField] private Sprite revealScissorsSprite;
+        [SerializeField] private Sprite skillGuardSprite;
+        [SerializeField] private Sprite skillLockdownSprite;
+
         private Coroutine _animRoutine;
         private Coroutine _peekRoutine;
         private GameObject _skillBadgePanel;
@@ -68,33 +75,60 @@ namespace RPSClash.UI
             SetVisualActive(true);
             UpdateCenterSkillBadge(guardActive, lockedEnemyAction, isReversed);
 
+            Sprite playerRevealArt = ResolveRevealCardSprite(playerAction);
+            Sprite aiRevealArt = ResolveRevealCardSprite(aiAction);
+
             if (playerCardTitleText != null)
             {
+                playerCardTitleText.gameObject.SetActive(playerRevealArt == null);
                 playerCardTitleText.text = $"PLAYER\n{playerAction.ToString().ToUpperInvariant()}\nLv.{playerLevel}";
             }
 
             if (aiCardTitleText != null)
             {
+                aiCardTitleText.gameObject.SetActive(aiRevealArt == null);
                 aiCardTitleText.text = $"OPPONENT\n{aiAction.ToString().ToUpperInvariant()}\nLv.{aiLevel}";
             }
 
             if (playerCardBg != null)
             {
-                playerCardBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                playerCardBg.type = Image.Type.Simple;
-                playerCardBg.color = GetActionColor(playerAction);
+                if (playerRevealArt != null)
+                {
+                    playerCardBg.sprite = playerRevealArt;
+                    playerCardBg.type = Image.Type.Simple;
+                    playerCardBg.preserveAspect = true;
+                    playerCardBg.color = Color.white;
+                }
+                else
+                {
+                    playerCardBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                    playerCardBg.type = Image.Type.Simple;
+                    playerCardBg.color = GetActionColor(playerAction);
+                }
             }
             if (aiCardBg != null)
             {
-                aiCardBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                aiCardBg.type = Image.Type.Simple;
-                aiCardBg.color = GetActionColor(aiAction);
+                if (aiRevealArt != null)
+                {
+                    aiCardBg.sprite = aiRevealArt;
+                    aiCardBg.type = Image.Type.Simple;
+                    aiCardBg.preserveAspect = true;
+                    aiCardBg.color = Color.white;
+                }
+                else
+                {
+                    aiCardBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                    aiCardBg.type = Image.Type.Simple;
+                    aiCardBg.color = GetActionColor(aiAction);
+                }
             }
             EnsureTextFx(playerCardTitleText, new Color(0.04f, 0.02f, 0.06f, 1f));
             EnsureTextFx(aiCardTitleText, new Color(0.04f, 0.02f, 0.06f, 1f));
             EnsureTextFx(bannerText, new Color(0.24f, 0.06f, 0.36f, 0.95f));
-            ApplyHandIcon(playerHandIconImage, playerAction, playerLevel);
-            ApplyHandIcon(aiHandIconImage, aiAction, aiLevel);
+            if (playerRevealArt != null && playerHandIconImage != null) playerHandIconImage.gameObject.SetActive(false);
+            else ApplyHandIcon(playerHandIconImage, playerAction, playerLevel);
+            if (aiRevealArt != null && aiHandIconImage != null) aiHandIconImage.gameObject.SetActive(false);
+            else ApplyHandIcon(aiHandIconImage, aiAction, aiLevel);
 
             if (bannerText != null)
             {
@@ -273,6 +307,17 @@ namespace RPSClash.UI
             if (_peekPanel != null) _peekPanel.SetActive(false);
         }
 
+        private Sprite ResolveRevealCardSprite(ActionType action)
+        {
+            return action switch
+            {
+                ActionType.Rock => revealRockSprite,
+                ActionType.Paper => revealPaperSprite,
+                ActionType.Scissors => revealScissorsSprite,
+                _ => null
+            };
+        }
+
         private void UpdateCenterSkillBadge(bool guardActive, ActionType? lockedEnemyAction, bool isReversed)
         {
             var activeSkills = new List<string>(3);
@@ -290,9 +335,31 @@ namespace RPSClash.UI
             if (_skillBadgePanel != null)
             {
                 _skillBadgePanel.SetActive(true);
-                if (_skillBadgeText != null)
+                Sprite skillArt = guardActive ? skillGuardSprite : (lockedEnemyAction.HasValue ? skillLockdownSprite : null);
+                var bg = _skillBadgePanel.GetComponent<Image>();
+                var ol = _skillBadgePanel.GetComponent<Outline>();
+                if (skillArt != null && bg != null)
                 {
-                    _skillBadgeText.text = $"SKILL\n{string.Join("\n", activeSkills)}";
+                    bg.sprite = skillArt;
+                    bg.type = Image.Type.Simple;
+                    bg.preserveAspect = true;
+                    bg.color = Color.white;
+                    if (ol != null) ol.enabled = false;
+                    if (_skillBadgeText != null) _skillBadgeText.gameObject.SetActive(false);
+                }
+                else
+                {
+                    if (bg != null)
+                    {
+                        bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
+                        bg.color = new Color(0.14f, 0.06f, 0.24f, 0.96f);
+                    }
+                    if (ol != null) ol.enabled = true;
+                    if (_skillBadgeText != null)
+                    {
+                        _skillBadgeText.gameObject.SetActive(true);
+                        _skillBadgeText.text = $"SKILL\n{string.Join("\n", activeSkills)}";
+                    }
                 }
             }
         }

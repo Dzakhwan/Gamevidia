@@ -17,6 +17,8 @@ namespace RPSClash.UI
         private static Sprite _radialSpeedlinesSprite;
         private static Sprite _spikyBurstSprite;
         private static Sprite _jojoHudPlateSprite;
+        private static Sprite _mintCyanGradientSprite;
+        private static Sprite _upgradeGradientCardSprite;
         private static Font _customFont;
 
         public static void SetCustomFont(Font font)
@@ -351,6 +353,92 @@ namespace RPSClash.UI
             borderTex.Apply();
             fillSprite = Sprite.Create(fillTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
             borderSprite = Sprite.Create(borderTex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+        }
+
+        public static Sprite GetMintCyanGradientSprite()
+        {
+            if (_mintCyanGradientSprite != null) return _mintCyanGradientSprite;
+
+            const int w = 256;
+            const int h = 96;
+            const float radius = 18f;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color leftCol = new Color(0.42f, 0.94f, 0.64f, 1f);
+            Color rightCol = new Color(0.10f, 0.78f, 0.88f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - x, x - (w - 1 - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - y, y - (h - 1 - radius)));
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist > radius)
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+                    float alpha = Mathf.Clamp01((radius - dist) * 1.4f);
+                    Color c = Color.Lerp(leftCol, rightCol, x / (float)(w - 1));
+                    c.a = alpha;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            _mintCyanGradientSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(24f, 24f, 24f, 24f));
+            return _mintCyanGradientSprite;
+        }
+
+        public static Sprite GetUpgradeCardGradientFrameSprite()
+        {
+            if (_upgradeGradientCardSprite != null) return _upgradeGradientCardSprite;
+
+            const int w = 240;
+            const int h = 320;
+            const float radius = 22f;
+            const float inkThick = 5f;
+            const float borderThick = 16f;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+
+            Color yellow = new Color(0.98f, 0.88f, 0.30f, 1f);
+            Color mint = new Color(0.18f, 0.88f, 0.68f, 1f);
+            Color ink = new Color(0.08f, 0.08f, 0.12f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - x, x - (w - 1 - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - y, y - (h - 1 - radius)));
+                    float distFromEdge = radius - Mathf.Sqrt(dx * dx + dy * dy);
+                    if (distFromEdge <= 0f)
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+
+                    float alpha = Mathf.Clamp01(distFromEdge * 1.3f);
+                    Color col;
+                    if (distFromEdge < inkThick)
+                    {
+                        col = ink;
+                    }
+                    else if (distFromEdge < inkThick + borderThick)
+                    {
+                        float gradT = Mathf.Clamp01((x / (float)(w - 1) + y / (float)(h - 1)) * 0.5f);
+                        col = Color.Lerp(yellow, mint, gradT);
+                    }
+                    else
+                    {
+                        col = new Color(0.99f, 0.99f, 0.98f, 1f);
+                    }
+                    col.a *= alpha;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            _upgradeGradientCardSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(36f, 36f, 36f, 36f));
+            return _upgradeGradientCardSprite;
         }
     }
 }

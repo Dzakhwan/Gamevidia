@@ -375,6 +375,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -644,8 +672,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.07, y: 0.16}
   m_AnchorMax: {x: 0.89, y: 0.46}
-  m_AnchoredPosition: {x: -2.1058044, y: 8.7306}
-  m_SizeDelta: {x: -4.2115, y: -3.0216}
+  m_AnchoredPosition: {x: -66, y: 8.7306}
+  m_SizeDelta: {x: -140.2952, y: -3.0216}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &42223708
 MonoBehaviour:
@@ -1442,6 +1470,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -2737,6 +2793,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -3840,6 +3924,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -4422,6 +4534,8 @@ MonoBehaviour:
   interestValueText: {fileID: 703485185}
   totalValueText: {fileID: 687281689}
   cashOutButton: {fileID: 1888195946}
+  panelBackgroundImage: {fileID: 438426598}
+  bluePanelSprite: {fileID: -131524651235145061, guid: 9d2ac7cdd133c8c489539215421daff9, type: 3}
 --- !u!114 &438426598
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5025,6 +5139,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -6386,6 +6528,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -7472,7 +7642,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.13, y: 0.5}
   m_AnchorMax: {x: 0.94, y: 0.9}
-  m_AnchoredPosition: {x: -49, y: 11}
+  m_AnchoredPosition: {x: 15, y: 11}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &761670301
@@ -9944,8 +10114,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.67, y: 0.87}
   m_AnchorMax: {x: 0.98, y: 0.96}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 51.7155, y: -8.4454}
+  m_SizeDelta: {x: 103.4309, y: 16.8909}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &1050003135
 CanvasGroup:
@@ -10553,6 +10723,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -15023,7 +15221,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -15.509186, y: 11.49}
+  m_AnchoredPosition: {x: -66, y: 11.49}
   m_SizeDelta: {x: 9.9816, y: 22.981}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1559687835
@@ -15072,6 +15270,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -16755,6 +16981,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -16911,8 +17165,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.07, y: 0.16}
   m_AnchorMax: {x: 0.89, y: 0.46}
-  m_AnchoredPosition: {x: -10.299988, y: 14.599999}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -22.666595, y: 14.599998}
+  m_SizeDelta: {x: -121.3228, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1735861386
 MonoBehaviour:
@@ -17093,7 +17347,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.13, y: 0.5}
   m_AnchorMax: {x: 0.94, y: 0.9}
-  m_AnchoredPosition: {x: -37.9, y: 6.6}
+  m_AnchoredPosition: {x: -16, y: 6.6}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1740409876
@@ -17267,6 +17521,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -17942,6 +18224,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -19050,6 +19360,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1907209528}
     m_Modifications:
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: peekSprite
+      value: 
+      objectReference: {fileID: 9213503549739011340, guid: f2e553572350de9498c4119453979bc0, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: rockSprite
+      value: 
+      objectReference: {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: guardSprite
+      value: 
+      objectReference: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: paperSprite
+      value: 
+      objectReference: {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: exchangeSprite
+      value: 
+      objectReference: {fileID: 8980513009550170437, guid: e5f006b40340a384199acad36decdc22, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: lockdownSprite
+      value: 
+      objectReference: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
+    - target: {fileID: 88424903679568545, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
+      propertyPath: scissorsSprite
+      value: 
+      objectReference: {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
     - target: {fileID: 2597599743381085691, guid: fc33a869e8603094aaf4ff1e2c445c81, type: 3}
       propertyPath: m_FontData.m_Font
       value: 
@@ -20837,6 +21175,11 @@ MonoBehaviour:
   actionVisualSet: {fileID: 11400000, guid: add4e2758d3c3b3469df62d38da7020b, type: 2}
   playerHandIconImage: {fileID: 18138210}
   aiHandIconImage: {fileID: 70211429}
+  revealRockSprite: {fileID: 7585632347321476683, guid: 1efd891382872d94db828022a33fcd68, type: 3}
+  revealPaperSprite: {fileID: 6045628373629669341, guid: b6c3bce78dc1332428d1fc389cc47f53, type: 3}
+  revealScissorsSprite: {fileID: -1616242075285829117, guid: 6b771b3a44800f2458d11cd880e49688, type: 3}
+  skillGuardSprite: {fileID: 5705290113552724558, guid: c583e2e2b90cd4d4fbf62f08138e3347, type: 3}
+  skillLockdownSprite: {fileID: 2575243394167871014, guid: a912dad125c91ed4c894ea2c6d43a746, type: 3}
 --- !u!1 &2098265687
 GameObject:
   m_ObjectHideFlags: 0
@@ -21249,6 +21592,9 @@ MonoBehaviour:
   clashResultText: {fileID: 1435114226}
   playerBarFill: {fileID: 699597681}
   tugMarker: {fileID: 274943959}
+  vsBackgroundSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
+  vsTextSprite: {fileID: 1025728400638427540, guid: 952c766c125c02547a6955582705b5ee, type: 3}
+  vsBoxTextSprite: {fileID: -4660845592952281625, guid: 48dcafdc3261f5c4fb42b0e265577e24, type: 3}
   vsPanelBlueSprite: {fileID: -131524651235145061, guid: 9d2ac7cdd133c8c489539215421daff9, type: 3}
   vsBarChallengerSprite: {fileID: 1913492247843065232, guid: 9784cb71eac81d242990b0a1d4757d0a, type: 3}
   vsBarEnemySprite: {fileID: 232203981810935729, guid: ed4c227ca4473c049bb02905786177b3, type: 3}
