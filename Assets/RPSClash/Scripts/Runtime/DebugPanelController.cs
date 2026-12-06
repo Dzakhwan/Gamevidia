@@ -24,13 +24,19 @@ namespace RPSClash.Runtime
 
         private void Awake()
         {
-            WireButtons();
             if (panelRoot != null) panelRoot.SetActive(false);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            WireButtons();
+#else
+            enabled = false;
+#endif
         }
 
         private void OnEnable()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             SubscribeChannels();
+#endif
         }
 
         private void OnDisable()
@@ -40,10 +46,12 @@ namespace RPSClash.Runtime
 
         public void TogglePanel()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (panelRoot != null)
             {
                 panelRoot.SetActive(!panelRoot.activeSelf);
             }
+#endif
         }
 
         private void SubscribeChannels()

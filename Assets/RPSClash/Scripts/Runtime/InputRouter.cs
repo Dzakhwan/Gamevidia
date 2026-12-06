@@ -25,6 +25,7 @@ namespace RPSClash.Runtime
 
         public void OnClashTap(InputAction.CallbackContext context)
         {
+            if (Time.timeScale == 0f) return;
             if (clashController != null)
             {
                 clashController.OnClashTapInput(context);
@@ -33,14 +34,17 @@ namespace RPSClash.Runtime
 
         public void OnToggleDebug(InputAction.CallbackContext context)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (context.performed)
             {
                 onToggleDebugRequestedChannel?.Raise();
             }
+#endif
         }
 
         private void RequestCard(InputAction.CallbackContext context, int slotIndex)
         {
+            if (Time.timeScale == 0f) return;
             if (context.performed)
             {
                 onCardPlayRequestedChannel?.Raise(slotIndex);

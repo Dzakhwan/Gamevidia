@@ -151,7 +151,7 @@ namespace RPSClash.Domain.Logic
 
         public CardPlayResult TryPlayCard(int slotIndex)
         {
-            if (PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
+            if (HasPendingChoice || PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
             {
                 return CardPlayResult.Rejected;
             }
@@ -220,7 +220,7 @@ namespace RPSClash.Domain.Logic
 
         public bool TryDiscard(int slotIndex)
         {
-            if (PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
+            if (HasPendingChoice || PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
             {
                 return false;
             }
@@ -274,7 +274,9 @@ namespace RPSClash.Domain.Logic
                     PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
                     if (EnemyDeck != null)
                     {
-                        (CardInstance given, CardInstance received) = PlayerDeck.SwapRandomCardWith(EnemyDeck, _rng);
+                        // Exchange only swaps Basic cards so Power-Ups never leak to/from AI hands.
+                        (CardInstance given, CardInstance received) = PlayerDeck.SwapRandomCardWith(EnemyDeck, _rng, basicOnly: true);
+                        EnemyDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
                         Effects.LastStatusNote = (given != null && received != null)
                             ? $"SWAPPED {given.Title} ↔ {received.Title}"
                             : "EXCHANGE FAILED";

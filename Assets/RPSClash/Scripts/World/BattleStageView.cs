@@ -77,6 +77,7 @@ namespace RPSClash.World
         private void OnDisable()
         {
             UnsubscribeChannels();
+            StopCinematicActorAndZoomCoroutines();
         }
 
         /// <summary>Target for the AttackResolvedEventListener.</summary>
@@ -827,7 +828,11 @@ namespace RPSClash.World
         {
             CaptureCameraBase();
             Camera cam = ResolveCamera();
-            if (cam == null) yield break;
+            if (cam == null)
+            {
+                _zoomRoutine = null;
+                yield break;
+            }
 
             Vector3 startPos = cam.transform.position;
             float startSize = cam.orthographicSize;
@@ -869,6 +874,8 @@ namespace RPSClash.World
                     yield return null;
                 }
             }
+
+            _zoomRoutine = null;
         }
 
         private IEnumerator ResetCameraRoutine(float duration)
@@ -877,6 +884,7 @@ namespace RPSClash.World
             if (cam == null || !_cameraBaseCaptured)
             {
                 SetLetterboxHeight(0f);
+                _zoomRoutine = null;
                 yield break;
             }
 

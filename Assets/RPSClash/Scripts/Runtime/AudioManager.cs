@@ -311,7 +311,7 @@ namespace RPSClash.Runtime
         private void PlayMusic(AudioClip clip)
         {
             EnsureAudioSources();
-            if (bgmSource == null || clip == null || bgmSource.clip == clip)
+            if (bgmSource == null || clip == null || (bgmSource.clip == clip && bgmSource.isPlaying))
             {
                 return;
             }

@@ -5651,9 +5651,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de06c656da2038843818432d98246a48, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Runtime.GameFlowController
-  balanceConfig: {fileID: 0}
+  balanceConfig: {fileID: 11400000, guid: fcb0d3cf21fddeb47b8bd4ea59d9664e, type: 2}
   actionVisualSet: {fileID: 11400000, guid: add4e2758d3c3b3469df62d38da7020b, type: 2}
-  tournamentState: {fileID: 0}
+  tournamentState: {fileID: 11400000, guid: 5b91eb978bcf9f44b98382195058b392, type: 2}
   stageOpponents:
   - {fileID: 11400000, guid: f2c38edd6b0e899468d04ee6166cd7de, type: 2}
   - {fileID: 11400000, guid: 48444d5974fcca44fba4e5f9f6d9018a, type: 2}
@@ -5748,49 +5748,13 @@ MonoBehaviour:
         m_CallState: 2
   onPlayerWinRound:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 565422312}
-        m_TargetAssemblyTypeName: RPSClash.Runtime.AudioManager, RPSClash.Runtime
-        m_MethodName: PlayRoundWin
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
   onAIWinRound:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 565422312}
-        m_TargetAssemblyTypeName: RPSClash.Runtime.AudioManager, RPSClash.Runtime
-        m_MethodName: PlayRoundLose
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
   onRoundDraw:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 565422312}
-        m_TargetAssemblyTypeName: RPSClash.Runtime.AudioManager, RPSClash.Runtime
-        m_MethodName: PlayRoundDraw
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!4 &565422315
 Transform:
   m_ObjectHideFlags: 0

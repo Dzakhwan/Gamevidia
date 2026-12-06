@@ -210,5 +210,44 @@ namespace RPSClash.Tests.EditMode
             Assert.AreEqual(99, manager.DiscardsRemaining);
             Assert.AreEqual(99, manager.PowerUpsRemaining);
         }
+
+        [Test]
+        public void TryPlayAndDiscard_AreRejectedWhileActionChoiceIsPending()
+        {
+            var rules = new CardRules(5, 6, 2, 2, 1, maxDiscardsPerRound: 2, maxPowerUpsPerRound: 2);
+            CardManager manager = CreateStartedManager(rules);
+            int lockdownSlot = PutInHand(manager, CardInstance.CreatePowerUp(911, PowerUpType.Lockdown));
+
+            CardPlayResult lockdownResult = manager.TryPlayCard(lockdownSlot);
+            Assert.AreEqual(CardPlayResultKind.ChoiceRequested, lockdownResult.Kind);
+            Assert.IsTrue(manager.HasPendingChoice);
+
+            int otherSlot = lockdownSlot == 0 ? 1 : 0;
+            Assert.AreEqual(CardPlayResultKind.Rejected, manager.TryPlayCard(otherSlot).Kind);
+            Assert.IsFalse(manager.TryDiscard(otherSlot));
+        }
+
+        [Test]
+        public void ExchangePowerUp_KeepsEnemyHandPureBasicAndPlayable()
+        {
+            for (int seed = 100; seed < 115; seed++)
+            {
+                CardManager manager = CreateStartedManager(DefaultRules, seed);
+                for (int i = 0; i < 4; i++)
+                {
+                    manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(950 + i, PowerUpType.Guard));
+                }
+                int exchangeSlot = PutInHand(manager, CardInstance.CreatePowerUp(955, PowerUpType.Exchange));
+
+                CardPlayResult result = manager.TryPlayCard(exchangeSlot);
+
+                Assert.AreEqual(CardPlayResultKind.PowerUpApplied, result.Kind);
+                for (int i = 0; i < manager.EnemyDeck.Hand.Count; i++)
+                {
+                    Assert.IsTrue(manager.EnemyDeck.Hand[i].IsBasic, "Enemy hand should only contain Basic cards.");
+                }
+                Assert.AreNotEqual(0, manager.EnemyDeck.GetAvailableBasicActionsMask());
+            }
+        }
     }
 }

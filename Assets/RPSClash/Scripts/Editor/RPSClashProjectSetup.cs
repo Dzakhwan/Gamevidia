@@ -234,6 +234,10 @@ namespace RPSClash.Editor
             if (flow != null)
             {
                 var so = new SerializedObject(flow);
+                var balanceAsset = AssetDatabase.LoadAssetAtPath<GameBalanceConfigSO>($"{DataRoot}/GameBalanceConfig.asset");
+                var stateAsset = AssetDatabase.LoadAssetAtPath<TournamentStateSO>($"{StateDir}/TournamentState.asset");
+                AssignPropertyIfPresent(so, "balanceConfig", balanceAsset);
+                AssignPropertyIfPresent(so, "tournamentState", stateAsset);
                 AssignPropertyIfPresent(so, "actionVisualSet", visuals);
                 SerializedProperty oppProp = so.FindProperty("stageOpponents");
                 if (oppProp != null && oppProp.isArray)

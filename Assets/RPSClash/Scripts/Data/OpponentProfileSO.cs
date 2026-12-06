@@ -79,6 +79,7 @@ namespace RPSClash.Data
         public OpponentProfileSO CreateEndlessVariant(int stageNumber, int cycle)
         {
             const int EndlessEqualHp = 5;
+            const int EndlessMaxInputsCap = 36;
 
             OpponentProfileSO clone = Instantiate(this);
             clone.name = $"{opponentName}_Endless_S{stageNumber}";
@@ -92,9 +93,14 @@ namespace RPSClash.Data
                 clone.rockLevel = Mathf.Clamp(rockLevel + cycle, 1, 3);
                 clone.paperLevel = Mathf.Clamp(paperLevel + cycle, 1, 3);
                 clone.scissorsLevel = Mathf.Clamp(scissorsLevel + cycle, 1, 3);
-                clone.rawClashInputsMin = rawClashInputsMin + cycle * 2;
-                clone.rawClashInputsMax = rawClashInputsMax + cycle * 2;
-                clone.difficulty = cycle >= 2 ? AIDifficulty.Hard : AIDifficulty.Medium;
+                clone.rawClashInputsMin = Mathf.Min(EndlessMaxInputsCap, rawClashInputsMin + cycle * 2);
+                clone.rawClashInputsMax = Mathf.Clamp(rawClashInputsMax + cycle * 2, clone.rawClashInputsMin, EndlessMaxInputsCap);
+                // Keep difficulty from dropping below base opponent on early endless cycles.
+                AIDifficulty scaledDifficulty = cycle >= 2 ? AIDifficulty.Hard : AIDifficulty.Medium;
+                if (scaledDifficulty > clone.difficulty)
+                {
+                    clone.difficulty = scaledDifficulty;
+                }
             }
 
             return clone;

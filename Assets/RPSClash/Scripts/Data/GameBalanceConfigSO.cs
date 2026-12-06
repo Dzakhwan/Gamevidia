@@ -19,9 +19,9 @@ namespace RPSClash.Data
         [Range(0f, 0.08f)] public float enduranceCooldownReduction = 0.05f;
 
         [Header("Flow Pacing (Seconds)")]
-        [Min(0.2f)] public float preparingMatchDuration = 1.0f;
+        [Min(0.2f)] public float preparingMatchDuration = 3.4f;
         [Min(0.3f)] public float revealDuration = 1.15f;
-        [Min(0.3f)] public float roundResultDuration = 1.35f;
+        [Min(0.3f)] public float roundResultDuration = 0.75f;
         [Min(0.5f)] public float stageResultDuration = 1.6f;
 
         [Header("Cinematic & Reaction Pacing (Seconds)")]

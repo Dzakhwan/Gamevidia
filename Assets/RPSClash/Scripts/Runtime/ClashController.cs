@@ -137,14 +137,15 @@ namespace RPSClash.Runtime
                 stateChanged = true;
             }
 
-            if (stateChanged || _elapsed < _duration)
-            {
-                NotifyUpdate(inputAccepted: false, inputCapped: false);
-            }
-
             if (_elapsed >= _duration)
             {
                 FinishClash();
+                return;
+            }
+
+            if (stateChanged || _elapsed < _duration)
+            {
+                NotifyUpdate(inputAccepted: false, inputCapped: false);
             }
         }
 

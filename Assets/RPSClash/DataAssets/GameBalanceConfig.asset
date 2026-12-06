@@ -16,9 +16,9 @@ MonoBehaviour:
   baseMinInputInterval: 0.12
   actionLevelClashFlatBonus: 4
   enduranceCooldownReduction: 0.05
-  preparingMatchDuration: 1
+  preparingMatchDuration: 3.4
   revealDuration: 1.15
-  roundResultDuration: 1.35
+  roundResultDuration: 0.75
   stageResultDuration: 1.6
   semanticActionReactionDuration: 0.75
   outcomeReactionDuration: 0.95

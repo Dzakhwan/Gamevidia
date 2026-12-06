@@ -98,7 +98,7 @@ namespace RPSClash.Domain.Models
                 PowerUpType.Guard => new CardInstance(
                     instanceId, CardCategory.RPS, ActionType.Rock, PowerUpType.Guard,
                     CardRarity.Common, "GUARD", "Negate loss this round", "GRD"),
-                _ => throw new ArgumentNullException(nameof(powerUp), $"Unsupported power-up: {powerUp}")
+                _ => throw new ArgumentOutOfRangeException(nameof(powerUp), powerUp, $"Unsupported power-up: {powerUp}")
             };
         }
     }

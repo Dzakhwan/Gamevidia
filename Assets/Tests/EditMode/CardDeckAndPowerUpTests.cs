@@ -162,5 +162,62 @@ namespace RPSClash.Tests.EditMode
             Assert.IsTrue(summary.Contains("LOCKED: SCISSORS"));
             Assert.IsTrue(summary.Contains("PEEK: ROCK, PAPER"));
         }
+
+        [Test]
+        public void CreatePowerUp_InvalidType_ThrowsArgumentOutOfRangeException()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                CardInstance.CreatePowerUp(999, (PowerUpType)999));
+        }
+
+        [Test]
+        public void SwapRandomCardWith_BasicOnly_NeverSwapsPowerUps()
+        {
+            var rng = new SystemRandomProvider(123);
+            CardDeckModel playerDeck = CreatePowerUpOnlyHandDeck(handSize: 4, rng);
+            playerDeck.InsertCardIntoHandAt(4, CardInstance.CreateBasic(999, ActionType.Rock));
+            CardDeckModel enemyDeck = CardDeckModel.CreateDeck(6, false, 0, 0, 0, rng);
+            enemyDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
+
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                (CardInstance given, CardInstance received) = playerDeck.SwapRandomCardWith(enemyDeck, rng, basicOnly: true);
+                Assert.IsNotNull(given);
+                Assert.IsNotNull(received);
+                Assert.IsTrue(given.IsBasic, "Power-Up leaked into enemy hand during basicOnly swap.");
+                Assert.IsTrue(received.IsBasic);
+            }
+        }
+
+        [Test]
+        public void SwapRandomCardWith_BasicOnly_ReturnsNullWhenHandHasNoBasicCard()
+        {
+            var rng = new SystemRandomProvider(7);
+            CardDeckModel playerDeck = CreatePowerUpOnlyHandDeck(handSize: 5, rng);
+            CardDeckModel enemyDeck = CardDeckModel.CreateDeck(6, false, 0, 0, 0, rng);
+            enemyDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
+
+            (CardInstance given, CardInstance received) = playerDeck.SwapRandomCardWith(enemyDeck, rng, basicOnly: true);
+            Assert.IsNull(given);
+            Assert.IsNull(received);
+        }
+
+        private static CardDeckModel CreatePowerUpOnlyHandDeck(int handSize, IRandomProvider rng)
+        {
+            CardDeckModel deck = CardDeckModel.CreateDeck(1, true, 5, 0, 0, rng);
+            deck.DrawToHandSize(18, rng, ensurePlayableAttackCard: false);
+            for (int i = deck.Hand.Count - 1; i >= 0; i--)
+            {
+                if (deck.Hand[i].IsBasic)
+                {
+                    deck.PlayCardAt(i, rng, refillSlotImmediately: false);
+                }
+            }
+            while (deck.Hand.Count > handSize)
+            {
+                deck.PlayCardAt(0, rng, refillSlotImmediately: false);
+            }
+            return deck;
+        }
     }
 }

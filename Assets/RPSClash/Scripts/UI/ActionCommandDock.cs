@@ -186,6 +186,19 @@ namespace RPSClash.UI
         private void OnDisable()
         {
             UnsubscribeChannels();
+            if (_spinWheelRoutine != null)
+            {
+                StopCoroutine(_spinWheelRoutine);
+                _spinWheelRoutine = null;
+                _wheelSpinAngleOffset = 0f;
+                SetSpinFillerActive(false);
+            }
+
+            if (_hudVisibilityRoutine != null)
+            {
+                StopCoroutine(_hudVisibilityRoutine);
+                _hudVisibilityRoutine = null;
+            }
         }
 
         private void Update()
@@ -208,7 +221,7 @@ namespace RPSClash.UI
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return;
 
-            if (!_inputEnabled || _choicePending || _spinWheelRoutine != null || _draggingSlotIndex >= 0)
+            if (Time.timeScale == 0f || !_inputEnabled || _choicePending || _spinWheelRoutine != null || _draggingSlotIndex >= 0)
             {
                 if (_hoveredSlotIndex != -1)
                 {

@@ -96,6 +96,12 @@ namespace RPSClash.Runtime
             }
         }
 
+        public void Cleanup()
+        {
+            ReleaseEndlessClone();
+            CurrentOpponent = null;
+        }
+
         private void ReleaseEndlessClone()
         {
             if (_runtimeEndlessClone != null)
