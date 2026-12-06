@@ -55,14 +55,42 @@ namespace RPSClash.UI
             gameObject.SetActive(false);
         }
 
+        private GameObject _dimmerObj;
+
         private void ApplyPaymentTheme()
         {
-            if (panelBackgroundImage != null && bluePanelSprite != null)
+            if (transform is RectTransform rt)
             {
-                panelBackgroundImage.sprite = bluePanelSprite;
-                panelBackgroundImage.type = Image.Type.Simple;
-                panelBackgroundImage.preserveAspect = false;
-                panelBackgroundImage.color = Color.white;
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
+                rt.sizeDelta = new Vector2(540f, 700f);
+            }
+
+            if (_dimmerObj == null && transform.parent != null)
+            {
+                _dimmerObj = new GameObject("PaymentDimmer", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                _dimmerObj.transform.SetParent(transform.parent, false);
+                _dimmerObj.transform.SetSiblingIndex(transform.GetSiblingIndex());
+                var dRt = _dimmerObj.GetComponent<RectTransform>();
+                dRt.anchorMin = Vector2.zero;
+                dRt.anchorMax = Vector2.one;
+                dRt.offsetMin = Vector2.zero;
+                dRt.offsetMax = Vector2.zero;
+                var dImg = _dimmerObj.GetComponent<Image>();
+                dImg.color = new Color(0.03f, 0.08f, 0.22f, 0.65f);
+            }
+            if (_dimmerObj != null) _dimmerObj.SetActive(true);
+
+            Image bg = panelBackgroundImage != null ? panelBackgroundImage : GetComponent<Image>();
+            if (bg != null)
+            {
+                Sprite panelSprite = bluePanelSprite != null ? bluePanelSprite : UiFontHelper.GetRoyalBluePanelSprite();
+                bg.sprite = panelSprite;
+                bg.type = panelSprite != null && panelSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                bg.preserveAspect = false;
+                bg.color = Color.white;
             }
 
             if (cashOutButton != null)
@@ -75,7 +103,14 @@ namespace RPSClash.UI
                     btnImg.type = grad != null && grad.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
                     btnImg.color = Color.white;
                 }
+                var scaler = cashOutButton.GetComponent<MainMenuButtonHoverScale>() ?? cashOutButton.gameObject.AddComponent<MainMenuButtonHoverScale>();
+                scaler.SetHoverScale(1.06f);
             }
+        }
+
+        private void OnDisable()
+        {
+            if (_dimmerObj != null) _dimmerObj.SetActive(false);
         }
     }
 }

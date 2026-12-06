@@ -193,9 +193,10 @@ namespace RPSClash.UI
                 Image panelBg = panelTr.GetComponent<Image>();
                 if (panelBg != null)
                 {
-                    panelBg.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                    panelBg.type = Image.Type.Simple;
-                    panelBg.color = new Color(0.11f, 0.08f, 0.18f, 0.96f);
+                    Sprite royalBlue = UiFontHelper.GetRoyalBluePanelSprite();
+                    panelBg.sprite = royalBlue;
+                    panelBg.type = royalBlue != null && royalBlue.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    panelBg.color = Color.white;
                 }
                 panelTr.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
             }
@@ -204,31 +205,18 @@ namespace RPSClash.UI
             {
                 titleText.fontStyle = FontStyle.BoldAndItalic;
                 titleText.color = new Color(1f, 0.88f, 0.22f, 1f);
-                EnsureTextFx(titleText, new Color(0.55f, 0.14f, 0.88f, 0.95f));
+                EnsureTextFx(titleText, new Color(0.05f, 0.04f, 0.08f, 1f));
             }
 
-            StyleButton(rockButton, new Color(0.86f, 0.22f, 0.20f, 1f));
-            StyleButton(paperButton, new Color(0.14f, 0.50f, 0.90f, 1f));
-            StyleButton(scissorsButton, new Color(0.92f, 0.58f, 0.10f, 1f));
-            StyleButton(cancelButton, new Color(0.28f, 0.26f, 0.36f, 1f));
+            StyleButton(rockButton, new Color(0.92f, 0.26f, 0.24f, 1f));
+            StyleButton(paperButton, new Color(0.14f, 0.54f, 0.94f, 1f));
+            StyleButton(scissorsButton, new Color(0.98f, 0.68f, 0.14f, 1f));
+            StyleButton(cancelButton, new Color(0.96f, 0.30f, 0.62f, 1f));
         }
 
         private static void StyleButton(Button btn, Color bgColor)
         {
-            if (btn == null) return;
-            Image img = btn.GetComponent<Image>();
-            if (img != null)
-            {
-                img.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                img.type = Image.Type.Simple;
-                img.color = bgColor;
-            }
-            Text lbl = btn.GetComponentInChildren<Text>(true);
-            if (lbl != null)
-            {
-                lbl.fontStyle = FontStyle.BoldAndItalic;
-                EnsureTextFx(lbl, new Color(0.04f, 0.02f, 0.06f, 1f));
-            }
+            UiFontHelper.StyleMainMenuButton(btn, bgColor);
         }
 
         private static void EnsureTextFx(Text txt, Color shadowColor)

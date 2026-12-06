@@ -31,6 +31,9 @@ namespace RPSClash.UI
         public void Show(LevelUpReviewPayload payload)
         {
             gameObject.SetActive(true);
+            UiFontHelper.StyleMainMenuButton(continueButton, new Color(0.14f, 0.72f, 0.43f, 1f));
+            Image bg = GetComponent<Image>();
+            if (bg != null) bg.color = new Color(0.04f, 0.14f, 0.40f, 0.92f);
 
             int leveled = 0;
             int count = payload.Cards != null ? payload.Cards.Count : 0;

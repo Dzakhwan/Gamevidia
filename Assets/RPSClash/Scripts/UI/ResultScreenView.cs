@@ -164,14 +164,7 @@ namespace RPSClash.UI
 
         private static void StyleButton(Button btn, Color color)
         {
-            if (btn == null) return;
-            Image img = btn.GetComponent<Image>();
-            if (img != null)
-            {
-                img.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                img.type = Image.Type.Simple;
-                img.color = color;
-            }
+            UiFontHelper.StyleMainMenuButton(btn, color);
         }
 
         private void EnsureJojoChrome()
@@ -180,7 +173,7 @@ namespace RPSClash.UI
             _chromeBuilt = true;
 
             _rootBg = GetComponent<Image>();
-            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font uiFont = UiFontHelper.GetCustomFont();
             Font jpFont = Font.CreateDynamicFontFromOSFont(new[] { "Yu Gothic UI", "Meiryo", "MS Gothic", "Arial" }, 64) ?? uiFont;
 
             var speedObj = new GameObject("ResultSpeedlines", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));

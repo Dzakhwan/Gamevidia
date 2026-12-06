@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RPSClash.UI
 {
@@ -19,6 +20,7 @@ namespace RPSClash.UI
         private static Sprite _jojoHudPlateSprite;
         private static Sprite _mintCyanGradientSprite;
         private static Sprite _upgradeGradientCardSprite;
+        private static Sprite _royalBluePanelSprite;
         private static Font _customFont;
 
         public static void SetCustomFont(Font font)
@@ -439,6 +441,91 @@ namespace RPSClash.UI
             tex.Apply();
             _upgradeGradientCardSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(36f, 36f, 36f, 36f));
             return _upgradeGradientCardSprite;
+        }
+
+        public static Sprite GetRoyalBluePanelSprite()
+        {
+            if (_royalBluePanelSprite != null) return _royalBluePanelSprite;
+
+            const int w = 256;
+            const int h = 256;
+            const float radius = 26f;
+            const float inkThick = 5f;
+            const float whiteThick = 7f;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+
+            Color ink = new Color(0.05f, 0.04f, 0.08f, 1f);
+            Color white = new Color(0.98f, 0.99f, 1f, 1f);
+            Color royalBlue = new Color(0.04f, 0.24f, 0.62f, 0.98f);
+            Color brightBlue = new Color(0.07f, 0.36f, 0.78f, 0.98f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - x, x - (w - 1 - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - y, y - (h - 1 - radius)));
+                    float distFromEdge = radius - Mathf.Sqrt(dx * dx + dy * dy);
+                    if (distFromEdge <= 0f)
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+
+                    float alpha = Mathf.Clamp01(distFromEdge * 1.3f);
+                    Color col;
+                    if (distFromEdge < inkThick)
+                    {
+                        col = ink;
+                    }
+                    else if (distFromEdge < inkThick + whiteThick)
+                    {
+                        col = white;
+                    }
+                    else
+                    {
+                        float diag = (x + y) / (float)(w + h - 2);
+                        col = diag > 0.52f ? brightBlue : royalBlue;
+                    }
+                    col.a *= alpha;
+                    tex.SetPixel(x, y, col);
+                }
+            }
+            tex.Apply();
+            _royalBluePanelSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(44f, 44f, 44f, 44f));
+            return _royalBluePanelSprite;
+        }
+
+        public static void StyleMainMenuButton(Button btn, Color fillColor, float hoverScale = 1.07f)
+        {
+            if (btn == null) return;
+
+            Image img = btn.GetComponent<Image>();
+            if (img != null)
+            {
+                Sprite rounded = GetRoundedRectSprite();
+                img.sprite = rounded;
+                img.type = rounded != null && rounded.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                img.color = fillColor;
+            }
+
+            Outline ol = btn.GetComponent<Outline>() ?? btn.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0.05f, 0.04f, 0.08f, 1f);
+            ol.effectDistance = new Vector2(3f, -3f);
+
+            Text lbl = btn.GetComponentInChildren<Text>(true);
+            if (lbl != null)
+            {
+                lbl.font = GetCustomFont(lbl.font);
+                lbl.fontStyle = FontStyle.BoldAndItalic;
+                lbl.color = Color.white;
+                Outline txtOl = lbl.GetComponent<Outline>() ?? lbl.gameObject.AddComponent<Outline>();
+                txtOl.effectColor = new Color(0.05f, 0.04f, 0.08f, 1f);
+                txtOl.effectDistance = new Vector2(2.5f, -2.5f);
+            }
+
+            var scaler = btn.GetComponent<MainMenuButtonHoverScale>() ?? btn.gameObject.AddComponent<MainMenuButtonHoverScale>();
+            scaler.SetHoverScale(hoverScale);
         }
     }
 }

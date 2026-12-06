@@ -192,7 +192,7 @@ namespace RPSClash.UI
                 rootRt.offsetMax = Vector2.zero;
             }
 
-            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font uiFont = UiFontHelper.GetCustomFont();
             Font jpFont = Font.CreateDynamicFontFromOSFont(new[] { "Yu Gothic UI", "Meiryo", "MS Gothic", "Arial" }, 64) ?? uiFont;
 
             visualRoot = new GameObject("VisualRoot", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -224,8 +224,10 @@ namespace RPSClash.UI
             panelRect.offsetMin = Vector2.zero;
             panelRect.offsetMax = Vector2.zero;
             panelBgImage = panelObj.GetComponent<Image>();
-            panelBgImage.sprite = UiFontHelper.GetJojoHudPlateSprite();
-            panelBgImage.color = new Color(0.10f, 0.07f, 0.16f, 0.97f);
+            Sprite royalBlue = UiFontHelper.GetRoyalBluePanelSprite();
+            panelBgImage.sprite = royalBlue;
+            panelBgImage.type = royalBlue != null && royalBlue.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            panelBgImage.color = Color.white;
 
             titleText = CreateText(panelObj.transform, "Title", "TIME STOPPED!!", uiFont, 48,
                 new Color(1f, 0.86f, 0.18f, 1f), new Vector2(0.08f, 0.76f), new Vector2(0.92f, 0.92f));
@@ -240,11 +242,14 @@ namespace RPSClash.UI
             AddJojoTextFx(menacingText, new Color(1f, 0.90f, 0.25f, 1f));
 
             resumeButton = CreateJojoButton(panelObj.transform, "ResumeBtn", "RESUME", uiFont,
-                new Color(0.16f, 0.68f, 0.42f, 1f), new Vector2(0.20f, 0.46f), new Vector2(0.80f, 0.60f));
+                new Color(0.14f, 0.72f, 0.43f, 1f), new Vector2(0.20f, 0.46f), new Vector2(0.80f, 0.60f));
             restartButton = CreateJojoButton(panelObj.transform, "RestartBtn", "RESTART RUN", uiFont,
-                new Color(0.22f, 0.48f, 0.86f, 1f), new Vector2(0.20f, 0.28f), new Vector2(0.80f, 0.42f));
+                new Color(0.98f, 0.80f, 0.18f, 1f), new Vector2(0.20f, 0.28f), new Vector2(0.80f, 0.42f));
             mainMenuButton = CreateJojoButton(panelObj.transform, "MainMenuBtn", "MAIN MENU", uiFont,
-                new Color(0.72f, 0.20f, 0.30f, 1f), new Vector2(0.20f, 0.10f), new Vector2(0.80f, 0.24f));
+                new Color(0.96f, 0.30f, 0.62f, 1f), new Vector2(0.20f, 0.10f), new Vector2(0.80f, 0.24f));
+            UiFontHelper.StyleMainMenuButton(resumeButton, new Color(0.14f, 0.72f, 0.43f, 1f));
+            UiFontHelper.StyleMainMenuButton(restartButton, new Color(0.98f, 0.80f, 0.18f, 1f));
+            UiFontHelper.StyleMainMenuButton(mainMenuButton, new Color(0.96f, 0.30f, 0.62f, 1f));
         }
 
         private static Text CreateText(Transform parent, string name, string content, Font font, int size, Color color, Vector2 aMin, Vector2 aMax)
