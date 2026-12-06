@@ -5617,7 +5617,7 @@ MonoBehaviour:
   playerLaughClip: {fileID: 8300000, guid: ad3fda48a32bab64cb0bfddac8c3bd80, type: 3}
   enemyLaughClip: {fileID: 8300000, guid: 5c4478ac8a27bc4428439b418811e33d, type: 3}
   menuBgm: {fileID: 0}
-  battleBgm: {fileID: 0}
+  battleBgm: {fileID: 8300000, guid: dbae1ff09befd7645b125d89ba1849d6, type: 3}
   masterVolume: 0.85
 --- !u!114 &565422313
 MonoBehaviour:

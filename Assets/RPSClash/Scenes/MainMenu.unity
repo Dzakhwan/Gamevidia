@@ -454,7 +454,7 @@ MonoBehaviour:
   winnerZoomClip: {fileID: 0}
   playerLaughClip: {fileID: 0}
   enemyLaughClip: {fileID: 0}
-  menuBgm: {fileID: 0}
+  menuBgm: {fileID: 8300000, guid: 7f2d0be6c4575bd408371fb18a159938, type: 3}
   battleBgm: {fileID: 0}
   masterVolume: 0.85
 --- !u!114 &398209082
