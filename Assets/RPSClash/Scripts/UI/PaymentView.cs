@@ -65,7 +65,7 @@ namespace RPSClash.UI
                 rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
                 rt.anchoredPosition = Vector2.zero;
-                rt.sizeDelta = new Vector2(540f, 700f);
+                rt.sizeDelta = new Vector2(680f, 740f);
             }
 
             if (_dimmerObj == null && transform.parent != null)

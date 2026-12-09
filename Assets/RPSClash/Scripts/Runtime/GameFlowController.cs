@@ -6,6 +6,7 @@ using RPSClash.Domain.Logic;
 using RPSClash.Domain.Logic.AI;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
+using RPSClash.UI;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -38,6 +39,10 @@ namespace RPSClash.Runtime
         [Header("Runtime Systems")]
         [SerializeField] private ClashController clashController;
         [SerializeField] private AudioManager audioManager;
+
+        [Header("Story Cutscenes")]
+        [SerializeField] private StoryCutsceneSO storyCutscenes;
+        [SerializeField] private StoryCutsceneView storyCutsceneView;
 
         [Header("Scene Flow")]
         [SerializeField] private bool startTournamentOnStart = true;
@@ -272,16 +277,31 @@ namespace RPSClash.Runtime
                 0f));
             eventChannels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(true, 0f));
 
-            float introDuration = balanceConfig != null ? balanceConfig.preparingMatchDuration : 3.4f;
-            DeckSpinWheelNotifier.Raise(introDuration);
+            float introDuration = Mathf.Max(3.4f, balanceConfig != null ? balanceConfig.preparingMatchDuration : 3.4f);
+            StorySequenceData cutscene = tournamentState.ActiveGameMode == GameMode.Story && storyCutscenes != null
+                ? storyCutscenes.GetSequenceForStage(stageIndex)
+                : null;
 
-            _ = PrepareMatchAsync(introDuration, ct);
+            _ = PrepareMatchAsync(cutscene, introDuration, ct);
         }
 
-        private async Awaitable PrepareMatchAsync(float durationSeconds, CancellationToken ct)
+        private async Awaitable PrepareMatchAsync(StorySequenceData cutscene, float durationSeconds, CancellationToken ct)
         {
             try
             {
+                if (cutscene != null)
+                {
+                    if (storyCutsceneView == null)
+                    {
+                        storyCutsceneView = FindFirstObjectByType<StoryCutsceneView>(FindObjectsInactive.Include);
+                    }
+                    if (storyCutsceneView != null)
+                    {
+                        await storyCutsceneView.PlaySequenceAsync(cutscene, ct);
+                    }
+                }
+
+                DeckSpinWheelNotifier.Raise(durationSeconds);
                 await Awaitable.WaitForSecondsAsync(durationSeconds, ct);
                 EnterPlayerSelecting();
             }
@@ -537,6 +557,21 @@ namespace RPSClash.Runtime
                 }
                 else
                 {
+                    if (tournamentState.ActiveGameMode == GameMode.Story && storyCutscenes != null)
+                    {
+                        StorySequenceData epilogue = storyCutscenes.GetSequence("epilogue");
+                        if (epilogue != null)
+                        {
+                            if (storyCutsceneView == null)
+                            {
+                                storyCutsceneView = FindFirstObjectByType<StoryCutsceneView>(FindObjectsInactive.Include);
+                            }
+                            if (storyCutsceneView != null)
+                            {
+                                await storyCutsceneView.PlaySequenceAsync(epilogue, ct);
+                            }
+                        }
+                    }
                     EnterTournamentVictory();
                 }
             }

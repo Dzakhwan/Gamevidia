@@ -330,11 +330,12 @@ namespace RPSClash.UI
             img.raycastTarget = false;
         }
 
-        private static void EnsureHoverScale(GameObject target, float hoverScale, Sprite starSprite = null)
+        private static void EnsureHoverScale(GameObject target, float hoverScale, Sprite starSprite = null, bool starAtBottom = false)
         {
             var scaler = target.GetComponent<MainMenuButtonHoverScale>() ?? target.AddComponent<MainMenuButtonHoverScale>();
             scaler.SetHoverScale(hoverScale);
             if (starSprite != null) scaler.SetStarSprite(starSprite);
+            scaler.SetStarBottom(starAtBottom);
         }
 
         private static void ApplyButtonStyle(Image img, Sprite customSprite, Color fallbackColor)
@@ -358,6 +359,8 @@ namespace RPSClash.UI
             {
                 storyButton.onClick.RemoveAllListeners();
                 storyButton.onClick.AddListener(() => onStoryClicked?.Invoke());
+                var storyScaler = storyButton.GetComponent<MainMenuButtonHoverScale>();
+                if (storyScaler != null) storyScaler.SetStarBottom(true);
             }
 
             if (endlessButton != null)

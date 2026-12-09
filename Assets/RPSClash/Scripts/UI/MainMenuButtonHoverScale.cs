@@ -11,11 +11,13 @@ namespace RPSClash.UI
     {
         [SerializeField] private float hoverScale = 1.09f;
         [SerializeField] private Sprite starSprite;
+        [SerializeField] private bool starAtBottom;
         private bool _isHovered;
         private GameObject _hoverStarObj;
 
         public void SetHoverScale(float scale) => hoverScale = scale;
         public void SetStarSprite(Sprite sprite) => starSprite = sprite;
+        public void SetStarBottom(bool atBottom) => starAtBottom = atBottom;
 
         public void OnPointerEnter(PointerEventData eventData)
         {
@@ -44,10 +46,10 @@ namespace RPSClash.UI
                 _hoverStarObj = new GameObject("HoverStar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 _hoverStarObj.transform.SetParent(transform, false);
                 var rect = _hoverStarObj.GetComponent<RectTransform>();
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(0f, 1f);
+                rect.anchorMin = starAtBottom ? new Vector2(0f, 0f) : new Vector2(0f, 1f);
+                rect.anchorMax = starAtBottom ? new Vector2(0f, 0f) : new Vector2(0f, 1f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = new Vector2(28f, -24f);
+                rect.anchoredPosition = starAtBottom ? new Vector2(28f, 24f) : new Vector2(28f, -24f);
                 rect.sizeDelta = new Vector2(56f, 56f);
                 var img = _hoverStarObj.GetComponent<Image>();
                 img.sprite = starSprite;

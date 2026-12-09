@@ -1,0 +1,197 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03d2004469bed604b90c898160f6cb5a, type: 3}
+  m_Name: StoryCutscenes
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.StoryCutsceneSO
+  sequences:
+  - sequenceId: prologue
+    pages:
+    - panels:
+      - backdropSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
+        characterSprite: {fileID: 8813812741461443719, guid: 96d25d9040a5b3042a83695b85a3ed1e, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.08, g: 0.12, b: 0.28, a: 1}
+        speakerName: 
+        dialogueText: Di bawah kendali Seraph, sang Dewa Waktu, takdir manusia seolah
+          telah tertulis.
+        hideCaptionBox: 1
+        preserveAspect: 1
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: 0}
+        extraCardSprites:
+        - {fileID: 8724197262265773147, guid: 4f587ea7902edb84f93e4d0939dff961, type: 3}
+        - {fileID: -8033551733515023287, guid: 4a613776bb799014c9261f84b9cee239, type: 3}
+        - {fileID: -4292227493165448257, guid: d96b627859afb6542bcdb51706cfa8ed, type: 3}
+        characterLineup: []
+        panelTint: {r: 0.05, g: 0.22, b: 0.58, a: 1}
+        speakerName: 
+        dialogueText: Demi kejutan di dunia yang mudah ditebak, lahirlah The Grand
+          Rocora dengan permainan RPS.
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: 0}
+        extraCardSprites: []
+        characterLineup:
+        - sprite: {fileID: -8181652447414063760, guid: 44cf35e96674b45418e955072923881e, type: 3}
+          tint: {r: 1, g: 1, b: 1, a: 1}
+        - sprite: {fileID: -8184852194427789826, guid: cc3eacf2c54c15749805a98058ff936d, type: 3}
+          tint: {r: 0, g: 0, b: 0, a: 1}
+        - sprite: {fileID: -768075580349824612, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+          tint: {r: 0, g: 0, b: 0, a: 1}
+        - sprite: {fileID: -688110724300812479, guid: 20588c49af2520641abfee7365d79dd7, type: 3}
+          tint: {r: 0, g: 0, b: 0, a: 1}
+        panelTint: {r: 0.45, g: 0.12, b: 0.36, a: 1}
+        speakerName: 
+        dialogueText: Setiap wilayah mengirim perwakilan. Kini giliranku melangkah
+          ke arena.
+        hideCaptionBox: 1
+        preserveAspect: 1
+    - panels:
+      - backdropSprite: {fileID: 0}
+        characterSprite: {fileID: -5391393281007263623, guid: 5c312dac0ed07b448b57992c8709fea0, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.08, g: 0.12, b: 0.28, a: 1}
+        speakerName: MC
+        dialogueText: Teman masa kecilku menghilang misterius setelah turnamen tahun
+          lalu...
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: 1499521713877002775, guid: 12add771760d57e4088fb81988f8c3d2, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.05, g: 0.22, b: 0.58, a: 1}
+        speakerName: MC
+        dialogueText: Penyelenggara bilang ia telah gugur. Tapi aku merasa ada yang
+          disembunyikan!
+        hideCaptionBox: 0
+        preserveAspect: 1
+  - sequenceId: pre_stage_2
+    pages:
+    - panels:
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: 7057309733409531425, guid: a936e8cee8c7daf4db9ecce65e16775b, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.08, g: 0.12, b: 0.28, a: 1}
+        speakerName: GOLDFISH
+        dialogueText: Blub... banyak peserta sebelumnya yang tak pernah kembali seperti
+          yang diceritakan...
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: 0}
+        characterSprite: {fileID: 3892319339858453348, guid: 8f467b1f558a0ee4491a28d02bee9116, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.05, g: 0.22, b: 0.58, a: 1}
+        speakerName: MC
+        dialogueText: Catatan peserta itu penuh kejanggalan. Apa yang sebenarnya
+          terjadi di sini?!
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: 4396675039831213881, guid: bde8a8510a6a96a43a5541e2d831094d, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.45, g: 0.12, b: 0.36, a: 1}
+        speakerName: BUNNY
+        dialogueText: "Hop! Jangan terlalu banyak berpikir\u2014lawanmu berikutnya
+          sudah menunggu!"
+        hideCaptionBox: 0
+        preserveAspect: 1
+  - sequenceId: pre_stage_3
+    pages:
+    - panels:
+      - backdropSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
+        characterSprite: {fileID: 2078578536098960503, guid: 3b7c33bb4508dee46808dff1166c628d, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.08, g: 0.12, b: 0.28, a: 1}
+        speakerName: SERAPH
+        dialogueText: Bangsawan bertaruh, tapi turnamen ini sesungguhnya adalah eksperimenku
+          atas takdir.
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: 0}
+        characterSprite: {fileID: 1499521713877002775, guid: 12add771760d57e4088fb81988f8c3d2, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.05, g: 0.22, b: 0.58, a: 1}
+        speakerName: MC
+        dialogueText: Jadi The Grand Rocora bukan sekadar kompetisi biasa!
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: -3637176670020005828, guid: ff329978ec4450142baf71fcc632009a, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.45, g: 0.12, b: 0.36, a: 1}
+        speakerName: MOTH
+        dialogueText: Jika ingin mencapai kebenaran, lewati dulu sayapku!
+        hideCaptionBox: 0
+        preserveAspect: 1
+  - sequenceId: pre_stage_4
+    pages:
+    - panels:
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: 1499521713877002775, guid: 12add771760d57e4088fb81988f8c3d2, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.05, g: 0.22, b: 0.58, a: 1}
+        speakerName: MC
+        dialogueText: Semua penantang sudah kulewati. Sekarang tunjukkan kebenarannya!
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
+        characterSprite: {fileID: -4378243698576643548, guid: 46a4684fc3cd3ab489ef8489954099ab, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.08, g: 0.12, b: 0.28, a: 1}
+        speakerName: AVATAR SERAPH
+        dialogueText: Akulah manifestasi kehendak Dewa Waktu. Buktikan manusia bisa
+          melawan takdir!
+        hideCaptionBox: 0
+        preserveAspect: 1
+  - sequenceId: epilogue
+    pages:
+    - panels:
+      - backdropSprite: {fileID: 4671189384034056776, guid: 57a7dda3ae382474eb3dccf181efb113, type: 3}
+        characterSprite: {fileID: -627198858720517484, guid: 4a4b13ce91d038a4d850615926c9bb6a, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.08, g: 0.12, b: 0.28, a: 1}
+        speakerName: AVATAR SERAPH
+        dialogueText: Mustahil... hasil ini berada di luar seluruh kalkulasi takdir!
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: -4209230854276146372, guid: db39dbbefc6984e4b8a58196ae3587ea, type: 3}
+        characterSprite: {fileID: -5083147326134463383, guid: 5384cf59bcb1d7c418734a5b1f4d87fb, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.05, g: 0.22, b: 0.58, a: 1}
+        speakerName: MC
+        dialogueText: Takdir tidak tertulis di batu. Kami sendiri yang menentukannya!
+        hideCaptionBox: 0
+        preserveAspect: 1
+      - backdropSprite: {fileID: 0}
+        characterSprite: {fileID: 2078578536098960503, guid: 3b7c33bb4508dee46808dff1166c628d, type: 3}
+        extraCardSprites: []
+        characterLineup: []
+        panelTint: {r: 0.45, g: 0.12, b: 0.36, a: 1}
+        speakerName: SERAPH
+        dialogueText: Menarik... untuk pertama kalinya, aku menemukan sesuatu yang
+          tak bisa kuprediksi.
+        hideCaptionBox: 0
+        preserveAspect: 1
