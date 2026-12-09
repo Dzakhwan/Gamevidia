@@ -82,38 +82,24 @@ namespace RPSClash.Tests.EditMode
         }
 
         [Test]
-        public void Wildcard_RequestsChoice_BlocksHandIntent_ThenLocksChosenAction()
+        public void Lockdown_RequestsChoice_BlocksHandIntent_ThenAppliesBan()
         {
             CardManager manager = CreateStartedManager(DefaultRules);
-            int slot = PutInHand(manager, CardInstance.CreatePowerUp(901, PowerUpType.Wildcard));
+            int slot = PutInHand(manager, CardInstance.CreatePowerUp(901, PowerUpType.Lockdown));
 
             CardPlayResult request = manager.TryPlayCard(slot);
 
             Assert.AreEqual(CardPlayResultKind.ChoiceRequested, request.Kind);
-            Assert.AreEqual(PowerUpType.Wildcard, request.PowerUp);
+            Assert.AreEqual(PowerUpType.Lockdown, request.PowerUp);
             Assert.IsTrue(manager.HasPendingChoice);
             Assert.IsFalse(manager.CanAcceptHandIntent);
 
             CardPlayResult resolved = manager.ResolveChoice(ActionType.Paper);
 
-            Assert.AreEqual(CardPlayResultKind.AttackLocked, resolved.Kind);
-            Assert.AreEqual(ActionType.Paper, resolved.Action);
+            Assert.AreEqual(CardPlayResultKind.PowerUpApplied, resolved.Kind);
+            Assert.AreEqual(ActionType.Paper, manager.Effects.LockedEnemyAction);
             Assert.IsFalse(manager.HasPendingChoice);
-            Assert.IsFalse(manager.PlayerDeck.Hand.Any(c => c.InstanceId == 901));
-            Assert.AreEqual(0, manager.PowerUpsUsed, "Wildcard is an attack and does not spend the power-up quota.");
-        }
-
-        [Test]
-        public void Wildcard_IgnoresExhaustedPowerUpQuota()
-        {
-            var rules = new CardRules(5, 6, 2, 2, 1, maxDiscardsPerRound: 2, maxPowerUpsPerRound: 1);
-            CardManager manager = CreateStartedManager(rules);
-            manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(902, PowerUpType.Guard)));
-            Assert.AreEqual(0, manager.PowerUpsRemaining);
-
-            CardPlayResult result = manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(903, PowerUpType.Wildcard)));
-
-            Assert.AreEqual(CardPlayResultKind.ChoiceRequested, result.Kind);
+            Assert.AreEqual(1, manager.PowerUpsUsed);
         }
 
         [Test]
@@ -156,23 +142,24 @@ namespace RPSClash.Tests.EditMode
             CardManager manager = CreateStartedManager(rules);
 
             CardPlayResult first = manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(906, PowerUpType.Guard)));
-            CardPlayResult second = manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(907, PowerUpType.Reverse)));
+            CardPlayResult second = manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(907, PowerUpType.Exchange)));
 
             Assert.AreEqual(CardPlayResultKind.PowerUpApplied, first.Kind);
             Assert.IsTrue(manager.Effects.PlayerGuardActive);
             Assert.AreEqual(CardPlayResultKind.Rejected, second.Kind);
-            Assert.IsFalse(manager.Effects.IsReversed);
             Assert.IsTrue(manager.PlayerDeck.Hand.Any(c => c.InstanceId == 907), "A rejected power-up stays in hand.");
         }
 
         [Test]
-        public void MindReader_RevealsCommittedEnemyAction()
+        public void Peek_RevealsAllEnemyHandCards()
         {
             CardManager manager = CreateStartedManager(DefaultRules);
 
-            manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(908, PowerUpType.MindReader)));
+            CardPlayResult result = manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(908, PowerUpType.Peek)));
 
-            Assert.AreEqual(manager.CommittedEnemyAction, manager.Effects.MindReadEnemyAction);
+            Assert.AreEqual(CardPlayResultKind.PowerUpApplied, result.Kind);
+            Assert.IsNotNull(manager.Effects.PeekedEnemyHand);
+            Assert.AreEqual(manager.EnemyDeck.Hand.Count, manager.Effects.PeekedEnemyHand.Count);
         }
 
         [Test]
@@ -192,14 +179,14 @@ namespace RPSClash.Tests.EditMode
         {
             CardManager manager = CreateStartedManager(DefaultRules);
             manager.TryDiscard(0);
-            manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(909, PowerUpType.Reverse)));
-            manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(910, PowerUpType.Wildcard)));
+            manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(909, PowerUpType.Guard)));
+            manager.TryPlayCard(PutInHand(manager, CardInstance.CreatePowerUp(910, PowerUpType.Lockdown)));
 
             manager.BeginRound();
 
             Assert.AreEqual(0, manager.DiscardsUsed);
             Assert.AreEqual(0, manager.PowerUpsUsed);
-            Assert.IsFalse(manager.Effects.IsReversed);
+            Assert.IsFalse(manager.Effects.PlayerGuardActive);
             Assert.IsFalse(manager.HasPendingChoice);
         }
 
@@ -222,6 +209,45 @@ namespace RPSClash.Tests.EditMode
 
             Assert.AreEqual(99, manager.DiscardsRemaining);
             Assert.AreEqual(99, manager.PowerUpsRemaining);
+        }
+
+        [Test]
+        public void TryPlayAndDiscard_AreRejectedWhileActionChoiceIsPending()
+        {
+            var rules = new CardRules(5, 6, 2, 2, 1, maxDiscardsPerRound: 2, maxPowerUpsPerRound: 2);
+            CardManager manager = CreateStartedManager(rules);
+            int lockdownSlot = PutInHand(manager, CardInstance.CreatePowerUp(911, PowerUpType.Lockdown));
+
+            CardPlayResult lockdownResult = manager.TryPlayCard(lockdownSlot);
+            Assert.AreEqual(CardPlayResultKind.ChoiceRequested, lockdownResult.Kind);
+            Assert.IsTrue(manager.HasPendingChoice);
+
+            int otherSlot = lockdownSlot == 0 ? 1 : 0;
+            Assert.AreEqual(CardPlayResultKind.Rejected, manager.TryPlayCard(otherSlot).Kind);
+            Assert.IsFalse(manager.TryDiscard(otherSlot));
+        }
+
+        [Test]
+        public void ExchangePowerUp_KeepsEnemyHandPureBasicAndPlayable()
+        {
+            for (int seed = 100; seed < 115; seed++)
+            {
+                CardManager manager = CreateStartedManager(DefaultRules, seed);
+                for (int i = 0; i < 4; i++)
+                {
+                    manager.PlayerDeck.InsertCardIntoHandAt(0, CardInstance.CreatePowerUp(950 + i, PowerUpType.Guard));
+                }
+                int exchangeSlot = PutInHand(manager, CardInstance.CreatePowerUp(955, PowerUpType.Exchange));
+
+                CardPlayResult result = manager.TryPlayCard(exchangeSlot);
+
+                Assert.AreEqual(CardPlayResultKind.PowerUpApplied, result.Kind);
+                for (int i = 0; i < manager.EnemyDeck.Hand.Count; i++)
+                {
+                    Assert.IsTrue(manager.EnemyDeck.Hand[i].IsBasic, "Enemy hand should only contain Basic cards.");
+                }
+                Assert.AreNotEqual(0, manager.EnemyDeck.GetAvailableBasicActionsMask());
+            }
         }
     }
 }

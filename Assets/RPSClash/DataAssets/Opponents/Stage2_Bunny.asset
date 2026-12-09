@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: Stage2_Bunny
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Bunny
+  stageTitle: Stage 2
+  difficulty: 1
+  themeColor: {r: 0.92, g: 0.44, b: 0.68, a: 1}
+  targetWins: 4
+  eliminationLosses: 3
+  rockLevel: 1
+  paperLevel: 2
+  scissorsLevel: 1
+  rawClashInputsMin: 16
+  rawClashInputsMax: 20
+  startingUpgrades:
+  - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
+  introDialogue: Hop, hop! Think you can catch a reflex faster than a rabbit?
+  winRoundDialogue: Too slow! Already three hops ahead!
+  loseRoundDialogue: Eek! My ears didn't twitch in time!
+  clashStartDialogue: Quick Reflex ready! Let's bounce!
+  defeatDialogue: Okay, okay, you're fast! Wait till Moth sees you.
+  idleSprite: {fileID: 4396675039831213881, guid: bde8a8510a6a96a43a5541e2d831094d, type: 3}
+  confidentSprite: {fileID: 4396675039831213881, guid: bde8a8510a6a96a43a5541e2d831094d, type: 3}
+  surprisedSprite: {fileID: -6604487504828233559, guid: 23fb85932ca339244829f99a3baf5b90, type: 3}
+  happySprite: {fileID: -8385287676470667300, guid: e4f36da5af99b0a43acefd1f200c2e35, type: 3}
+  angrySprite: {fileID: 1996247750772986680, guid: f32a1623ebf4bf54ab24100a2a108248, type: 3}
+  defeatedSprite: {fileID: 2087594310466757927, guid: c663cc5c1ad65c24ca8bc15121df098e, type: 3}
+  laughSprite: {fileID: -8385287676470667300, guid: e4f36da5af99b0a43acefd1f200c2e35, type: 3}
+  animatorController: {fileID: 22100000, guid: b6efbf984d4a1e341a8fea40bbb71163, type: 2}
+  idleFrames:
+  - {fileID: -768075580349824612, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  - {fileID: -3220244736761671205, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  - {fileID: 6527409663757796524, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  - {fileID: 1527968352936770939, guid: db79a904a5b82254aa3fc7c2d0093fb1, type: 3}
+  idleFramesPerSecond: 6
+  rockActionFrames:
+  - {fileID: 3429340599521698016, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  - {fileID: 2576978288195749105, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  - {fileID: -7637830976467019715, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  - {fileID: -7628660843307966869, guid: 36166ba066f491b439b1466582ee27df, type: 3}
+  paperActionFrames:
+  - {fileID: -5363769600337763485, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  - {fileID: -46373425865966452, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  - {fileID: -2948238633019698137, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  - {fileID: 8764315174609283606, guid: 262a7164180c1044bb6bb73986941419, type: 3}
+  scissorsActionFrames:
+  - {fileID: -6580235748895992993, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  - {fileID: 7528101383234200330, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  - {fileID: 8581922666589699410, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  - {fileID: 4923342474182740587, guid: 743089f1c17cf7a46b0a6e54913b5c01, type: 3}
+  winPoseSprite: {fileID: 0}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 0
+  laughAudioClip: {fileID: 0}

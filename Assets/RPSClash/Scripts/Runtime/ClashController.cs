@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using RPSClash.Domain.Logic;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
@@ -43,8 +42,8 @@ namespace RPSClash.Runtime
         private int _aiTargetRawInputs;
         private int _aiCurrentInputs;
         private ClashModifiers _aiModifiers;
-        private readonly List<float> _aiTickTimes = new List<float>();
-        private int _aiTickCursor;
+        private readonly ClashAiSimulator _aiSimulator = new ClashAiSimulator();
+        private IRandomProvider _aiRng;
 
         public bool IsActive => _isActive;
 
@@ -61,7 +60,8 @@ namespace RPSClash.Runtime
             ClashModifiers playerModifiers,
             ClashModifiers aiModifiers,
             int aiTargetRawInputs,
-            IRandomProvider rng)
+            IRandomProvider rng,
+            AIDifficulty aiDifficulty = AIDifficulty.Easy)
         {
             _duration = Mathf.Max(1f, durationSeconds);
             _elapsed = 0f;
@@ -72,8 +72,8 @@ namespace RPSClash.Runtime
             _aiModifiers = aiModifiers ?? new ClashModifiers();
             _aiTargetRawInputs = ClashCalculator.ClampInputs(aiTargetRawInputs, _aiModifiers.MaxValidInputs);
             _aiCurrentInputs = 0;
-            _aiTickCursor = 0;
-            BuildAiTickSchedule(_aiTargetRawInputs, _duration, rng ?? new SystemRandomProvider());
+            _aiRng = rng ?? new SystemRandomProvider();
+            _aiSimulator.Begin(aiDifficulty, _duration, _aiTargetRawInputs, _aiModifiers.MaxValidInputs, _aiRng);
 
             _isActive = true;
             NotifyUpdate(inputAccepted: false, inputCapped: false);
@@ -85,8 +85,7 @@ namespace RPSClash.Runtime
             _elapsed = 0f;
             _playerValidInputs = 0;
             _aiCurrentInputs = 0;
-            _aiTickCursor = 0;
-            _aiTickTimes.Clear();
+            _aiRng = null;
         }
 
         /// <summary>
@@ -129,29 +128,32 @@ namespace RPSClash.Runtime
             _elapsed += Time.deltaTime;
             bool stateChanged = false;
 
-            // Advance real-time AI ticks along the pre-generated schedule.
-            while (_aiTickCursor < _aiTickTimes.Count && _elapsed >= _aiTickTimes[_aiTickCursor])
+            int currentPlayerScore = ClashCalculator.CalculateScore(_playerValidInputs, _playerModifiers);
+            int currentAiScore = ClashCalculator.CalculateScore(_aiCurrentInputs, _aiModifiers);
+            int addedAiTaps = _aiRng != null ? _aiSimulator.Advance(_elapsed, currentPlayerScore, currentAiScore, _aiRng) : 0;
+            if (addedAiTaps > 0)
             {
-                _aiCurrentInputs++;
-                _aiTickCursor++;
+                _aiCurrentInputs += addedAiTaps;
                 stateChanged = true;
+            }
+
+            if (_elapsed >= _duration)
+            {
+                FinishClash();
+                return;
             }
 
             if (stateChanged || _elapsed < _duration)
             {
                 NotifyUpdate(inputAccepted: false, inputCapped: false);
             }
-
-            if (_elapsed >= _duration)
-            {
-                FinishClash();
-            }
         }
 
         private void FinishClash()
         {
             _isActive = false;
-            _aiCurrentInputs = _aiTargetRawInputs;
+            // Preserve earned counter-surge taps while guaranteeing the rolled base target completes.
+            _aiCurrentInputs = Mathf.Max(_aiCurrentInputs, _aiTargetRawInputs);
 
             int playerFinal = ClashCalculator.CalculateScore(_playerValidInputs, _playerModifiers);
             int aiFinal = ClashCalculator.CalculateScore(_aiCurrentInputs, _aiModifiers);
@@ -185,25 +187,6 @@ namespace RPSClash.Runtime
             {
                 onClashUpdatedChannel.Raise(data);
             }
-        }
-
-        private void BuildAiTickSchedule(int targetInputs, float duration, IRandomProvider rng)
-        {
-            _aiTickTimes.Clear();
-            if (targetInputs <= 0)
-            {
-                return;
-            }
-
-            float slice = duration / (targetInputs + 1);
-            for (int i = 0; i < targetInputs; i++)
-            {
-                float jitter = (float)(rng.NextDouble() - 0.5) * slice * 0.65f;
-                float t = Mathf.Clamp(((i + 1) * slice) + jitter, 0.08f, duration - 0.06f);
-                _aiTickTimes.Add(t);
-            }
-
-            _aiTickTimes.Sort();
         }
     }
 }

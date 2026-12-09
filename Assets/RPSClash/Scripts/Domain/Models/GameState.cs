@@ -9,10 +9,12 @@ namespace RPSClash.Domain.Models
         Clash = 4,
         RoundResult = 5,
         StageResult = 6,
-        UpgradeSelection = 7,
         GameOver = 8,
         TournamentVictory = 9,
         ClashIntro = 10,
-        ClashCelebration = 11
+        ClashCelebration = 11,
+        LevelUpReview = 12,
+        Payment = 13,
+        Shop = 14
     }
 }

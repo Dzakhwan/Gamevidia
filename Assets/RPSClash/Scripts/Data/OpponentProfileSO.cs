@@ -71,6 +71,43 @@ namespace RPSClash.Data
             return new ActionSet(rockLevel, paperLevel, scissorsLevel);
         }
 
+        /// <summary>
+        /// Creates a runtime scaled clone of this opponent for Endless Mode stages.
+        /// Keeps all sprites, AnimatorController, portraits, and dialogues intact while
+        /// keeping player and enemy HP equal and scaling action levels and Clash tap counts per cycle.
+        /// </summary>
+        public OpponentProfileSO CreateEndlessVariant(int stageNumber, int cycle)
+        {
+            const int EndlessEqualHp = 5;
+            const int EndlessMaxInputsCap = 36;
+
+            OpponentProfileSO clone = Instantiate(this);
+            clone.name = $"{opponentName}_Endless_S{stageNumber}";
+            clone.stageTitle = $"Stage {stageNumber}";
+            clone.targetWins = EndlessEqualHp;
+            clone.eliminationLosses = EndlessEqualHp;
+
+            if (cycle > 0)
+            {
+                clone.opponentName = $"{opponentName} +{cycle}";
+                clone.rockLevel = Mathf.Clamp(rockLevel + cycle, 1, 3);
+                clone.paperLevel = Mathf.Clamp(paperLevel + cycle, 1, 3);
+                clone.scissorsLevel = Mathf.Clamp(scissorsLevel + cycle, 1, 3);
+                clone.rawClashInputsMin = Mathf.Min(EndlessMaxInputsCap, rawClashInputsMin + cycle * 2);
+                clone.rawClashInputsMax = Mathf.Clamp(rawClashInputsMax + cycle * 2, clone.rawClashInputsMin, EndlessMaxInputsCap);
+                // Keep difficulty from dropping below base opponent on early endless cycles; cycle 3+ unlocks Boss patterns.
+                AIDifficulty scaledDifficulty = cycle >= 3
+                    ? AIDifficulty.Boss
+                    : (cycle == 2 ? AIDifficulty.Hard : AIDifficulty.Medium);
+                if (scaledDifficulty > clone.difficulty)
+                {
+                    clone.difficulty = scaledDifficulty;
+                }
+            }
+
+            return clone;
+        }
+
         public ClashModifiers BuildClashModifiers(GameBalanceConfigSO balance)
         {
             float minInterval = balance != null ? balance.baseMinInputInterval : ClashModifiers.DefaultMinInputInterval;

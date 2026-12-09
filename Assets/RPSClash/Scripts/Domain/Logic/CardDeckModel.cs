@@ -25,11 +25,13 @@ namespace RPSClash.Domain.Logic
             int commonPowerUpCopies,
             int uncommonPowerUpCopies,
             int rarePowerUpCopies,
-            IRandomProvider rng)
+            IRandomProvider rng,
+            Func<PowerUpType, int> bonusPowerUpCopies = null)
         {
             if (rng == null) throw new ArgumentNullException(nameof(rng));
 
             var deck = new CardDeckModel();
+            int Copies(PowerUpType type, int baseCopies) => baseCopies + Math.Max(0, bonusPowerUpCopies?.Invoke(type) ?? 0);
             int basicCount = Math.Max(1, basicCopiesPerType);
 
             for (int i = 0; i < basicCount; i++)
@@ -41,17 +43,11 @@ namespace RPSClash.Domain.Logic
 
             if (includePowerUps)
             {
-                AddPowerUpCopies(deck, PowerUpType.Peek, commonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Exchange, commonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Guard, commonPowerUpCopies);
+                AddPowerUpCopies(deck, PowerUpType.Peek, Copies(PowerUpType.Peek, commonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Exchange, Copies(PowerUpType.Exchange, commonPowerUpCopies));
+                AddPowerUpCopies(deck, PowerUpType.Guard, Copies(PowerUpType.Guard, commonPowerUpCopies));
 
-                AddPowerUpCopies(deck, PowerUpType.Tracker, uncommonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Pickpocket, uncommonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Lockdown, uncommonPowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Reverse, uncommonPowerUpCopies);
-
-                AddPowerUpCopies(deck, PowerUpType.MindReader, rarePowerUpCopies);
-                AddPowerUpCopies(deck, PowerUpType.Wildcard, rarePowerUpCopies);
+                AddPowerUpCopies(deck, PowerUpType.Lockdown, Copies(PowerUpType.Lockdown, uncommonPowerUpCopies));
             }
 
             Shuffle(deck._drawPile, rng);
@@ -216,18 +212,45 @@ namespace RPSClash.Domain.Logic
 
         public (CardInstance GivenToOther, CardInstance ReceivedFromOther) SwapRandomCardWith(
             CardDeckModel other,
-            IRandomProvider rng)
+            IRandomProvider rng,
+            bool basicOnly = false)
         {
             if (other == null) throw new ArgumentNullException(nameof(other));
             if (rng == null) throw new ArgumentNullException(nameof(rng));
 
-            if (_hand.Count == 0 || other._hand.Count == 0)
+            int thisIdx;
+            int otherIdx;
+            if (basicOnly)
             {
-                return (null, null);
-            }
+                int thisCount = 0;
+                int otherCount = 0;
+                for (int i = 0; i < _hand.Count; i++)
+                {
+                    if (_hand[i].IsBasic) thisCount++;
+                }
+                for (int i = 0; i < other._hand.Count; i++)
+                {
+                    if (other._hand[i].IsBasic) otherCount++;
+                }
 
-            int thisIdx = rng.NextInt(0, _hand.Count);
-            int otherIdx = rng.NextInt(0, other._hand.Count);
+                if (thisCount == 0 || otherCount == 0)
+                {
+                    return (null, null);
+                }
+
+                thisIdx = PickNthBasicIndex(_hand, rng.NextInt(0, thisCount));
+                otherIdx = PickNthBasicIndex(other._hand, rng.NextInt(0, otherCount));
+            }
+            else
+            {
+                if (_hand.Count == 0 || other._hand.Count == 0)
+                {
+                    return (null, null);
+                }
+
+                thisIdx = rng.NextInt(0, _hand.Count);
+                otherIdx = rng.NextInt(0, other._hand.Count);
+            }
 
             CardInstance given = _hand[thisIdx];
             CardInstance received = other._hand[otherIdx];
@@ -236,6 +259,19 @@ namespace RPSClash.Domain.Logic
             other._hand[otherIdx] = given;
 
             return (given, received);
+        }
+
+        private static int PickNthBasicIndex(IReadOnlyList<CardInstance> hand, int targetOrder)
+        {
+            int seen = 0;
+            for (int i = 0; i < hand.Count; i++)
+            {
+                if (!hand[i].IsBasic) continue;
+                if (seen == targetOrder) return i;
+                seen++;
+            }
+
+            return 0;
         }
 
         public int GetAvailableBasicActionsMask(ActionType? lockedAction = null)

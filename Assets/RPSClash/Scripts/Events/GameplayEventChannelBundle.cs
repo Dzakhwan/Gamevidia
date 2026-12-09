@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RPSClash.Events
 {
@@ -42,19 +43,29 @@ namespace RPSClash.Events
 
         [Header("UI Requests (System -> UI)")]
         public ActionChoiceRequestEventChannelSO onActionChoiceRequestedChannel;
-        public UpgradeChoicesEventChannelSO onUpgradeChoicesOfferedChannel;
         public ResultScreenEventChannelSO onResultScreenRequestedChannel;
         public GameEventChannelSO onHideClashCinematicChannel;
+
+        [Header("Between-Stage Requests (System -> UI)")]
+        public LevelUpReviewEventChannelSO onLevelUpReviewRequestedChannel;
+        public PaymentEventChannelSO onPaymentRequestedChannel;
+        public ShopEventChannelSO onShopRequestedChannel;
 
         [Header("Player Intents (UI / Input -> System)")]
         public CardSlotEventChannelSO onCardPlayRequestedChannel;
         public CardSlotEventChannelSO onCardDiscardRequestedChannel;
         public ActionSelectedEventChannelSO onActionChoicePickedChannel;
         public GameEventChannelSO onActionChoiceCancelledChannel;
-        public UpgradeEventChannelSO onUpgradeChosenChannel;
         public GameEventChannelSO onResultPrimaryActionChannel;
         public GameEventChannelSO onResultMainMenuChannel;
         public GameEventChannelSO onToggleDebugRequestedChannel;
+
+        [Header("Between-Stage Intents (UI -> System)")]
+        public GameEventChannelSO onLevelUpContinueChannel;
+        public GameEventChannelSO onPaymentCashOutChannel;
+        [FormerlySerializedAs("onUpgradeChosenChannel")]
+        public UpgradeEventChannelSO onShopPurchaseRequestedChannel;
+        public GameEventChannelSO onShopContinueChannel;
 
         public void EnsureRuntimeDefaults()
         {
@@ -87,7 +98,6 @@ namespace RPSClash.Events
             if (onReactionCinematicChannel == null) onReactionCinematicChannel = ScriptableObject.CreateInstance<ReactionCinematicEventChannelSO>();
 
             if (onActionChoiceRequestedChannel == null) onActionChoiceRequestedChannel = ScriptableObject.CreateInstance<ActionChoiceRequestEventChannelSO>();
-            if (onUpgradeChoicesOfferedChannel == null) onUpgradeChoicesOfferedChannel = ScriptableObject.CreateInstance<UpgradeChoicesEventChannelSO>();
             if (onResultScreenRequestedChannel == null) onResultScreenRequestedChannel = ScriptableObject.CreateInstance<ResultScreenEventChannelSO>();
             if (onHideClashCinematicChannel == null) onHideClashCinematicChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
 
@@ -95,10 +105,17 @@ namespace RPSClash.Events
             if (onCardDiscardRequestedChannel == null) onCardDiscardRequestedChannel = ScriptableObject.CreateInstance<CardSlotEventChannelSO>();
             if (onActionChoicePickedChannel == null) onActionChoicePickedChannel = ScriptableObject.CreateInstance<ActionSelectedEventChannelSO>();
             if (onActionChoiceCancelledChannel == null) onActionChoiceCancelledChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
-            if (onUpgradeChosenChannel == null) onUpgradeChosenChannel = ScriptableObject.CreateInstance<UpgradeEventChannelSO>();
             if (onResultPrimaryActionChannel == null) onResultPrimaryActionChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
             if (onResultMainMenuChannel == null) onResultMainMenuChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
             if (onToggleDebugRequestedChannel == null) onToggleDebugRequestedChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+
+            if (onLevelUpReviewRequestedChannel == null) onLevelUpReviewRequestedChannel = ScriptableObject.CreateInstance<LevelUpReviewEventChannelSO>();
+            if (onPaymentRequestedChannel == null) onPaymentRequestedChannel = ScriptableObject.CreateInstance<PaymentEventChannelSO>();
+            if (onShopRequestedChannel == null) onShopRequestedChannel = ScriptableObject.CreateInstance<ShopEventChannelSO>();
+            if (onLevelUpContinueChannel == null) onLevelUpContinueChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onPaymentCashOutChannel == null) onPaymentCashOutChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
+            if (onShopPurchaseRequestedChannel == null) onShopPurchaseRequestedChannel = ScriptableObject.CreateInstance<UpgradeEventChannelSO>();
+            if (onShopContinueChannel == null) onShopContinueChannel = ScriptableObject.CreateInstance<GameEventChannelSO>();
         }
 
         public static GameplayEventChannelBundle CreateRuntimeDefaults()

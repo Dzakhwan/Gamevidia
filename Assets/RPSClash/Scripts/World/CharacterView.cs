@@ -64,6 +64,17 @@ namespace RPSClash.World
         private Vector3 _basePosition;
         private bool _baseCaptured;
 
+        // Stand / Afterimage ghost trail state
+        private readonly SpriteRenderer[] _ghosts = new SpriteRenderer[2];
+        private readonly Vector3[] _historyPos = new Vector3[6];
+        private readonly Quaternion[] _historyRot = new Quaternion[6];
+        private readonly Vector3[] _historyScale = new Vector3[6];
+        private readonly Sprite[] _historySprite = new Sprite[6];
+        private int _historyHead;
+        private float _trailSampleTimer;
+        private bool _trailActive;
+        private Color _trailColor = new Color(0.20f, 0.95f, 1f, 1f);
+
         public Animator BodyAnimator => bodyAnimator;
         public bool HasAnimatorController => bodyAnimator != null && bodyAnimator.runtimeAnimatorController != null;
         public bool HasPoseSprites => HasAnimatorController || (idleFrames != null && idleFrames.Length > 0);
@@ -136,6 +147,25 @@ namespace RPSClash.World
             {
                 SyncBodyTransformToSprite(body.sprite);
             }
+
+            UpdateAfterimageTrail();
+        }
+
+        private void OnDisable()
+        {
+            SetTrailActive(false, Color.clear);
+        }
+
+        private void OnDestroy()
+        {
+            for (int i = 0; i < _ghosts.Length; i++)
+            {
+                if (_ghosts[i] != null)
+                {
+                    if (Application.isPlaying) Destroy(_ghosts[i].gameObject);
+                    else DestroyImmediate(_ghosts[i].gameObject);
+                }
+            }
         }
 
         public void CaptureBase()
@@ -151,6 +181,105 @@ namespace RPSClash.World
             transform.localPosition = _basePosition;
             transform.localRotation = Quaternion.identity;
             transform.localScale = Vector3.one;
+            SetTrailActive(false, Color.clear);
+        }
+
+        /// <summary>Enables or disables the JoJo Stand/afterimage ghost trail behind the character body.</summary>
+        public void SetTrailActive(bool active, Color auraColor)
+        {
+            _trailActive = active;
+            if (!active || body == null)
+            {
+                for (int i = 0; i < _ghosts.Length; i++)
+                {
+                    if (_ghosts[i] != null && _ghosts[i].gameObject.activeSelf)
+                    {
+                        _ghosts[i].gameObject.SetActive(false);
+                    }
+                }
+                return;
+            }
+
+            _trailColor = auraColor;
+            EnsureGhostsCreated();
+            _trailSampleTimer = 0f;
+            _historyHead = 0;
+
+            Vector3 p = body.transform.position;
+            Quaternion r = body.transform.rotation;
+            Vector3 s = body.transform.lossyScale;
+            Sprite sp = body.sprite;
+            for (int i = 0; i < _historyPos.Length; i++)
+            {
+                _historyPos[i] = p;
+                _historyRot[i] = r;
+                _historyScale[i] = s;
+                _historySprite[i] = sp;
+            }
+
+            for (int i = 0; i < _ghosts.Length; i++)
+            {
+                if (_ghosts[i] != null)
+                {
+                    _ghosts[i].gameObject.SetActive(true);
+                }
+            }
+        }
+
+        private void EnsureGhostsCreated()
+        {
+            if (body == null) return;
+            Transform container = transform.parent != null ? transform.parent : transform;
+            for (int i = 0; i < _ghosts.Length; i++)
+            {
+                if (_ghosts[i] != null) continue;
+                var go = new GameObject($"{gameObject.name}_StandGhost_{i}", typeof(SpriteRenderer));
+                go.hideFlags = HideFlags.DontSave;
+                go.transform.SetParent(container, true);
+                var sr = go.GetComponent<SpriteRenderer>();
+                sr.sortingLayerID = body.sortingLayerID;
+                sr.sortingOrder = body.sortingOrder - (i + 1);
+                go.SetActive(false);
+                _ghosts[i] = sr;
+            }
+        }
+
+        private void UpdateAfterimageTrail()
+        {
+            if (!_trailActive || body == null || body.sprite == null) return;
+
+            _trailSampleTimer += Time.deltaTime;
+            if (_trailSampleTimer >= 0.028f)
+            {
+                _trailSampleTimer = 0f;
+                _historyHead = (_historyHead + 1) % _historyPos.Length;
+                _historyPos[_historyHead] = body.transform.position;
+                _historyRot[_historyHead] = body.transform.rotation;
+                _historyScale[_historyHead] = body.transform.lossyScale;
+                _historySprite[_historyHead] = body.sprite;
+            }
+
+            for (int i = 0; i < _ghosts.Length; i++)
+            {
+                SpriteRenderer g = _ghosts[i];
+                if (g == null) continue;
+                int delaySteps = (i + 1) * 2;
+                int idx = (_historyHead - delaySteps + _historyPos.Length) % _historyPos.Length;
+                Sprite sp = _historySprite[idx] != null ? _historySprite[idx] : body.sprite;
+                g.sprite = sp;
+                g.flipX = body.flipX;
+                g.sortingOrder = body.sortingOrder - (i + 1);
+
+                // Slight upward/sideways Stand aura offset + rapid shimmer
+                float shimmer = 0.85f + Mathf.Sin(Time.time * 32f + i * 1.7f) * 0.15f;
+                Vector3 standOffset = new Vector3((i + 1) * -0.14f * Mathf.Sign(transform.localPosition.x == 0f ? -1f : transform.localPosition.x), (i + 1) * 0.08f, 0f);
+                g.transform.position = _historyPos[idx] + standOffset;
+                g.transform.rotation = _historyRot[idx];
+                g.transform.localScale = _historyScale[idx] * (1.03f + i * 0.04f);
+
+                float alpha = (i == 0 ? 0.46f : 0.26f) * shimmer;
+                g.color = new Color(_trailColor.r, _trailColor.g, _trailColor.b, alpha);
+            }
         }
 
         public void SetPose(CharacterPose pose)

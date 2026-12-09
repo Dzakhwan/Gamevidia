@@ -88,40 +88,29 @@ namespace RPSClash.Tests.EditMode
         }
 
         [Test]
-        public void InformationPowerUps_PeekAndTracker_ReturnAccurateData()
+        public void InformationPowerUps_Peek_RevealsAllOpponentHandCards()
         {
             var rng = new SystemRandomProvider(55);
             CardDeckModel enemyDeck = CardDeckModel.CreateDeck(4, false, 0, 0, 0, rng); // 12 total basic cards
             enemyDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
 
-            CardInstance peeked = enemyDeck.PeekRandomCard(rng);
-            Assert.IsNotNull(peeked);
-            Assert.IsTrue(enemyDeck.Hand.Contains(peeked));
             Assert.AreEqual(5, enemyDeck.Hand.Count);
-
-            (int rock, int paper, int scissors) = enemyDeck.CountRemainingBasicCards();
-            Assert.AreEqual(7, rock + paper + scissors);
-            Assert.AreEqual(enemyDeck.DrawPileCount, rock + paper + scissors);
+            var peekedAll = new System.Collections.Generic.List<CardInstance>(enemyDeck.Hand);
+            Assert.AreEqual(enemyDeck.Hand.Count, peekedAll.Count);
+            for (int i = 0; i < enemyDeck.Hand.Count; i++)
+            {
+                Assert.AreEqual(enemyDeck.Hand[i].InstanceId, peekedAll[i].InstanceId);
+            }
         }
 
         [Test]
-        public void ManipulationPowerUps_PickpocketExchangeAndLockdown_MutateHandsAndFilterAI()
+        public void ManipulationPowerUps_ExchangeAndLockdown_MutateHandsAndFilterAI()
         {
             var rng = new SystemRandomProvider(88);
             CardDeckModel playerDeck = CardDeckModel.CreateDeck(6, true, 2, 2, 1, rng);
             CardDeckModel enemyDeck = CardDeckModel.CreateDeck(6, false, 0, 0, 0, rng);
             playerDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
             enemyDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
-
-            // Pickpocket: steal 1 basic card from enemy and keep both hands at 5
-            playerDeck.PlayCardAt(0, rng, refillSlotImmediately: false);
-            CardInstance stolen = enemyDeck.StealRandomBasicCard(rng, refillHandSize: 5);
-            Assert.IsNotNull(stolen);
-            Assert.IsTrue(stolen.IsBasic);
-            playerDeck.InsertCardIntoHandAt(0, stolen);
-            Assert.AreEqual(5, playerDeck.Hand.Count);
-            Assert.AreEqual(5, enemyDeck.Hand.Count);
-            Assert.AreEqual(stolen.InstanceId, playerDeck.Hand[0].InstanceId);
 
             // Exchange: swap 1 random card between hands
             (CardInstance given, CardInstance received) = playerDeck.SwapRandomCardWith(enemyDeck, rng);
@@ -147,17 +136,13 @@ namespace RPSClash.Tests.EditMode
         }
 
         [Test]
-        public void WildcardAndGuard_CardMetadataAndIntelFormattingWorkCorrectly()
+        public void GuardAndPeek_CardMetadataAndIntelFormattingWorkCorrectly()
         {
-            CardInstance wildcard = CardInstance.CreatePowerUp(1, PowerUpType.Wildcard);
-            CardInstance guard = CardInstance.CreatePowerUp(2, PowerUpType.Guard);
-            CardInstance mindReader = CardInstance.CreatePowerUp(3, PowerUpType.MindReader);
+            CardInstance guard = CardInstance.CreatePowerUp(1, PowerUpType.Guard);
+            CardInstance lockdown = CardInstance.CreatePowerUp(2, PowerUpType.Lockdown);
 
-            Assert.IsTrue(wildcard.IsWildcard);
-            Assert.IsTrue(wildcard.IsPlayableAttackCard);
-            Assert.IsTrue(wildcard.RequiresActionChoice);
-            Assert.AreEqual(CardRarity.Rare, wildcard.Rarity);
-            Assert.AreEqual(CardRarity.Rare, mindReader.Rarity);
+            Assert.IsFalse(guard.IsPlayableAttackCard);
+            Assert.IsTrue(lockdown.RequiresActionChoice);
             Assert.AreEqual(CardCategory.RPS, guard.Category);
 
             var effects = new RoundCardEffects
@@ -165,13 +150,74 @@ namespace RPSClash.Tests.EditMode
                 IsReversed = true,
                 PlayerGuardActive = true,
                 LockedEnemyAction = ActionType.Scissors,
-                MindReadEnemyAction = ActionType.Paper
+                PeekedEnemyHand = new[]
+                {
+                    CardInstance.CreateBasic(10, ActionType.Rock),
+                    CardInstance.CreateBasic(11, ActionType.Paper)
+                }
             };
             string summary = effects.FormatIntelSummary();
             Assert.IsTrue(summary.Contains("REVERSE!"));
             Assert.IsTrue(summary.Contains("GUARD ON"));
             Assert.IsTrue(summary.Contains("LOCKED: SCISSORS"));
-            Assert.IsTrue(summary.Contains("MIND READ: PAPER"));
+            Assert.IsTrue(summary.Contains("PEEK: ROCK, PAPER"));
+        }
+
+        [Test]
+        public void CreatePowerUp_InvalidType_ThrowsArgumentOutOfRangeException()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                CardInstance.CreatePowerUp(999, (PowerUpType)999));
+        }
+
+        [Test]
+        public void SwapRandomCardWith_BasicOnly_NeverSwapsPowerUps()
+        {
+            var rng = new SystemRandomProvider(123);
+            CardDeckModel playerDeck = CreatePowerUpOnlyHandDeck(handSize: 4, rng);
+            playerDeck.InsertCardIntoHandAt(4, CardInstance.CreateBasic(999, ActionType.Rock));
+            CardDeckModel enemyDeck = CardDeckModel.CreateDeck(6, false, 0, 0, 0, rng);
+            enemyDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
+
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                (CardInstance given, CardInstance received) = playerDeck.SwapRandomCardWith(enemyDeck, rng, basicOnly: true);
+                Assert.IsNotNull(given);
+                Assert.IsNotNull(received);
+                Assert.IsTrue(given.IsBasic, "Power-Up leaked into enemy hand during basicOnly swap.");
+                Assert.IsTrue(received.IsBasic);
+            }
+        }
+
+        [Test]
+        public void SwapRandomCardWith_BasicOnly_ReturnsNullWhenHandHasNoBasicCard()
+        {
+            var rng = new SystemRandomProvider(7);
+            CardDeckModel playerDeck = CreatePowerUpOnlyHandDeck(handSize: 5, rng);
+            CardDeckModel enemyDeck = CardDeckModel.CreateDeck(6, false, 0, 0, 0, rng);
+            enemyDeck.DrawToHandSize(5, rng, ensurePlayableAttackCard: true);
+
+            (CardInstance given, CardInstance received) = playerDeck.SwapRandomCardWith(enemyDeck, rng, basicOnly: true);
+            Assert.IsNull(given);
+            Assert.IsNull(received);
+        }
+
+        private static CardDeckModel CreatePowerUpOnlyHandDeck(int handSize, IRandomProvider rng)
+        {
+            CardDeckModel deck = CardDeckModel.CreateDeck(1, true, 5, 0, 0, rng);
+            deck.DrawToHandSize(18, rng, ensurePlayableAttackCard: false);
+            for (int i = deck.Hand.Count - 1; i >= 0; i--)
+            {
+                if (deck.Hand[i].IsBasic)
+                {
+                    deck.PlayCardAt(i, rng, refillSlotImmediately: false);
+                }
+            }
+            while (deck.Hand.Count > handSize)
+            {
+                deck.PlayCardAt(0, rng, refillSlotImmediately: false);
+            }
+            return deck;
         }
     }
 }

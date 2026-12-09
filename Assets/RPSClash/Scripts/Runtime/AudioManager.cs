@@ -227,6 +227,40 @@ namespace RPSClash.Runtime
             PlayOneShot(clashTapClip != null ? clashTapClip : uiSelectClip, 0.7f, pitch);
         }
 
+        private AudioClip _proceduralTickClip;
+
+        public void PlaySpinWheelTick(float speed01)
+        {
+            AudioClip clip = clashTickClip != null
+                ? clashTickClip
+                : (uiHoverClip != null ? uiHoverClip : (uiSelectClip != null ? uiSelectClip : GetOrCreateProceduralTickClip()));
+            float pitch = Mathf.Lerp(0.86f, 1.38f, Mathf.Clamp01(speed01));
+            PlayOneShot(clip, 0.55f, pitch);
+        }
+
+        public void PlaySpinWheelStop()
+        {
+            AudioClip clip = uiSelectClip != null ? uiSelectClip : (clashTickClip != null ? clashTickClip : GetOrCreateProceduralTickClip());
+            PlayOneShot(clip, 0.78f, 1.12f);
+        }
+
+        private AudioClip GetOrCreateProceduralTickClip()
+        {
+            if (_proceduralTickClip != null) return _proceduralTickClip;
+            const int sampleRate = 22050;
+            const int sampleCount = 660; // ~30ms crisp mechanical click
+            float[] samples = new float[sampleCount];
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float t = i / (float)sampleCount;
+                float env = Mathf.Pow(1f - t, 3f);
+                samples[i] = Mathf.Sin(2f * Mathf.PI * 1150f * (i / (float)sampleRate)) * env * 0.65f;
+            }
+            _proceduralTickClip = AudioClip.Create("SpinWheelTick", sampleCount, 1, sampleRate, false);
+            _proceduralTickClip.SetData(samples, 0);
+            return _proceduralTickClip;
+        }
+
         public void PlayMenuMusic() => PlayMusic(menuBgm);
         public void PlayBattleMusic() => PlayMusic(battleBgm);
 
@@ -277,7 +311,7 @@ namespace RPSClash.Runtime
         private void PlayMusic(AudioClip clip)
         {
             EnsureAudioSources();
-            if (bgmSource == null || clip == null || bgmSource.clip == clip)
+            if (bgmSource == null || clip == null || (bgmSource.clip == clip && bgmSource.isPlaying))
             {
                 return;
             }

@@ -4,9 +4,10 @@ using UnityEngine.EventSystems;
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Forwards pointer enter/exit events from a fanned hand card slot to <see cref="ActionCommandDock"/>.
+    /// Forwards drag gestures on a hand card slot to <see cref="ActionCommandDock"/>
+    /// for drag-to-discard onto the bottom-right discard hub.
     /// </summary>
-    public sealed class CardSlotHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public sealed class CardSlotHoverHandler : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private ActionCommandDock ownerDock;
         [SerializeField] private int slotIndex = -1;
@@ -19,12 +20,25 @@ namespace RPSClash.UI
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            ownerDock?.SetHoveredSlot(slotIndex);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            ownerDock?.ClearHoveredSlot(slotIndex);
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            ownerDock?.BeginCardDrag(slotIndex, eventData.position, eventData.pressEventCamera);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            ownerDock?.UpdateCardDrag(slotIndex, eventData.position, eventData.pressEventCamera);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            ownerDock?.EndCardDrag(slotIndex, eventData.position, eventData.pressEventCamera);
         }
     }
 }

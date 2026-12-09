@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5d4a0b552fdf9449922cd5b4bbf8c4e, type: 3}
   m_Name: PlayerEmotSet
   m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.CharacterEmotSetSO
-  idleEmot: {fileID: -4459292135320827877, guid: 5afd45eaa5f00884fa829e777a44be8f, type: 3}
-  confidentEmot: {fileID: -4459292135320827877, guid: 5afd45eaa5f00884fa829e777a44be8f, type: 3}
-  happyEmot: {fileID: -4459292135320827877, guid: 5afd45eaa5f00884fa829e777a44be8f, type: 3}
-  laughEmot: {fileID: -6785129360610239893, guid: f54de9364cfb86c4f99fed7c9b706a69, type: 3}
-  angryEmot: {fileID: -2096723753473950367, guid: 07defa59bdb4bc74bae289fa966cae6d, type: 3}
-  surprisedEmot: {fileID: 5105723840959391136, guid: d7406774b877f6f41b6dcfb77bb370af, type: 3}
-  defeatedEmot: {fileID: -7093562931107346662, guid: 1e50c3996c7e206489a9ec6da1e42944, type: 3}
+  idleEmot: {fileID: 1062892887626369018, guid: e01430c8d302d6b48aa8934ef769ebdd, type: 3}
+  confidentEmot: {fileID: 1062892887626369018, guid: e01430c8d302d6b48aa8934ef769ebdd, type: 3}
+  happyEmot: {fileID: 4171983953494989003, guid: efdf580a42aa71a418c93c3052431b6b, type: 3}
+  laughEmot: {fileID: 3052313940621492992, guid: 99d18e6914531a047aef6b23da12a3d7, type: 3}
+  angryEmot: {fileID: 1499521713877002775, guid: 12add771760d57e4088fb81988f8c3d2, type: 3}
+  surprisedEmot: {fileID: 3892319339858453348, guid: 8f467b1f558a0ee4491a28d02bee9116, type: 3}
+  defeatedEmot: {fileID: -5391393281007263623, guid: 5c312dac0ed07b448b57992c8709fea0, type: 3}

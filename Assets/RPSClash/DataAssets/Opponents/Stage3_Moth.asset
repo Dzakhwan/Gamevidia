@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a12f68b1d322bb4e921b148ed031f3d, type: 3}
+  m_Name: Stage3_Moth
+  m_EditorClassIdentifier: RPSClash.Runtime::RPSClash.Data.OpponentProfileSO
+  opponentName: Moth
+  stageTitle: Stage 3
+  difficulty: 2
+  themeColor: {r: 0.58, g: 0.4, b: 0.9, a: 1}
+  targetWins: 5
+  eliminationLosses: 4
+  rockLevel: 2
+  paperLevel: 2
+  scissorsLevel: 2
+  rawClashInputsMin: 20
+  rawClashInputsMax: 25
+  startingUpgrades:
+  - {fileID: 11400000, guid: 1d67a68a92d9ac8449a700e16dadd764, type: 2}
+  introDialogue: Drawn to the flame of battle... let me read your pattern.
+  winRoundDialogue: Dust settles, and your hand is sealed.
+  loseRoundDialogue: Tch... a bright spark! My wings felt that!
+  clashStartDialogue: Wingbeat Clash! Do not blink!
+  defeatDialogue: Your light outshines the night. Only Seraph remains.
+  idleSprite: {fileID: -3637176670020005828, guid: ff329978ec4450142baf71fcc632009a, type: 3}
+  confidentSprite: {fileID: -3637176670020005828, guid: ff329978ec4450142baf71fcc632009a, type: 3}
+  surprisedSprite: {fileID: 3119626105876947974, guid: e883e1b7dbb9bee43aba9dbdc5ccea72, type: 3}
+  happySprite: {fileID: 7462141119138361990, guid: 42dbc38c7f8968a4081cea9b7af85593, type: 3}
+  angrySprite: {fileID: -6044355196961679856, guid: ac8fc14fe00fa374d94007b5de98dd29, type: 3}
+  defeatedSprite: {fileID: 7099511388138420553, guid: 8b8acc22cdcb5254ca28288954555f13, type: 3}
+  laughSprite: {fileID: 7462141119138361990, guid: 42dbc38c7f8968a4081cea9b7af85593, type: 3}
+  animatorController: {fileID: 22100000, guid: 036dd58dba9f8c9458699ce200a97904, type: 2}
+  idleFrames:
+  - {fileID: -688110724300812479, guid: 20588c49af2520641abfee7365d79dd7, type: 3}
+  - {fileID: 2774448453510259663, guid: 20588c49af2520641abfee7365d79dd7, type: 3}
+  - {fileID: -7899108040253509617, guid: 20588c49af2520641abfee7365d79dd7, type: 3}
+  - {fileID: 167663342914529345, guid: 20588c49af2520641abfee7365d79dd7, type: 3}
+  idleFramesPerSecond: 6
+  rockActionFrames:
+  - {fileID: 3947309075443189712, guid: 0cc8290ee22221f4f8d429c8b5cbfd97, type: 3}
+  - {fileID: 6792629881906256620, guid: 0cc8290ee22221f4f8d429c8b5cbfd97, type: 3}
+  - {fileID: -315617520546921094, guid: 0cc8290ee22221f4f8d429c8b5cbfd97, type: 3}
+  - {fileID: 5720746653155793218, guid: 0cc8290ee22221f4f8d429c8b5cbfd97, type: 3}
+  paperActionFrames:
+  - {fileID: -5203579022138234640, guid: 450ac3d9f5531e3448ffb33f561a4c24, type: 3}
+  - {fileID: -845653010597297398, guid: 450ac3d9f5531e3448ffb33f561a4c24, type: 3}
+  - {fileID: -1671702332429851379, guid: 450ac3d9f5531e3448ffb33f561a4c24, type: 3}
+  - {fileID: 6507450246154441104, guid: 450ac3d9f5531e3448ffb33f561a4c24, type: 3}
+  scissorsActionFrames:
+  - {fileID: -5738859197582570269, guid: 5012fb123f2b8e94b86ec4a0198cafb8, type: 3}
+  - {fileID: 3670031535350668864, guid: 5012fb123f2b8e94b86ec4a0198cafb8, type: 3}
+  - {fileID: -8070721592857264535, guid: 5012fb123f2b8e94b86ec4a0198cafb8, type: 3}
+  - {fileID: 863850331803184558, guid: 5012fb123f2b8e94b86ec4a0198cafb8, type: 3}
+  winPoseSprite: {fileID: 0}
+  hitPoseSprite: {fileID: 0}
+  defeatedPoseSprite: {fileID: 0}
+  portraitFocusTopCrop: 0
+  laughAudioClip: {fileID: 0}

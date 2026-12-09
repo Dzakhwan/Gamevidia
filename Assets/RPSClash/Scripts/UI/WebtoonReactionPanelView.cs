@@ -93,121 +93,126 @@ namespace RPSClash.UI
 
             if (payload.GuardTriggered)
             {
-                leftTargetScale = 1.07f;
-                rightTargetScale = 0.88f;
-                leftTiltZ = -3f;
-                rightTiltZ = 6f;
+                leftTargetScale = 1.10f;
+                rightTargetScale = 0.86f;
+                leftTiltZ = -6.5f;
+                rightTiltZ = 9.5f;
                 rightShake = true;
                 leftWinnerPriority = true;
 
                 ApplyLeftPanelVisual(
-                    new Color(0.10f, 0.56f, 0.78f, 1f),
+                    new Color(0.08f, 0.56f, 0.82f, 1f),
                     NpcExpression.Surprised,
                     new Color(0.24f, 0.80f, 0.98f, 1f),
                     "CHALLENGER",
-                    "BLOCKED!",
+                    "YARE YARE!",
                     "GUARD!!",
-                    new Color(1f, 0.85f, 0.20f, 1f),
+                    new Color(1f, 0.88f, 0.18f, 1f),
                     "[GUARD]",
-                    new Color(0.08f, 0.10f, 0.14f, 1f));
+                    new Color(0.08f, 0.08f, 0.12f, 1f));
 
                 ApplyRightPanelVisual(
-                    new Color(0.42f, 0.30f, 0.14f, 1f),
+                    new Color(0.42f, 0.24f, 0.12f, 1f),
                     NpcExpression.Surprised,
                     foeTheme,
                     foeName,
-                    "WHAT?!",
-                    "HUH?!",
-                    new Color(1f, 0.58f, 0.20f, 1f),
+                    "NANI?!",
+                    "MASAKA!!",
+                    new Color(1f, 0.36f, 0.68f, 1f),
                     "[SHOCK]",
-                    new Color(0.08f, 0.10f, 0.14f, 1f));
+                    Color.white);
             }
             else if (payload.Outcome == MatchOutcome.PlayerWin)
             {
-                leftTargetScale = 1.08f;
-                rightTargetScale = 0.88f;
-                leftTiltZ = -3f;
-                rightTiltZ = 6.5f;
+                leftTargetScale = 1.12f;
+                rightTargetScale = 0.86f;
+                leftTiltZ = -7.5f;
+                rightTiltZ = 9.5f;
                 rightShake = true;
                 leftWinnerPriority = true;
 
                 ApplyLeftPanelVisual(
-                    new Color(0.12f, 0.60f, 0.36f, 1f),
+                    new Color(0.10f, 0.62f, 0.38f, 1f),
                     payload.IsReversed ? NpcExpression.Laugh : NpcExpression.Happy,
                     new Color(0.24f, 0.62f, 0.92f, 1f),
                     "CHALLENGER",
-                    payload.IsReversed ? "FLIPPED IT!" : "GOTCHA!",
-                    "BAM!!",
-                    new Color(1f, 0.85f, 0.20f, 1f),
+                    payload.IsReversed ? "OUTSMARTED!!" : "YARE YARE!!",
+                    "ORA!!",
+                    new Color(1f, 0.88f, 0.18f, 1f),
                     "[WIN!]",
-                    new Color(0.08f, 0.10f, 0.14f, 1f));
+                    new Color(0.08f, 0.08f, 0.12f, 1f));
 
                 ApplyRightPanelVisual(
-                    new Color(0.46f, 0.14f, 0.24f, 1f),
+                    new Color(0.48f, 0.10f, 0.28f, 1f),
                     NpcExpression.Angry,
                     foeTheme,
                     foeName,
-                    "NO WAY!!",
-                    "GHHK!!",
-                    new Color(0.95f, 0.30f, 0.24f, 1f),
+                    "MASAKA!!",
+                    "NANI?!",
+                    new Color(1f, 0.22f, 0.56f, 1f),
                     "[OUCH!]",
                     Color.white);
             }
             else if (payload.Outcome == MatchOutcome.AIWin)
             {
-                leftTargetScale = 0.88f;
-                rightTargetScale = 1.08f;
-                leftTiltZ = -6.5f;
-                rightTiltZ = 3f;
+                leftTargetScale = 0.86f;
+                rightTargetScale = 1.12f;
+                leftTiltZ = -9.5f;
+                rightTiltZ = 7.5f;
                 leftShake = true;
                 rightWinnerPriority = true;
 
                 ApplyLeftPanelVisual(
-                    new Color(0.46f, 0.14f, 0.22f, 1f),
+                    new Color(0.48f, 0.10f, 0.26f, 1f),
                     NpcExpression.Surprised,
                     new Color(0.68f, 0.26f, 0.30f, 1f),
                     "CHALLENGER",
-                    "UH OH!!",
-                    "OUCH!!",
-                    new Color(0.95f, 0.30f, 0.24f, 1f),
+                    "NANI?!",
+                    "GHHK!!",
+                    new Color(1f, 0.22f, 0.56f, 1f),
                     "[HIT!]",
                     Color.white);
 
-                Color winFill = Color.Lerp(foeTheme, new Color(0.14f, 0.18f, 0.28f, 1f), 0.38f);
+                Color winFill = Color.Lerp(foeTheme, new Color(0.14f, 0.12f, 0.28f, 1f), 0.35f);
                 ApplyRightPanelVisual(
                     winFill,
                     NpcExpression.Happy,
                     foeTheme,
                     foeName,
-                    payload.IsReversed ? "REVERSED!" : "TOO EASY!",
-                    "HEH!!",
-                    new Color(1f, 0.85f, 0.20f, 1f),
+                    payload.IsReversed ? "WRYYYY!!" : "MUDA DA!!",
+                    "BAM!!",
+                    new Color(1f, 0.88f, 0.18f, 1f),
                     "[SMUG!]",
-                    new Color(0.08f, 0.10f, 0.14f, 1f));
+                    new Color(0.08f, 0.08f, 0.12f, 1f));
             }
             else
             {
+                leftTiltZ = -6f;
+                rightTiltZ = 6f;
+                leftShake = true;
+                rightShake = true;
+
                 ApplyLeftPanelVisual(
-                    new Color(0.24f, 0.34f, 0.48f, 1f),
+                    new Color(0.22f, 0.28f, 0.52f, 1f),
                     NpcExpression.Angry,
                     new Color(0.24f, 0.62f, 0.92f, 1f),
                     "CHALLENGER",
-                    "EVEN!",
-                    "CLANK!",
-                    new Color(0.95f, 0.78f, 0.26f, 1f),
+                    "HO? MUKATTE?!",
+                    "CLASH!!",
+                    new Color(1f, 0.84f, 0.22f, 1f),
                     "[EVEN]",
-                    new Color(0.08f, 0.10f, 0.14f, 1f));
+                    new Color(0.08f, 0.08f, 0.12f, 1f));
 
                 ApplyRightPanelVisual(
-                    new Color(0.32f, 0.30f, 0.44f, 1f),
+                    new Color(0.36f, 0.18f, 0.48f, 1f),
                     NpcExpression.Confident,
                     foeTheme,
                     foeName,
-                    "NOT BAD!",
-                    "EVEN!",
-                    new Color(0.95f, 0.78f, 0.26f, 1f),
+                    "CHIKAZUKANAI!!",
+                    "MENACING!",
+                    new Color(0.76f, 0.32f, 1f, 1f),
                     "[HMM]",
-                    new Color(0.08f, 0.10f, 0.14f, 1f));
+                    Color.white);
             }
 
             if (_animRoutine != null)
@@ -358,8 +363,22 @@ namespace RPSClash.UI
 
             EnsureRoundedSliced(leftPortraitImage);
             if (rightPortraitImage != null && rightPortraitImage.sprite == null) EnsureRoundedSliced(rightPortraitImage);
-            EnsureRoundedSliced(leftSfxBg);
-            EnsureRoundedSliced(rightSfxBg);
+            EnsureSpikyBurst(leftSfxBg, leftSfxRect);
+            EnsureSpikyBurst(rightSfxBg, rightSfxRect);
+        }
+
+        private static void EnsureSpikyBurst(Image img, RectTransform sfxRect)
+        {
+            if (img != null)
+            {
+                img.sprite = UiFontHelper.GetSpikyBurstSprite();
+                img.type = Image.Type.Simple;
+                img.preserveAspect = false;
+            }
+            if (sfxRect != null)
+            {
+                sfxRect.sizeDelta = new Vector2(Mathf.Max(sfxRect.sizeDelta.x, 196f), Mathf.Max(sfxRect.sizeDelta.y, 88f));
+            }
         }
 
         private static void EnsureRoundedSliced(Image img)
@@ -473,10 +492,10 @@ namespace RPSClash.UI
             Vector2 lOff = _leftRestPos + new Vector2(-440f, 0f);
             Vector2 rOff = _rightRestPos + new Vector2(440f, 0f);
 
-            float lDelay = rightWinnerPriority ? 0.07f : 0f;
-            float rDelay = leftWinnerPriority ? 0.07f : 0f;
-            const float slamDur = 0.18f;
-            const float shakeDur = 0.22f;
+            float lDelay = rightWinnerPriority ? 0.05f : 0f;
+            float rDelay = leftWinnerPriority ? 0.05f : 0f;
+            const float slamDur = 0.14f;
+            const float holdChaosDur = 1.65f;
 
             if (leftPanelRect != null)
             {
@@ -493,7 +512,7 @@ namespace RPSClash.UI
             if (leftSfxRect != null) leftSfxRect.localScale = Vector3.zero;
             if (rightSfxRect != null) rightSfxRect.localScale = Vector3.zero;
 
-            float totalIn = Mathf.Max(lDelay, rDelay) + slamDur + shakeDur;
+            float totalIn = Mathf.Max(lDelay, rDelay) + slamDur + holdChaosDur;
             float elapsed = 0f;
 
             while (elapsed < totalIn)
@@ -501,12 +520,12 @@ namespace RPSClash.UI
                 elapsed += Time.deltaTime;
 
                 UpdatePanelSlamFrame(
-                    leftPanelRect, leftSfxRect, lOff, _leftRestPos, leftTargetScale,
-                    lDelay, slamDur, shakeDur, leftShake, elapsed);
+                    leftPanelRect, leftSfxRect, lOff, _leftRestPos, leftTargetScale, leftTiltZ,
+                    lDelay, slamDur, leftShake, leftWinnerPriority, elapsed);
 
                 UpdatePanelSlamFrame(
-                    rightPanelRect, rightSfxRect, rOff, _rightRestPos, rightTargetScale,
-                    rDelay, slamDur, shakeDur, rightShake, elapsed);
+                    rightPanelRect, rightSfxRect, rOff, _rightRestPos, rightTargetScale, rightTiltZ,
+                    rDelay, slamDur, rightShake, rightWinnerPriority, elapsed);
 
                 yield return null;
             }
@@ -514,11 +533,13 @@ namespace RPSClash.UI
             if (leftPanelRect != null)
             {
                 leftPanelRect.anchoredPosition = _leftRestPos;
+                leftPanelRect.localRotation = Quaternion.Euler(0f, 0f, leftTiltZ);
                 leftPanelRect.localScale = Vector3.one * leftTargetScale;
             }
             if (rightPanelRect != null)
             {
                 rightPanelRect.anchoredPosition = _rightRestPos;
+                rightPanelRect.localRotation = Quaternion.Euler(0f, 0f, rightTiltZ);
                 rightPanelRect.localScale = Vector3.one * rightTargetScale;
             }
             if (leftSfxRect != null) leftSfxRect.localScale = Vector3.one;
@@ -532,10 +553,11 @@ namespace RPSClash.UI
             Vector2 offPos,
             Vector2 restPos,
             float targetScale,
+            float baseTiltZ,
             float delay,
             float slamDur,
-            float shakeDur,
-            bool applyShake,
+            bool applyPanicShake,
+            bool isWinnerDominant,
             float elapsed)
         {
             if (panelRect == null) return;
@@ -551,32 +573,49 @@ namespace RPSClash.UI
             if (localTime < slamDur)
             {
                 float u = Mathf.Clamp01(localTime / slamDur);
-                float ease = Mathf.SmoothStep(0f, 1f, u);
+                float ease = 1f - Mathf.Pow(1f - u, 3f);
                 panelRect.anchoredPosition = Vector2.Lerp(offPos, restPos, ease);
-                float popScale = Mathf.Lerp(targetScale * 1.07f, targetScale, ease);
+                float popScale = Mathf.Lerp(targetScale * 1.32f, targetScale, ease);
                 panelRect.localScale = Vector3.one * popScale;
+                panelRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(baseTiltZ * 2.1f, baseTiltZ, ease));
 
                 if (sfxRect != null)
                 {
-                    float sfxU = Mathf.Clamp01((u - 0.35f) / 0.65f);
-                    float sfxScale = sfxU > 0f ? Mathf.Lerp(1.85f, 1f, Mathf.SmoothStep(0f, 1f, sfxU)) : 0f;
+                    float sfxU = Mathf.Clamp01((u - 0.25f) / 0.75f);
+                    float sfxScale = sfxU > 0f ? Mathf.Lerp(2.15f, 1f, Mathf.SmoothStep(0f, 1f, sfxU)) : 0f;
                     sfxRect.localScale = Vector3.one * sfxScale;
                 }
                 return;
             }
 
             float postTime = localTime - slamDur;
-            panelRect.localScale = Vector3.one * targetScale;
-            if (sfxRect != null) sfxRect.localScale = Vector3.one;
-
-            if (applyShake && postTime < shakeDur)
+            if (applyPanicShake)
             {
-                float damper = 1f - Mathf.Clamp01(postTime / shakeDur);
-                panelRect.anchoredPosition = restPos + Random.insideUnitCircle * (14f * damper);
+                // Continuous chaotic manga panic jitter on the shocked loser panel!
+                float burst = postTime < 0.26f ? 22f : 9.5f;
+                panelRect.anchoredPosition = restPos + Random.insideUnitCircle * burst;
+                panelRect.localRotation = Quaternion.Euler(0f, 0f, baseTiltZ + Random.Range(-3.2f, 3.2f));
+                panelRect.localScale = Vector3.one * (targetScale * (1f + Mathf.Sin(postTime * 34f) * 0.03f));
+            }
+            else if (isWinnerDominant)
+            {
+                // Dominant pulsing Stand-pose energy on the winner panel!
+                float pulse = 1f + Mathf.Sin(postTime * 16f) * 0.045f;
+                panelRect.anchoredPosition = restPos + new Vector2(0f, Mathf.Sin(postTime * 12f) * 4f);
+                panelRect.localRotation = Quaternion.Euler(0f, 0f, baseTiltZ + Mathf.Sin(postTime * 10f) * 1.6f);
+                panelRect.localScale = Vector3.one * (targetScale * pulse);
             }
             else
             {
                 panelRect.anchoredPosition = restPos;
+                panelRect.localScale = Vector3.one * targetScale;
+            }
+
+            if (sfxRect != null)
+            {
+                float sfxPulse = 1f + Mathf.Abs(Mathf.Sin(postTime * 22f)) * 0.14f;
+                sfxRect.localScale = Vector3.one * sfxPulse;
+                sfxRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(postTime * 28f) * 6f);
             }
         }
 

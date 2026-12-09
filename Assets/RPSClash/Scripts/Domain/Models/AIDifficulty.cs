@@ -4,6 +4,7 @@ namespace RPSClash.Domain.Models
     {
         Easy = 0,
         Medium = 1,
-        Hard = 2
+        Hard = 2,
+        Boss = 3
     }
 }

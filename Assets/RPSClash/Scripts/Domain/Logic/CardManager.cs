@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RPSClash.Domain.Logic.AI;
 using RPSClash.Domain.Models;
 
@@ -17,6 +18,9 @@ namespace RPSClash.Domain.Logic
         public readonly int MaxDiscardsPerRound;
         public readonly int MaxPowerUpsPerRound;
 
+        /// <summary>Extra player-deck copies per power-up (from card levels); null means none.</summary>
+        public readonly Func<PowerUpType, int> PowerUpBonusCopies;
+
         public CardRules(
             int handSize,
             int basicCopiesPerType,
@@ -24,8 +28,10 @@ namespace RPSClash.Domain.Logic
             int uncommonPowerUpCopies,
             int rarePowerUpCopies,
             int maxDiscardsPerRound,
-            int maxPowerUpsPerRound)
+            int maxPowerUpsPerRound,
+            Func<PowerUpType, int> powerUpBonusCopies = null)
         {
+            PowerUpBonusCopies = powerUpBonusCopies;
             HandSize = handSize;
             BasicCopiesPerType = basicCopiesPerType;
             CommonPowerUpCopies = commonPowerUpCopies;
@@ -74,6 +80,7 @@ namespace RPSClash.Domain.Logic
         /// <summary>Chooses the enemy action for the round from (allowedActionsMask, isReversed).</summary>
         private readonly Func<int, bool, ActionType> _chooseEnemyAction;
         private readonly IRandomProvider _rng;
+        private readonly HashSet<CardTypeKey> _playedThisStage = new HashSet<CardTypeKey>();
         private CardRules _rules;
         private int _pendingChoiceHandIndex = -1;
 
@@ -92,6 +99,9 @@ namespace RPSClash.Domain.Logic
         public PowerUpType PendingChoicePowerUp { get; private set; } = PowerUpType.None;
         public bool HasPendingChoice => _pendingChoiceHandIndex >= 0;
         public CardRules Rules => _rules;
+
+        /// <summary>Card types the player actually played (not discarded) since the stage started.</summary>
+        public IReadOnlyCollection<CardTypeKey> PlayedThisStage => _playedThisStage;
 
         /// <summary>Mirrors whether the hand UI currently accepts input (set whenever the hand is published).</summary>
         public bool InputEnabled { get; set; }
@@ -116,7 +126,8 @@ namespace RPSClash.Domain.Logic
                 rules.CommonPowerUpCopies,
                 rules.UncommonPowerUpCopies,
                 rules.RarePowerUpCopies,
-                _rng);
+                _rng,
+                rules.PowerUpBonusCopies);
             PlayerDeck.DrawToHandSize(rules.HandSize, _rng, ensurePlayableAttackCard: true);
 
             EnemyDeck = CardDeckModel.CreateDeck(
@@ -126,6 +137,7 @@ namespace RPSClash.Domain.Logic
                 _rng);
             EnemyDeck.DrawToHandSize(rules.HandSize, _rng, ensurePlayableAttackCard: true);
 
+            _playedThisStage.Clear();
             ResetRoundState();
         }
 
@@ -139,7 +151,7 @@ namespace RPSClash.Domain.Logic
 
         public CardPlayResult TryPlayCard(int slotIndex)
         {
-            if (PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
+            if (HasPendingChoice || PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
             {
                 return CardPlayResult.Rejected;
             }
@@ -150,14 +162,8 @@ namespace RPSClash.Domain.Logic
             if (card.IsBasic)
             {
                 PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
+                _playedThisStage.Add(CardTypeKey.Basic(card.BasicAction));
                 return CardPlayResult.Attack(card.BasicAction);
-            }
-
-            // Wildcard is an attack, so it ignores the power-up quota.
-            if (card.IsWildcard)
-            {
-                SetPendingChoice(slotIndex, PowerUpType.Wildcard);
-                return CardPlayResult.Choice(PowerUpType.Wildcard);
             }
 
             if (_rules.MaxPowerUpsPerRound > 0 && PowerUpsUsed >= _rules.MaxPowerUpsPerRound)
@@ -171,9 +177,13 @@ namespace RPSClash.Domain.Logic
                 return CardPlayResult.Choice(PowerUpType.Lockdown);
             }
 
-            return ApplyImmediatePowerUp(slotIndex, card.PowerUp)
-                ? CardPlayResult.Applied(card.PowerUp)
-                : CardPlayResult.Rejected;
+            if (!ApplyImmediatePowerUp(slotIndex, card.PowerUp))
+            {
+                return CardPlayResult.Rejected;
+            }
+
+            _playedThisStage.Add(CardTypeKey.PowerUpCard(card.PowerUp));
+            return CardPlayResult.Applied(card.PowerUp);
         }
 
         public CardPlayResult ResolveChoice(ActionType chosenAction)
@@ -188,15 +198,10 @@ namespace RPSClash.Domain.Logic
             PowerUpType powerUp = PendingChoicePowerUp;
             CancelChoice();
 
-            if (powerUp == PowerUpType.Wildcard)
-            {
-                PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
-                return CardPlayResult.Attack(chosenAction);
-            }
-
             if (powerUp == PowerUpType.Lockdown)
             {
                 PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: true, _rules.HandSize, ensurePlayableAttackCard: true);
+                _playedThisStage.Add(CardTypeKey.PowerUpCard(PowerUpType.Lockdown));
                 Effects.LockedEnemyAction = chosenAction;
                 EnemyDeck?.ForceReplaceLockedHandIfNeeded(chosenAction, _rng);
                 RevalidateCommittedEnemyAction();
@@ -215,7 +220,7 @@ namespace RPSClash.Domain.Logic
 
         public bool TryDiscard(int slotIndex)
         {
-            if (PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
+            if (HasPendingChoice || PlayerDeck == null || slotIndex < 0 || slotIndex >= PlayerDeck.Hand.Count)
             {
                 return false;
             }
@@ -252,11 +257,6 @@ namespace RPSClash.Domain.Logic
             {
                 CommitEnemyAction();
             }
-
-            if (Effects.MindReadEnemyAction.HasValue)
-            {
-                Effects.MindReadEnemyAction = CommittedEnemyAction;
-            }
         }
 
         private bool ApplyImmediatePowerUp(int slotIndex, PowerUpType powerUp)
@@ -265,58 +265,24 @@ namespace RPSClash.Domain.Logic
             {
                 case PowerUpType.Peek:
                     PlayAndRefill(slotIndex);
-                    Effects.PeekedEnemyCard = EnemyDeck != null ? EnemyDeck.PeekRandomCard(_rng) : null;
-                    break;
-
-                case PowerUpType.MindReader:
-                    PlayAndRefill(slotIndex);
-                    Effects.MindReadEnemyAction = CommittedEnemyAction;
-                    break;
-
-                case PowerUpType.Tracker:
-                    PlayAndRefill(slotIndex);
-                    if (EnemyDeck != null)
-                    {
-                        (int rock, int paper, int scissors) = EnemyDeck.CountRemainingBasicCards();
-                        Effects.HasTrackedEnemyDeck = true;
-                        Effects.TrackedRockCount = rock;
-                        Effects.TrackedPaperCount = paper;
-                        Effects.TrackedScissorsCount = scissors;
-                    }
-                    break;
-
-                case PowerUpType.Pickpocket:
-                    PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
-                    CardInstance stolen = EnemyDeck != null ? EnemyDeck.StealRandomBasicCard(_rng, _rules.HandSize) : null;
-                    if (stolen != null)
-                    {
-                        PlayerDeck.InsertCardIntoHandAt(slotIndex, stolen);
-                        Effects.LastStatusNote = $"STOLE {stolen.Title}!";
-                    }
-                    else
-                    {
-                        PlayerDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
-                        Effects.LastStatusNote = "NO BASIC TO STEAL";
-                    }
-                    RevalidateCommittedEnemyAction();
+                    Effects.PeekedEnemyHand = EnemyDeck != null
+                        ? new List<CardInstance>(EnemyDeck.Hand)
+                        : new List<CardInstance>();
                     break;
 
                 case PowerUpType.Exchange:
                     PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
                     if (EnemyDeck != null)
                     {
-                        (CardInstance given, CardInstance received) = PlayerDeck.SwapRandomCardWith(EnemyDeck, _rng);
+                        // Exchange only swaps Basic cards so Power-Ups never leak to/from AI hands.
+                        (CardInstance given, CardInstance received) = PlayerDeck.SwapRandomCardWith(EnemyDeck, _rng, basicOnly: true);
+                        EnemyDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
                         Effects.LastStatusNote = (given != null && received != null)
                             ? $"SWAPPED {given.Title} ↔ {received.Title}"
                             : "EXCHANGE FAILED";
                     }
                     PlayerDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
                     RevalidateCommittedEnemyAction();
-                    break;
-
-                case PowerUpType.Reverse:
-                    PlayAndRefill(slotIndex);
-                    Effects.IsReversed = true;
                     break;
 
                 case PowerUpType.Guard:

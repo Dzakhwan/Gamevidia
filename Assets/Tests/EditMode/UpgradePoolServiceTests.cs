@@ -26,7 +26,7 @@ namespace RPSClash.Tests.EditMode
         public void GenerateChoices_ExcludesMaxLevelActionAndOwnedUniqueUpgrades()
         {
             var pool = CreateDefaultPool();
-            var actions = new ActionSet(rockLevel: 3, paperLevel: 1, scissorsLevel: 2);
+            var actions = new ActionSet(rockLevel: ActionSet.MaxLevel, paperLevel: 1, scissorsLevel: 2);
             var owned = new Dictionary<string, int>
             {
                 { "rapid_fingers", 1 },

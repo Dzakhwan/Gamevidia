@@ -25,6 +25,6 @@ MonoBehaviour:
   muteButtonColor: {r: 0.24, g: 0.36, b: 0.52, a: 1}
   exitButtonSprite: {fileID: 0}
   exitButtonColor: {r: 0.55, g: 0.24, b: 0.26, a: 1}
-  menuBgm: {fileID: 0}
-  uiSelectClip: {fileID: 0}
-  uiHoverClip: {fileID: 0}
+  menuBgm: {fileID: 8300000, guid: 7f2d0be6c4575bd408371fb18a159938, type: 3}
+  uiSelectClip: {fileID: 8300000, guid: f4493e85f406f464c8fe43a5d36b623c, type: 3}
+  uiHoverClip: {fileID: 8300000, guid: bc341698a0e22704fb686abd1f2e6940, type: 3}

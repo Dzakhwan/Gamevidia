@@ -1,4 +1,5 @@
 using RPSClash.Data;
+using RPSClash.Domain.Models;
 using RPSClash.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -33,11 +34,15 @@ namespace RPSClash.Runtime
 
             if (mainMenuView != null)
             {
-                mainMenuView.OnPlayClicked.RemoveListener(HandlePlayClicked);
+                mainMenuView.OnStoryClicked.RemoveListener(HandleStoryClicked);
+                mainMenuView.OnEndlessClicked.RemoveListener(HandleEndlessClicked);
+                mainMenuView.OnPlayClicked.RemoveListener(HandleStoryClicked);
                 mainMenuView.OnMuteToggled.RemoveListener(HandleMuteToggled);
                 mainMenuView.OnExitClicked.RemoveListener(HandleExitClicked);
 
-                mainMenuView.OnPlayClicked.AddListener(HandlePlayClicked);
+                mainMenuView.OnStoryClicked.AddListener(HandleStoryClicked);
+                mainMenuView.OnEndlessClicked.AddListener(HandleEndlessClicked);
+                mainMenuView.OnPlayClicked.AddListener(HandleStoryClicked);
                 mainMenuView.OnMuteToggled.AddListener(HandleMuteToggled);
                 mainMenuView.OnExitClicked.AddListener(HandleExitClicked);
 
@@ -67,8 +72,20 @@ namespace RPSClash.Runtime
             }
         }
 
-        private void HandlePlayClicked()
+        private void HandleStoryClicked()
         {
+            StartGameWithMode(GameMode.Story);
+        }
+
+        private void HandleEndlessClicked()
+        {
+            StartGameWithMode(GameMode.Endless);
+        }
+
+        private void StartGameWithMode(GameMode mode)
+        {
+            GameModeSelection.SelectedMode = mode;
+
             if (audioManager != null)
             {
                 audioManager.PlayUiSelect();

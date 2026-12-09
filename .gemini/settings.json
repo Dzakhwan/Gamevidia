@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ai-game-developer": {
+      "headers": {
+        "Authorization": "Bearer agd_pk_YLt_WUAUHm6vnC6rrw0MydulbQZeLGytEmYRn39XRu0"
+      },
+      "type": "http",
+      "url": "https://ai-game.dev/mcp/p/d86587af"
+    }
+  }
+}

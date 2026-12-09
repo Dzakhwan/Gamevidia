@@ -1,27 +1,36 @@
 using RPSClash.Data;
 using RPSClash.Events;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace RPSClash.UI
 {
     /// <summary>
-    /// Always-active host on the popup canvas. Upgrade and result views deactivate their own root while
-    /// hidden, so they cannot listen for show requests themselves; this presenter does it for them and
-    /// turns their button events into player-intent channels.
+    /// Always-active host on the popup canvas. The popup views deactivate their own root while hidden, so
+    /// they cannot listen for show requests themselves; this presenter does it for them and turns their
+    /// button events into player-intent channels. Between stages it walks Level Up -> Payment -> Shop.
     /// </summary>
     public sealed class PopupCanvasPresenter : MonoBehaviour
     {
         [Header("Views")]
-        [SerializeField] private UpgradeSelectionView upgradeSelectionView;
+        [SerializeField] private LevelUpView levelUpView;
+        [SerializeField] private PaymentView paymentView;
+        [SerializeField] private ShopView shopView;
         [SerializeField] private ResultScreenView resultScreenView;
 
         [Header("Requests")]
-        [SerializeField] private UpgradeChoicesEventChannelSO onUpgradeChoicesOfferedChannel;
+        [SerializeField] private LevelUpReviewEventChannelSO onLevelUpReviewRequestedChannel;
+        [SerializeField] private PaymentEventChannelSO onPaymentRequestedChannel;
+        [SerializeField] private ShopEventChannelSO onShopRequestedChannel;
         [SerializeField] private ResultScreenEventChannelSO onResultScreenRequestedChannel;
         [SerializeField] private GameEventChannelSO onHideOverlaysChannel;
 
         [Header("Intents")]
-        [SerializeField] private UpgradeEventChannelSO onUpgradeChosenChannel;
+        [SerializeField] private GameEventChannelSO onLevelUpContinueChannel;
+        [SerializeField] private GameEventChannelSO onPaymentCashOutChannel;
+        [FormerlySerializedAs("onUpgradeChosenChannel")]
+        [SerializeField] private UpgradeEventChannelSO onShopPurchaseRequestedChannel;
+        [SerializeField] private GameEventChannelSO onShopContinueChannel;
         [SerializeField] private GameEventChannelSO onResultPrimaryActionChannel;
         [SerializeField] private GameEventChannelSO onResultMainMenuChannel;
 
@@ -39,16 +48,16 @@ namespace RPSClash.UI
 
         private void HookViews()
         {
-            if (upgradeSelectionView != null)
+            UnhookViews();
+            if (levelUpView != null) levelUpView.OnContinueClicked.AddListener(RaiseLevelUpContinue);
+            if (paymentView != null) paymentView.OnCashOutClicked.AddListener(RaisePaymentCashOut);
+            if (shopView != null)
             {
-                upgradeSelectionView.OnUpgradeSelected.RemoveListener(RaiseUpgradeChosen);
-                upgradeSelectionView.OnUpgradeSelected.AddListener(RaiseUpgradeChosen);
+                shopView.OnPurchaseClicked.AddListener(RaiseShopPurchase);
+                shopView.OnContinueClicked.AddListener(RaiseShopContinue);
             }
-
             if (resultScreenView != null)
             {
-                resultScreenView.OnPrimaryActionClicked.RemoveListener(RaiseResultPrimary);
-                resultScreenView.OnMainMenuClicked.RemoveListener(RaiseResultMainMenu);
                 resultScreenView.OnPrimaryActionClicked.AddListener(RaiseResultPrimary);
                 resultScreenView.OnMainMenuClicked.AddListener(RaiseResultMainMenu);
             }
@@ -56,11 +65,13 @@ namespace RPSClash.UI
 
         private void UnhookViews()
         {
-            if (upgradeSelectionView != null)
+            if (levelUpView != null) levelUpView.OnContinueClicked.RemoveListener(RaiseLevelUpContinue);
+            if (paymentView != null) paymentView.OnCashOutClicked.RemoveListener(RaisePaymentCashOut);
+            if (shopView != null)
             {
-                upgradeSelectionView.OnUpgradeSelected.RemoveListener(RaiseUpgradeChosen);
+                shopView.OnPurchaseClicked.RemoveListener(RaiseShopPurchase);
+                shopView.OnContinueClicked.RemoveListener(RaiseShopContinue);
             }
-
             if (resultScreenView != null)
             {
                 resultScreenView.OnPrimaryActionClicked.RemoveListener(RaiseResultPrimary);
@@ -70,38 +81,40 @@ namespace RPSClash.UI
 
         private void SubscribeChannels()
         {
-            if (onUpgradeChoicesOfferedChannel != null)
-            {
-                onUpgradeChoicesOfferedChannel.OnEventRaised.RemoveListener(HandleUpgradeChoicesOffered);
-                onUpgradeChoicesOfferedChannel.OnEventRaised.AddListener(HandleUpgradeChoicesOffered);
-            }
-
-            if (onResultScreenRequestedChannel != null)
-            {
-                onResultScreenRequestedChannel.OnEventRaised.RemoveListener(HandleResultScreenRequested);
-                onResultScreenRequestedChannel.OnEventRaised.AddListener(HandleResultScreenRequested);
-            }
-
-            if (onHideOverlaysChannel != null)
-            {
-                onHideOverlaysChannel.OnEventRaised.RemoveListener(HideAll);
-                onHideOverlaysChannel.OnEventRaised.AddListener(HideAll);
-            }
+            UnsubscribeChannels();
+            if (onLevelUpReviewRequestedChannel != null) onLevelUpReviewRequestedChannel.OnEventRaised.AddListener(HandleLevelUpReview);
+            if (onPaymentRequestedChannel != null) onPaymentRequestedChannel.OnEventRaised.AddListener(HandlePayment);
+            if (onShopRequestedChannel != null) onShopRequestedChannel.OnEventRaised.AddListener(HandleShop);
+            if (onResultScreenRequestedChannel != null) onResultScreenRequestedChannel.OnEventRaised.AddListener(HandleResultScreenRequested);
+            if (onHideOverlaysChannel != null) onHideOverlaysChannel.OnEventRaised.AddListener(HideAll);
         }
 
         private void UnsubscribeChannels()
         {
-            if (onUpgradeChoicesOfferedChannel != null) onUpgradeChoicesOfferedChannel.OnEventRaised.RemoveListener(HandleUpgradeChoicesOffered);
+            if (onLevelUpReviewRequestedChannel != null) onLevelUpReviewRequestedChannel.OnEventRaised.RemoveListener(HandleLevelUpReview);
+            if (onPaymentRequestedChannel != null) onPaymentRequestedChannel.OnEventRaised.RemoveListener(HandlePayment);
+            if (onShopRequestedChannel != null) onShopRequestedChannel.OnEventRaised.RemoveListener(HandleShop);
             if (onResultScreenRequestedChannel != null) onResultScreenRequestedChannel.OnEventRaised.RemoveListener(HandleResultScreenRequested);
             if (onHideOverlaysChannel != null) onHideOverlaysChannel.OnEventRaised.RemoveListener(HideAll);
         }
 
-        private void HandleUpgradeChoicesOffered(UpgradeChoicesPayload payload)
+        private void HandleLevelUpReview(LevelUpReviewPayload payload)
         {
-            if (upgradeSelectionView != null)
-            {
-                upgradeSelectionView.ShowChoices(payload.CompletedStageNumber, payload.Choices);
-            }
+            HideAll();
+            if (levelUpView != null) levelUpView.Show(payload);
+        }
+
+        private void HandlePayment(PaymentPayload payload)
+        {
+            HideAll();
+            if (paymentView != null) paymentView.Show(payload);
+        }
+
+        private void HandleShop(ShopPayload payload)
+        {
+            if (levelUpView != null) levelUpView.Hide();
+            if (paymentView != null) paymentView.Hide();
+            if (shopView != null) shopView.Show(payload);
         }
 
         private void HandleResultScreenRequested(ResultScreenPayload payload)
@@ -114,23 +127,17 @@ namespace RPSClash.UI
 
         private void HideAll()
         {
-            if (upgradeSelectionView != null) upgradeSelectionView.Hide();
+            if (levelUpView != null) levelUpView.Hide();
+            if (paymentView != null) paymentView.Hide();
+            if (shopView != null) shopView.Hide();
             if (resultScreenView != null) resultScreenView.Hide();
         }
 
-        private void RaiseUpgradeChosen(UpgradeDefinitionSO upgrade)
-        {
-            onUpgradeChosenChannel?.Raise(upgrade);
-        }
-
-        private void RaiseResultPrimary()
-        {
-            onResultPrimaryActionChannel?.Raise();
-        }
-
-        private void RaiseResultMainMenu()
-        {
-            onResultMainMenuChannel?.Raise();
-        }
+        private void RaiseLevelUpContinue() => onLevelUpContinueChannel?.Raise();
+        private void RaisePaymentCashOut() => onPaymentCashOutChannel?.Raise();
+        private void RaiseShopPurchase(UpgradeDefinitionSO ability) => onShopPurchaseRequestedChannel?.Raise(ability);
+        private void RaiseShopContinue() => onShopContinueChannel?.Raise();
+        private void RaiseResultPrimary() => onResultPrimaryActionChannel?.Raise();
+        private void RaiseResultMainMenu() => onResultMainMenuChannel?.Raise();
     }
 }

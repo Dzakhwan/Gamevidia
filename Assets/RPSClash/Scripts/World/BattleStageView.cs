@@ -47,6 +47,8 @@ namespace RPSClash.World
         [SerializeField] private Text laughBubbleText;
 
         private static readonly Color PlayerPlaceholderTint = new Color(0.22f, 0.56f, 0.88f, 1f);
+        private static readonly Color PlayerStandAura = new Color(0.18f, 0.94f, 1f, 1f);
+        private static readonly Color EnemyStandAura = new Color(1f, 0.20f, 0.72f, 1f);
 
         private OpponentProfileSO _currentOpponent;
         private bool _reactionCinematicPlayedThisRound;
@@ -75,6 +77,7 @@ namespace RPSClash.World
         private void OnDisable()
         {
             UnsubscribeChannels();
+            StopCinematicActorAndZoomCoroutines();
         }
 
         /// <summary>Target for the AttackResolvedEventListener.</summary>
@@ -212,14 +215,15 @@ namespace RPSClash.World
             HideEmotBubbles();
             enemyCharacter?.ConfigureFromOpponent(opponent);
 
-            if (enemyPlatform != null && opponent != null)
+            Color groundShadow = new Color(0.07f, 0.05f, 0.04f, 0.36f);
+            if (enemyPlatform != null)
             {
-                enemyPlatform.color = Color.Lerp(opponent.themeColor, new Color(0.20f, 0.24f, 0.30f, 1f), 0.6f);
+                enemyPlatform.color = groundShadow;
             }
 
             if (playerPlatform != null)
             {
-                playerPlatform.color = new Color(0.22f, 0.34f, 0.44f, 1f);
+                playerPlatform.color = groundShadow;
             }
 
             SetEnemyExpression(NpcExpression.Confident);
@@ -369,6 +373,10 @@ namespace RPSClash.World
 
             if (!gameObject.activeInHierarchy || playerCharacter == null || enemyCharacter == null) return;
             float dur = Mathf.Max(0.25f, payload.Duration);
+            playerCharacter.SetTrailActive(true, PlayerStandAura);
+            enemyCharacter.SetTrailActive(true, EnemyStandAura);
+            if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
+            _zoomRoutine = StartCoroutine(SemanticDutchPunchRoutine(dur));
             _playerRoutine = StartCoroutine(PlaySemanticActionRoutine(playerCharacter, payload.PlayerAction, 1f, dur));
             _enemyRoutine = StartCoroutine(PlaySemanticActionRoutine(enemyCharacter, payload.AiAction, -1f, dur));
         }
@@ -390,8 +398,11 @@ namespace RPSClash.World
                 ShowPlayerEmot(NpcExpression.Surprised);
                 ShowEnemyEmotIfDedicated(NpcExpression.Surprised);
                 SetCinematicBanner("GUARD SAVED YOU!", new Color(0.14f, 0.56f, 0.72f, 0.94f));
+                playerCharacter.SetTrailActive(true, PlayerStandAura);
+                if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
+                _zoomRoutine = StartCoroutine(ImpactCameraWhipRoutine(-4f, 22f, 0.36f));
                 _playerRoutine = StartCoroutine(FlashAndBounceRoutine(playerCharacter, new Color(0.32f, 0.90f, 1f, 1f), 0.45f));
-                _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-24f, -14f)));
+                _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-34f, -18f)));
                 return;
             }
 
@@ -401,12 +412,15 @@ namespace RPSClash.World
                 SetEnemyExpression(NpcExpression.Angry);
                 ShowPlayerEmot(NpcExpression.Happy);
                 ShowEnemyEmotIfDedicated(NpcExpression.Angry);
-                SetCinematicBanner(payload.IsReversed ? "REVERSED! YOU WIN!" : "COUNTER HIT! YOU WIN!", new Color(0.14f, 0.60f, 0.34f, 0.94f));
+                SetCinematicBanner(payload.IsReversed ? "REVERSED!! ORA!!" : "COUNTER HIT!! YOU WIN!", new Color(0.14f, 0.60f, 0.34f, 0.94f));
                 TryTriggerAnimator(playerCharacter, "Win");
                 TryTriggerAnimator(enemyCharacter, "Lose");
 
-                _playerRoutine = StartCoroutine(LungeRoutine(playerCharacter, new Vector2(46f, 26f)));
-                _enemyRoutine = StartCoroutine(HitShakeAndFlashRoutine(enemyCharacter, 18f, 0.42f));
+                playerCharacter.SetTrailActive(true, PlayerStandAura);
+                if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
+                _zoomRoutine = StartCoroutine(ImpactCameraWhipRoutine(-6.5f, 34f, 0.42f));
+                _playerRoutine = StartCoroutine(LungeRoutine(playerCharacter, new Vector2(72f, 22f)));
+                _enemyRoutine = StartCoroutine(HitShakeAndFlashRoutine(enemyCharacter, 30f, 0.48f, -1f));
             }
             else if (payload.Outcome == MatchOutcome.AIWin)
             {
@@ -414,12 +428,15 @@ namespace RPSClash.World
                 SetEnemyExpression(NpcExpression.Happy);
                 ShowPlayerEmot(NpcExpression.Surprised);
                 ShowEnemyEmotIfDedicated(NpcExpression.Happy);
-                SetCinematicBanner(payload.IsReversed ? "REVERSED! AI WINS!" : "COUNTERED! AI WINS!", new Color(0.72f, 0.18f, 0.22f, 0.94f));
+                SetCinematicBanner(payload.IsReversed ? "REVERSED!! NANI?!" : "COUNTERED!! AI WINS!", new Color(0.72f, 0.18f, 0.22f, 0.94f));
                 TryTriggerAnimator(playerCharacter, "Lose");
                 TryTriggerAnimator(enemyCharacter, "Win");
 
-                _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-46f, -26f)));
-                _playerRoutine = StartCoroutine(HitShakeAndFlashRoutine(playerCharacter, 18f, 0.42f));
+                enemyCharacter.SetTrailActive(true, EnemyStandAura);
+                if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
+                _zoomRoutine = StartCoroutine(ImpactCameraWhipRoutine(6.5f, 34f, 0.42f));
+                _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-72f, -22f)));
+                _playerRoutine = StartCoroutine(HitShakeAndFlashRoutine(playerCharacter, 30f, 0.48f, 1f));
             }
             else
             {
@@ -427,9 +444,13 @@ namespace RPSClash.World
                 SetEnemyExpression(NpcExpression.Confident);
                 ShowPlayerEmot(NpcExpression.Angry);
                 ShowEnemyEmotIfDedicated(NpcExpression.Confident);
-                SetCinematicBanner("DRAW! NO DAMAGE", new Color(0.54f, 0.46f, 0.16f, 0.94f));
-                _playerRoutine = StartCoroutine(LungeRoutine(playerCharacter, new Vector2(18f, 10f)));
-                _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-18f, -10f)));
+                SetCinematicBanner("STAND CLASH!! NO DAMAGE!", new Color(0.54f, 0.46f, 0.16f, 0.94f));
+                playerCharacter.SetTrailActive(true, PlayerStandAura);
+                enemyCharacter.SetTrailActive(true, EnemyStandAura);
+                if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
+                _zoomRoutine = StartCoroutine(ImpactCameraWhipRoutine(3.2f, 20f, 0.34f));
+                _playerRoutine = StartCoroutine(LungeRoutine(playerCharacter, new Vector2(30f, 16f)));
+                _enemyRoutine = StartCoroutine(LungeRoutine(enemyCharacter, new Vector2(-30f, -16f)));
             }
         }
 
@@ -469,7 +490,12 @@ namespace RPSClash.World
 
             if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
             float duration = Mathf.Max(0.35f, payload.Duration);
-            _zoomRoutine = StartCoroutine(ZoomCameraRoutine(target, targetScale, 78f, duration * 0.42f, holdPulseTarget: hasWinner));
+            float dutchAngle = hasWinner ? (aiWon ? 5.2f : -5.2f) : 0f;
+            if (hasWinner && target != null)
+            {
+                target.SetTrailActive(true, aiWon ? EnemyStandAura : PlayerStandAura);
+            }
+            _zoomRoutine = StartCoroutine(ZoomCameraRoutine(target, hasWinner ? 1.50f : 1.22f, 82f, duration * 0.38f, holdPulseTarget: hasWinner, dutchAngleZ: dutchAngle));
         }
 
         private void PlayWinnerLaugh(ReactionCinematicPayload payload)
@@ -504,17 +530,25 @@ namespace RPSClash.World
             {
                 laughBubbleRoot.SetActive(true);
                 laughBubbleRect.position = winner.HeadPosition + (aiWon ? new Vector3(-1.9f, -0.3f, 0f) : new Vector3(1.95f, -0.3f, 0f));
+                if (laughBubbleBg != null)
+                {
+                    laughBubbleBg.sprite = UiFontHelper.GetSpikyBurstSprite();
+                    laughBubbleBg.type = Image.Type.Simple;
+                    laughBubbleBg.color = aiWon ? new Color(1f, 0.26f, 0.56f, 0.98f) : new Color(1f, 0.88f, 0.18f, 0.98f);
+                }
                 if (laughBubbleText != null)
                 {
-                    laughBubbleText.text = aiWon ? "MWUHAHA!\nHA! HA!" : "HA! HA! HA!";
+                    laughBubbleText.text = aiWon ? "MUDA!! HAHA!!\nWRYYYY!!" : "WAHAHAHA!!\nYARE YARE!!";
+                    laughBubbleText.color = aiWon ? Color.white : new Color(0.08f, 0.06f, 0.12f, 1f);
                 }
             }
 
             if (!gameObject.activeInHierarchy || winner == null) return;
 
+            winner.SetTrailActive(true, aiWon ? EnemyStandAura : PlayerStandAura);
             float duration = Mathf.Max(0.5f, payload.Duration);
             if (_zoomRoutine != null) StopCoroutine(_zoomRoutine);
-            _zoomRoutine = StartCoroutine(ZoomCameraRoutine(winner, 1.48f, 86f, 0.28f, holdPulseTarget: false));
+            _zoomRoutine = StartCoroutine(ZoomCameraRoutine(winner, 1.56f, 90f, 0.24f, holdPulseTarget: false, dutchAngleZ: aiWon ? 6f : -6f));
             _laughRoutine = StartCoroutine(PlayLaughRoutine(winner, duration));
         }
 
@@ -697,9 +731,10 @@ namespace RPSClash.World
             float camWidth = camHeight * aspect;
 
             Bounds spriteBounds = arenaBackdrop.sprite.bounds;
+            const float overShoulderFloorOffset = 0.65f;
             float scale = Mathf.Max(
                 camWidth / Mathf.Max(0.01f, spriteBounds.size.x),
-                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.02f;
+                camHeight / Mathf.Max(0.01f, spriteBounds.size.y)) * 1.14f;
 
             Vector3 camPos = _cameraBaseCaptured
                 ? _cameraBasePosition
@@ -708,7 +743,7 @@ namespace RPSClash.World
             arenaBackdrop.transform.localScale = new Vector3(scale, scale, 1f);
             arenaBackdrop.transform.position = new Vector3(
                 camPos.x - spriteBounds.center.x * scale,
-                camPos.y - spriteBounds.center.y * scale,
+                camPos.y - spriteBounds.center.y * scale + overShoulderFloorOffset,
                 0f);
         }
 
@@ -736,19 +771,73 @@ namespace RPSClash.World
             if (cam != null && _cameraBaseCaptured)
             {
                 cam.transform.position = _cameraBasePosition;
+                cam.transform.localRotation = Quaternion.identity;
                 cam.orthographicSize = _cameraBaseSize;
             }
             SetLetterboxHeight(0f);
         }
 
-        private IEnumerator ZoomCameraRoutine(CharacterView target, float zoomScale, float letterboxHeight, float zoomDuration, bool holdPulseTarget)
+        private IEnumerator SemanticDutchPunchRoutine(float duration)
         {
             CaptureCameraBase();
             Camera cam = ResolveCamera();
             if (cam == null) yield break;
 
+            float targetAngle = Random.value > 0.5f ? 2.8f : -2.8f;
+            float targetSize = _cameraBaseSize / 1.07f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float punch = t < 0.22f ? Mathf.SmoothStep(0f, 1f, t / 0.22f) : Mathf.Lerp(1f, 0.5f, (t - 0.22f) / 0.78f);
+                Vector2 jitter = Random.insideUnitCircle * (6f * PixelsToUnits * punch);
+                cam.transform.position = _cameraBasePosition + (Vector3)jitter;
+                cam.transform.localRotation = Quaternion.Euler(0f, 0f, targetAngle * punch);
+                cam.orthographicSize = Mathf.Lerp(_cameraBaseSize, targetSize, punch);
+                SetLetterboxHeight(34f * punch);
+                yield return null;
+            }
+            _zoomRoutine = null;
+        }
+
+        private IEnumerator ImpactCameraWhipRoutine(float dutchAngleZ, float pixelShakeMagnitude, float duration)
+        {
+            CaptureCameraBase();
+            Camera cam = ResolveCamera();
+            if (cam == null) yield break;
+
+            float targetSize = _cameraBaseSize / 1.12f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / duration);
+                float damper = 1f - u;
+                Vector2 shake = Random.insideUnitCircle * (pixelShakeMagnitude * damper * PixelsToUnits);
+                cam.transform.position = _cameraBasePosition + (Vector3)shake;
+                cam.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(dutchAngleZ * 1.25f, dutchAngleZ * 0.65f, u));
+                cam.orthographicSize = Mathf.Lerp(targetSize, _cameraBaseSize / 1.05f, u);
+                SetLetterboxHeight(Mathf.Lerp(58f, 42f, u));
+                yield return null;
+            }
+            _zoomRoutine = null;
+        }
+
+        private IEnumerator ZoomCameraRoutine(CharacterView target, float zoomScale, float letterboxHeight, float zoomDuration, bool holdPulseTarget, float dutchAngleZ = 0f)
+        {
+            CaptureCameraBase();
+            Camera cam = ResolveCamera();
+            if (cam == null)
+            {
+                _zoomRoutine = null;
+                yield break;
+            }
+
             Vector3 startPos = cam.transform.position;
             float startSize = cam.orthographicSize;
+            Quaternion startRot = cam.transform.localRotation;
+            Quaternion endRot = Quaternion.Euler(0f, 0f, dutchAngleZ);
             Vector3 endPos = ComputeClampedCameraTarget(target, zoomScale);
             float endSize = _cameraBaseSize / zoomScale;
             float startBar = CurrentLetterboxHeight;
@@ -760,12 +849,14 @@ namespace RPSClash.World
                 elapsed += Time.deltaTime;
                 float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / dur));
                 cam.transform.position = Vector3.Lerp(startPos, endPos, t);
+                cam.transform.localRotation = Quaternion.Slerp(startRot, endRot, t);
                 cam.orthographicSize = Mathf.Lerp(startSize, endSize, t);
                 SetLetterboxHeight(Mathf.Lerp(startBar, letterboxHeight, t));
                 yield return null;
             }
 
             cam.transform.position = endPos;
+            cam.transform.localRotation = endRot;
             cam.orthographicSize = endSize;
             SetLetterboxHeight(letterboxHeight);
 
@@ -775,11 +866,16 @@ namespace RPSClash.World
                 while (pulseElapsed < 1.5f)
                 {
                     pulseElapsed += Time.deltaTime;
-                    float s = 1.04f + Mathf.Sin(pulseElapsed * 10f) * 0.04f;
+                    float s = 1.06f + Mathf.Sin(pulseElapsed * 18f) * 0.05f;
+                    float poseTilt = Mathf.Sin(pulseElapsed * 14f) * 3.5f;
                     target.Root.localScale = new Vector3(s, s, 1f);
+                    target.Root.localRotation = Quaternion.Euler(0f, 0f, poseTilt);
+                    cam.transform.position = endPos + (Vector3)(Random.insideUnitCircle * (3.5f * PixelsToUnits));
                     yield return null;
                 }
             }
+
+            _zoomRoutine = null;
         }
 
         private IEnumerator ResetCameraRoutine(float duration)
@@ -788,10 +884,12 @@ namespace RPSClash.World
             if (cam == null || !_cameraBaseCaptured)
             {
                 SetLetterboxHeight(0f);
+                _zoomRoutine = null;
                 yield break;
             }
 
             Vector3 startPos = cam.transform.position;
+            Quaternion startRot = cam.transform.localRotation;
             float startSize = cam.orthographicSize;
             float startBar = CurrentLetterboxHeight;
 
@@ -802,6 +900,7 @@ namespace RPSClash.World
                 elapsed += Time.deltaTime;
                 float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / dur));
                 cam.transform.position = Vector3.Lerp(startPos, _cameraBasePosition, t);
+                cam.transform.localRotation = Quaternion.Slerp(startRot, Quaternion.identity, t);
                 cam.orthographicSize = Mathf.Lerp(startSize, _cameraBaseSize, t);
                 SetLetterboxHeight(Mathf.Lerp(startBar, 0f, t));
                 yield return null;
@@ -815,29 +914,36 @@ namespace RPSClash.World
         {
             Transform root = winner.Root;
             Vector3 basePos = winner.BasePosition;
+            Vector3 bubbleBase = laughBubbleRect != null ? laughBubbleRect.position : Vector3.zero;
 
             float elapsed = 0f;
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float laughWave = Mathf.Abs(Mathf.Sin(elapsed * 15f));
-                float tilt = Mathf.Sin(elapsed * 15f) * 6f;
+                float laughWave = Mathf.Abs(Mathf.Sin(elapsed * 22f));
+                float tilt = Mathf.Sin(elapsed * 22f) * 11f;
 
-                root.localPosition = basePos + new Vector3(0f, laughWave * 16f * PixelsToUnits, 0f);
+                root.localPosition = basePos + new Vector3(Mathf.Sin(elapsed * 30f) * 6f * PixelsToUnits, laughWave * 24f * PixelsToUnits, 0f);
                 root.localRotation = Quaternion.Euler(0f, 0f, tilt);
-                root.localScale = new Vector3(1f + laughWave * 0.05f, 1f - laughWave * 0.03f, 1f);
+                root.localScale = new Vector3(1.04f + laughWave * 0.09f, 1.04f - laughWave * 0.05f, 1f);
 
                 if (laughBubbleRect != null)
                 {
-                    float bScale = 1f + laughWave * 0.14f;
+                    float bScale = 1.05f + laughWave * 0.22f;
                     laughBubbleRect.localScale = new Vector3(bScale, bScale, 1f);
+                    laughBubbleRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(elapsed * 26f) * 7f);
+                    laughBubbleRect.position = bubbleBase + (Vector3)(Random.insideUnitCircle * 0.05f);
                 }
 
                 yield return null;
             }
 
             winner.ResetMotion();
-            if (laughBubbleRect != null) laughBubbleRect.localScale = Vector3.one;
+            if (laughBubbleRect != null)
+            {
+                laughBubbleRect.localScale = Vector3.one;
+                laughBubbleRect.localRotation = Quaternion.identity;
+            }
             _laughRoutine = null;
         }
 
@@ -853,47 +959,44 @@ namespace RPSClash.World
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
 
-                if (action == ActionType.Rock)
+                if (t < 0.18f)
                 {
-                    // Heavy squash-and-stomp motion
-                    if (t < 0.35f)
-                    {
-                        float p = Mathf.SmoothStep(0f, 1f, t / 0.35f);
-                        target.localPosition = Offset(0f, -16f * p);
-                        target.localScale = Vector3.Lerp(Vector3.one, new Vector3(1.16f, 0.84f, 1f), p);
-                    }
-                    else if (t < 0.72f)
-                    {
-                        float p = Mathf.SmoothStep(0f, 1f, (t - 0.35f) / 0.37f);
-                        target.localPosition = Offset(10f * directionSign * p, Mathf.Lerp(-16f, 24f, p));
-                        target.localScale = Vector3.Lerp(new Vector3(1.16f, 0.84f, 1f), new Vector3(0.94f, 1.12f, 1f), p);
-                    }
-                    else
-                    {
-                        float p = Mathf.SmoothStep(0f, 1f, (t - 0.72f) / 0.28f);
-                        target.localPosition = Vector3.Lerp(Offset(10f * directionSign, 24f), basePos, p);
-                        target.localScale = Vector3.Lerp(new Vector3(0.94f, 1.12f, 1f), Vector3.one, p);
-                    }
+                    // Dramatic JoJo anticipation wind-up recoil
+                    float p = t / 0.18f;
+                    target.localPosition = Offset(-28f * directionSign * p, -12f * p);
+                    target.localRotation = Quaternion.Euler(0f, 0f, 10f * directionSign * p);
+                    target.localScale = Vector3.Lerp(Vector3.one, new Vector3(1.18f, 0.84f, 1f), p);
                 }
-                else if (action == ActionType.Paper)
+                else if (t < 0.34f)
                 {
-                    // Wide sweeping guard/wrap motion
-                    float wave = Mathf.Sin(t * Mathf.PI * 2f);
-                    float env = Mathf.Sin(t * Mathf.PI);
-                    target.localPosition = Offset(wave * 26f * directionSign, env * 12f);
-                    target.localRotation = Quaternion.Euler(0f, 0f, -wave * 7f * directionSign);
-                    float s = 1f + env * 0.08f;
-                    target.localScale = new Vector3(s, s, 1f);
+                    // Instant anime snap-dash forward
+                    float p = Mathf.SmoothStep(0f, 1f, (t - 0.18f) / 0.16f);
+                    float dashX = action == ActionType.Rock ? 52f : action == ActionType.Scissors ? 62f : 44f;
+                    float dashY = action == ActionType.Rock ? 28f : 20f;
+                    target.localPosition = Vector3.Lerp(Offset(-28f * directionSign, -12f), Offset(dashX * directionSign, dashY), p);
+                    target.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(10f, -11f, p) * directionSign);
+                    target.localScale = Vector3.Lerp(new Vector3(1.18f, 0.84f, 1f), new Vector3(0.92f, 1.15f, 1f), p);
+                }
+                else if (t < 0.78f)
+                {
+                    // Trembling JoJo pose hold!
+                    float dashX = action == ActionType.Rock ? 52f : action == ActionType.Scissors ? 62f : 44f;
+                    float dashY = action == ActionType.Rock ? 28f : 20f;
+                    Vector2 tremor = Random.insideUnitCircle * 6f;
+                    target.localPosition = Offset(dashX * directionSign + tremor.x, dashY + tremor.y);
+                    float poseLean = action == ActionType.Paper ? 8f : -9f;
+                    target.localRotation = Quaternion.Euler(0f, 0f, poseLean * directionSign + Random.Range(-2f, 2f));
+                    target.localScale = new Vector3(1.08f, 1.08f, 1f);
                 }
                 else
                 {
-                    // Double quick diagonal cross-slash
-                    float snip = Mathf.Sin(t * Mathf.PI * 4f);
-                    float env = Mathf.Sin(t * Mathf.PI);
-                    target.localPosition = Offset(snip * 20f * directionSign, Mathf.Abs(snip) * 14f);
-                    target.localRotation = Quaternion.Euler(0f, 0f, snip * -12f * directionSign);
-                    float s = 1f + env * 0.06f;
-                    target.localScale = new Vector3(s, s, 1f);
+                    // Snap back to ready stance
+                    float p = Mathf.SmoothStep(0f, 1f, (t - 0.78f) / 0.22f);
+                    float dashX = action == ActionType.Rock ? 52f : action == ActionType.Scissors ? 62f : 44f;
+                    float dashY = action == ActionType.Rock ? 28f : 20f;
+                    target.localPosition = Vector3.Lerp(Offset(dashX * directionSign, dashY), basePos, p);
+                    target.localRotation = Quaternion.Slerp(Quaternion.Euler(0f, 0f, -8f * directionSign), Quaternion.identity, p);
+                    target.localScale = Vector3.Lerp(new Vector3(1.08f, 1.08f, 1f), Vector3.one, p);
                 }
 
                 yield return null;
@@ -902,11 +1005,19 @@ namespace RPSClash.World
             character.ResetMotion();
         }
 
-        private static IEnumerator HitShakeAndFlashRoutine(CharacterView character, float magnitude, float duration)
+        private static IEnumerator HitShakeAndFlashRoutine(CharacterView character, float magnitude, float duration, float knockbackSign = 1f)
         {
             Transform target = character.Root;
             Vector3 basePos = character.BasePosition;
             Color originalColor = character.Tint;
+            Color[] bizarreFlash =
+            {
+                Color.white,
+                new Color(1f, 0.16f, 0.78f, 1f),
+                new Color(0.20f, 0.95f, 1f, 1f),
+                new Color(1f, 0.25f, 0.25f, 1f)
+            };
+
             float elapsed = 0f;
             while (elapsed < duration)
             {
@@ -915,12 +1026,17 @@ namespace RPSClash.World
                 float damper = 1f - progress;
 
                 Vector2 offset = Random.insideUnitCircle * (magnitude * damper * PixelsToUnits);
-                target.localPosition = basePos + (Vector3)offset;
-                character.Tint = Color.Lerp(new Color(1f, 0.35f, 0.35f, 1f), originalColor, progress);
+                Vector3 recoil = new Vector3(-28f * knockbackSign * damper * PixelsToUnits, -10f * damper * PixelsToUnits, 0f);
+                target.localPosition = basePos + recoil + (Vector3)offset;
+                target.localRotation = Quaternion.Euler(0f, 0f, -18f * knockbackSign * damper + Random.Range(-5f, 5f) * damper);
+                target.localScale = new Vector3(1f + 0.12f * damper, 1f - 0.10f * damper, 1f);
+
+                int idx = (int)(elapsed * 28f) % bizarreFlash.Length;
+                character.Tint = progress < 0.65f ? bizarreFlash[idx] : Color.Lerp(bizarreFlash[3], originalColor, (progress - 0.65f) / 0.35f);
                 yield return null;
             }
 
-            target.localPosition = basePos;
+            character.ResetMotion();
             character.Tint = originalColor;
         }
 
@@ -968,22 +1084,42 @@ namespace RPSClash.World
             Transform target = character.Root;
             Vector3 basePos = character.BasePosition;
             Vector3 delta = new Vector3(pixelDelta.x * PixelsToUnits, pixelDelta.y * PixelsToUnits, 0f);
-            const float halfDuration = 0.12f;
+            float dirSign = Mathf.Sign(pixelDelta.x == 0f ? 1f : pixelDelta.x);
+            const float snapDuration = 0.08f;
+            const float holdDuration = 0.14f;
+            const float returnDuration = 0.14f;
+
             float t = 0f;
-            while (t < halfDuration)
+            while (t < snapDuration)
             {
                 t += Time.deltaTime;
-                target.localPosition = Vector3.Lerp(basePos, basePos + delta, t / halfDuration);
+                float u = Mathf.Clamp01(t / snapDuration);
+                target.localPosition = Vector3.Lerp(basePos, basePos + delta * 1.12f, u);
+                target.localRotation = Quaternion.Euler(0f, 0f, -10f * dirSign * u);
+                target.localScale = Vector3.Lerp(Vector3.one, new Vector3(1.12f, 1.08f, 1f), u);
                 yield return null;
             }
+
             t = 0f;
-            while (t < halfDuration)
+            while (t < holdDuration)
             {
                 t += Time.deltaTime;
-                target.localPosition = Vector3.Lerp(basePos + delta, basePos, t / halfDuration);
+                Vector2 tremor = Random.insideUnitCircle * (5f * PixelsToUnits);
+                target.localPosition = basePos + delta + (Vector3)tremor;
                 yield return null;
             }
-            target.localPosition = basePos;
+
+            t = 0f;
+            while (t < returnDuration)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / returnDuration));
+                target.localPosition = Vector3.Lerp(basePos + delta, basePos, u);
+                target.localRotation = Quaternion.Slerp(Quaternion.Euler(0f, 0f, -10f * dirSign), Quaternion.identity, u);
+                target.localScale = Vector3.Lerp(new Vector3(1.12f, 1.08f, 1f), Vector3.one, u);
+                yield return null;
+            }
+            character.ResetMotion();
         }
 
         private static void TryTriggerAnimator(CharacterView character, string triggerName)

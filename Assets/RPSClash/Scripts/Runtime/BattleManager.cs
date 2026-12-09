@@ -31,12 +31,14 @@ namespace RPSClash.Runtime
     public readonly struct RoundResolution
     {
         public readonly MatchOutcome Outcome;
+        public readonly MatchOutcome RawOutcome;
         public readonly bool WasFromClash;
         public readonly string Summary;
 
-        public RoundResolution(MatchOutcome outcome, bool wasFromClash, string summary)
+        public RoundResolution(MatchOutcome outcome, bool wasFromClash, string summary, MatchOutcome? rawOutcome = null)
         {
             Outcome = outcome;
+            RawOutcome = rawOutcome ?? outcome;
             WasFromClash = wasFromClash;
             Summary = summary;
         }
@@ -106,8 +108,9 @@ namespace RPSClash.Runtime
             _channels.onAttackResolvedChannel?.Raise(attack.PlayerAction, attack.AiAction, outcome);
 
             OpponentProfileSO opponent = _stage.CurrentOpponent;
+            string opponentName = opponent != null ? opponent.opponentName : "Enemy";
             LastResolutionLog =
-                $"R{_tournament.CurrentMatch.RoundNumber}: Player {attack.PlayerAction} Lv.{attack.PlayerLevel} vs {opponent.opponentName} {attack.AiAction} Lv.{attack.AiLevel} {(attack.IsReversed ? "[REV] " : string.Empty)}-> {outcome}";
+                $"R{_tournament.CurrentMatch.RoundNumber}: Player {attack.PlayerAction} Lv.{attack.PlayerLevel} vs {opponentName} {attack.AiAction} Lv.{attack.AiLevel} {(attack.IsReversed ? "[REV] " : string.Empty)}-> {outcome}";
 
             _channels.onAttackRevealChannel?.Raise(new AttackRevealPayload(
                 attack.PlayerAction,
@@ -115,9 +118,11 @@ namespace RPSClash.Runtime
                 attack.AiAction,
                 attack.AiLevel,
                 outcome,
-                opponent.opponentName,
+                opponentName,
                 attack.IsReversed,
-                _actionVisualSet));
+                _actionVisualSet,
+                _cards.Effects.PlayerGuardActive,
+                _cards.Effects.LockedEnemyAction));
 
             RaiseReaction(ReactionCinematicPhase.SemanticAction, attack, outcome, false, _balance.semanticActionReactionDuration);
             await Awaitable.WaitForSecondsAsync(_balance.semanticActionReactionDuration, ct);
@@ -160,7 +165,7 @@ namespace RPSClash.Runtime
             // Restore HP bars & command dock before the HP damage readout.
             await SetHudVisibleAsync(true, ct);
 
-            return new RoundResolution(effectiveOutcome, wasFromClash: false, BuildRoundLogText(attack, effectiveOutcome));
+            return new RoundResolution(effectiveOutcome, wasFromClash: false, BuildRoundLogText(attack, effectiveOutcome), rawOutcome: outcome);
         }
 
         private async Awaitable<RoundResolution> PlayClashAsync(RoundAttack attack, CancellationToken ct)
@@ -198,6 +203,7 @@ namespace RPSClash.Runtime
             {
                 _cards.Effects.PlayerGuardActive = false;
                 _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Clash loss negated!";
+                _host.PublishIntelBanner();
             }
 
             bool reversed = _cards.Effects.IsReversed;
@@ -232,7 +238,7 @@ namespace RPSClash.Runtime
             // Restore HP bars & command dock before the HP damage readout.
             await SetHudVisibleAsync(true, ct);
 
-            return new RoundResolution(effectiveOutcome, wasFromClash: true, summary);
+            return new RoundResolution(effectiveOutcome, wasFromClash: true, summary, rawOutcome: finished.Outcome);
         }
 
         private async Awaitable SetHudVisibleAsync(bool visible, CancellationToken ct)
@@ -262,29 +268,40 @@ namespace RPSClash.Runtime
                 effectivePlayerMods,
                 effectiveAiMods));
 
-            int aiRaw = _ai.GenerateSimulatedRawInputs(
-                _stage.CurrentOpponent.rawClashInputsMin,
-                _stage.CurrentOpponent.rawClashInputsMax,
-                _rng);
+            OpponentProfileSO opponent = _stage.CurrentOpponent;
+            int minRaw = opponent != null ? opponent.rawClashInputsMin : 10;
+            int maxRaw = opponent != null ? opponent.rawClashInputsMax : 16;
+            int aiRaw = _ai.GenerateSimulatedRawInputs(minRaw, maxRaw, _rng);
+
+            if (_channels.onClashFinishedChannel == null)
+            {
+                Debug.LogError("[RPS Clash] Missing onClashFinishedChannel; aborting Clash duel safely.");
+                return default;
+            }
 
             var finished = new AwaitableCompletionSource<ClashFinishedPayload>();
             UnityAction<ClashFinishedPayload> onFinished = payload => finished.TrySetResult(payload);
             UnityAction<ClashUpdateData> onTick = HandleCountdownTick;
             _channels.onClashFinishedChannel.OnEventRaised.AddListener(onFinished);
-            _channels.onClashUpdatedChannel.OnEventRaised.AddListener(onTick);
+            _channels.onClashUpdatedChannel?.OnEventRaised.AddListener(onTick);
 
             try
             {
                 using (ct.Register(() => finished.TrySetCanceled()))
                 {
-                    _clash.BeginClash(_balance.clashDuration, effectivePlayerMods, effectiveAiMods, aiRaw, _rng);
+                    AIDifficulty aiDifficulty = opponent != null ? opponent.difficulty : AIDifficulty.Easy;
+                    _clash.BeginClash(_balance.clashDuration, effectivePlayerMods, effectiveAiMods, aiRaw, _rng, aiDifficulty);
                     return await finished.Awaitable;
                 }
             }
             finally
             {
-                _channels.onClashFinishedChannel.OnEventRaised.RemoveListener(onFinished);
-                _channels.onClashUpdatedChannel.OnEventRaised.RemoveListener(onTick);
+                _channels.onClashFinishedChannel?.OnEventRaised.RemoveListener(onFinished);
+                _channels.onClashUpdatedChannel?.OnEventRaised.RemoveListener(onTick);
+                if (_clash != null && _clash.IsActive)
+                {
+                    _clash.StopAndReset();
+                }
             }
         }
 
@@ -322,10 +339,13 @@ namespace RPSClash.Runtime
 
         private string BuildRoundLogText(RoundAttack attack, MatchOutcome outcome)
         {
-            string foe = _stage.CurrentOpponent.opponentName;
-            return outcome == MatchOutcome.PlayerWin
-                ? $"{attack.PlayerAction} defeated {foe}'s {attack.AiAction}!"
-                : $"{foe}'s {attack.AiAction} countered your {attack.PlayerAction}!";
+            string foe = _stage.CurrentOpponent != null ? _stage.CurrentOpponent.opponentName : "Enemy";
+            return outcome switch
+            {
+                MatchOutcome.PlayerWin => $"{attack.PlayerAction} defeated {foe}'s {attack.AiAction}!",
+                MatchOutcome.AIWin => $"{foe}'s {attack.AiAction} countered your {attack.PlayerAction}!",
+                _ => $"DRAW! {attack.PlayerAction} neutralized {foe}'s {attack.AiAction}."
+            };
         }
     }
 }

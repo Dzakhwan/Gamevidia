@@ -1,3 +1,4 @@
+using System.Collections;
 using RPSClash.Data;
 using RPSClash.Domain.Models;
 using RPSClash.Events;
@@ -38,12 +39,16 @@ namespace RPSClash.UI
         [SerializeField] private Image paperIconImage;
         [SerializeField] private Image scissorsIconImage;
 
+        private Coroutine _popRoutine;
+        private bool _jojoStyled;
+
         public bool IsOpen => visualRoot != null && visualRoot.activeSelf;
 
         private void Awake()
         {
             WireButtons();
             ApplyActionIcons();
+            ApplyJojoStyle();
             Hide();
         }
 
@@ -60,6 +65,7 @@ namespace RPSClash.UI
         public void Show(string title)
         {
             ApplyActionIcons();
+            ApplyJojoStyle();
             if (titleText != null)
             {
                 titleText.text = string.IsNullOrEmpty(title) ? DefaultTitle : title;
@@ -69,10 +75,21 @@ namespace RPSClash.UI
             {
                 visualRoot.SetActive(true);
             }
+
+            if (_popRoutine != null) StopCoroutine(_popRoutine);
+            if (gameObject.activeInHierarchy)
+            {
+                _popRoutine = StartCoroutine(PopInRoutine());
+            }
         }
 
         public void Hide()
         {
+            if (_popRoutine != null)
+            {
+                StopCoroutine(_popRoutine);
+                _popRoutine = null;
+            }
             if (visualRoot != null)
             {
                 visualRoot.SetActive(false);
@@ -163,6 +180,82 @@ namespace RPSClash.UI
             iconImg.preserveAspect = true;
             iconImg.color = Color.white;
             iconImg.gameObject.SetActive(sprite != null);
+        }
+
+        private void ApplyJojoStyle()
+        {
+            if (_jojoStyled) return;
+            _jojoStyled = true;
+
+            Transform panelTr = visualRoot != null ? visualRoot.transform.Find("ChoicePanel") : null;
+            if (panelTr != null)
+            {
+                Image panelBg = panelTr.GetComponent<Image>();
+                if (panelBg != null)
+                {
+                    Sprite royalBlue = UiFontHelper.GetRoyalBluePanelSprite();
+                    panelBg.sprite = royalBlue;
+                    panelBg.type = royalBlue != null && royalBlue.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    panelBg.color = Color.white;
+                }
+                panelTr.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            }
+
+            if (titleText != null)
+            {
+                titleText.fontStyle = FontStyle.BoldAndItalic;
+                titleText.color = new Color(1f, 0.88f, 0.22f, 1f);
+                EnsureTextFx(titleText, new Color(0.05f, 0.04f, 0.08f, 1f));
+            }
+
+            StyleButton(rockButton, new Color(0.92f, 0.26f, 0.24f, 1f));
+            StyleButton(paperButton, new Color(0.14f, 0.54f, 0.94f, 1f));
+            StyleButton(scissorsButton, new Color(0.98f, 0.68f, 0.14f, 1f));
+            StyleButton(cancelButton, new Color(0.96f, 0.30f, 0.62f, 1f));
+        }
+
+        private static void StyleButton(Button btn, Color bgColor)
+        {
+            UiFontHelper.StyleMainMenuButton(btn, bgColor);
+        }
+
+        private static void EnsureTextFx(Text txt, Color shadowColor)
+        {
+            if (txt == null) return;
+            var ol = txt.GetComponent<Outline>() ?? txt.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0.04f, 0.02f, 0.06f, 1f);
+            ol.effectDistance = new Vector2(2.5f, -2.5f);
+            Shadow sh = null;
+            foreach (Shadow s in txt.GetComponents<Shadow>())
+            {
+                if (!(s is Outline)) { sh = s; break; }
+            }
+            if (sh == null) sh = txt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = shadowColor;
+            sh.effectDistance = new Vector2(4f, -3f);
+        }
+
+        private IEnumerator PopInRoutine()
+        {
+            Transform panelTr = visualRoot != null ? visualRoot.transform.Find("ChoicePanel") : null;
+            if (panelTr == null) yield break;
+
+            const float dur = 0.16f;
+            float elapsed = 0f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(elapsed / dur);
+                float ease = 1f - Mathf.Pow(1f - u, 3f);
+                float s = Mathf.Lerp(1.24f, 1f, ease);
+                panelTr.localScale = new Vector3(s, s, 1f);
+                panelTr.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-6f, -1.5f, ease));
+                yield return null;
+            }
+
+            panelTr.localScale = Vector3.one;
+            panelTr.localRotation = Quaternion.Euler(0f, 0f, -1.5f);
+            _popRoutine = null;
         }
     }
 }

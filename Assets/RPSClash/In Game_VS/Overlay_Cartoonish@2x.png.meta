@@ -1,0 +1,1885 @@
+fileFormatVersion: 2
+guid: 409c2c22902dd3848942a9720aeb95be
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2915189449845582193
+    second: Overlay_Cartoonish@2x_0
+  - first:
+      213: 7129795415631418616
+    second: Overlay_Cartoonish@2x_1
+  - first:
+      213: -6409085654161139399
+    second: Overlay_Cartoonish@2x_2
+  - first:
+      213: 3935923307782848312
+    second: Overlay_Cartoonish@2x_3
+  - first:
+      213: 6693304236705506810
+    second: Overlay_Cartoonish@2x_4
+  - first:
+      213: -5886209199487801497
+    second: Overlay_Cartoonish@2x_5
+  - first:
+      213: 1744688629241164153
+    second: Overlay_Cartoonish@2x_6
+  - first:
+      213: -6302204407246021375
+    second: Overlay_Cartoonish@2x_7
+  - first:
+      213: -8022332155823984495
+    second: Overlay_Cartoonish@2x_8
+  - first:
+      213: -5824349622478286961
+    second: Overlay_Cartoonish@2x_9
+  - first:
+      213: -6690213813030803360
+    second: Overlay_Cartoonish@2x_10
+  - first:
+      213: -5013442963034982230
+    second: Overlay_Cartoonish@2x_11
+  - first:
+      213: -3099335393138616598
+    second: Overlay_Cartoonish@2x_12
+  - first:
+      213: -3293876799445819259
+    second: Overlay_Cartoonish@2x_13
+  - first:
+      213: -6719848846765540958
+    second: Overlay_Cartoonish@2x_14
+  - first:
+      213: 8974304475038724111
+    second: Overlay_Cartoonish@2x_15
+  - first:
+      213: -4228290200161578586
+    second: Overlay_Cartoonish@2x_16
+  - first:
+      213: 8305223665888596946
+    second: Overlay_Cartoonish@2x_17
+  - first:
+      213: 6074893614892010614
+    second: Overlay_Cartoonish@2x_18
+  - first:
+      213: 5973018432418335644
+    second: Overlay_Cartoonish@2x_19
+  - first:
+      213: -6454598748254540117
+    second: Overlay_Cartoonish@2x_20
+  - first:
+      213: 8543869020758207358
+    second: Overlay_Cartoonish@2x_21
+  - first:
+      213: -4868399214145581176
+    second: Overlay_Cartoonish@2x_22
+  - first:
+      213: 6107032259889866159
+    second: Overlay_Cartoonish@2x_23
+  - first:
+      213: 1180934664209165989
+    second: Overlay_Cartoonish@2x_24
+  - first:
+      213: 7454966628070513240
+    second: Overlay_Cartoonish@2x_25
+  - first:
+      213: 5560405742707668842
+    second: Overlay_Cartoonish@2x_26
+  - first:
+      213: 440684144408045548
+    second: Overlay_Cartoonish@2x_27
+  - first:
+      213: -2352336847294413749
+    second: Overlay_Cartoonish@2x_28
+  - first:
+      213: 5996457109972701824
+    second: Overlay_Cartoonish@2x_29
+  - first:
+      213: 2991740672860261440
+    second: Overlay_Cartoonish@2x_30
+  - first:
+      213: -7555967901881620599
+    second: Overlay_Cartoonish@2x_31
+  - first:
+      213: 1925289437385516900
+    second: Overlay_Cartoonish@2x_32
+  - first:
+      213: -8129568462394038003
+    second: Overlay_Cartoonish@2x_33
+  - first:
+      213: 3153173322461242191
+    second: Overlay_Cartoonish@2x_34
+  - first:
+      213: -4079432299666914549
+    second: Overlay_Cartoonish@2x_35
+  - first:
+      213: 4719985066880562355
+    second: Overlay_Cartoonish@2x_36
+  - first:
+      213: -3003591418805802509
+    second: Overlay_Cartoonish@2x_37
+  - first:
+      213: -8720327396006889064
+    second: Overlay_Cartoonish@2x_38
+  - first:
+      213: 3455949008269530784
+    second: Overlay_Cartoonish@2x_39
+  - first:
+      213: 7268245782168676988
+    second: Overlay_Cartoonish@2x_40
+  - first:
+      213: -1631524225371942596
+    second: Overlay_Cartoonish@2x_41
+  - first:
+      213: -5741998951443430288
+    second: Overlay_Cartoonish@2x_42
+  - first:
+      213: -4655107467157930324
+    second: Overlay_Cartoonish@2x_43
+  - first:
+      213: 3730126596120367447
+    second: Overlay_Cartoonish@2x_44
+  - first:
+      213: 7624355529542205798
+    second: Overlay_Cartoonish@2x_45
+  - first:
+      213: 467090458336814234
+    second: Overlay_Cartoonish@2x_46
+  - first:
+      213: -8183132872052072821
+    second: Overlay_Cartoonish@2x_47
+  - first:
+      213: -8057518695952375489
+    second: Overlay_Cartoonish@2x_48
+  - first:
+      213: -1844619772921026874
+    second: Overlay_Cartoonish@2x_49
+  - first:
+      213: 8592279255960968755
+    second: Overlay_Cartoonish@2x_50
+  - first:
+      213: -2058245374582134762
+    second: Overlay_Cartoonish@2x_51
+  - first:
+      213: -7539139507889524485
+    second: Overlay_Cartoonish@2x_52
+  - first:
+      213: -4191385841895990407
+    second: Overlay_Cartoonish@2x_53
+  - first:
+      213: -7485224645246990433
+    second: Overlay_Cartoonish@2x_54
+  - first:
+      213: 5701610253896481831
+    second: Overlay_Cartoonish@2x_55
+  - first:
+      213: -869952229856021443
+    second: Overlay_Cartoonish@2x_56
+  - first:
+      213: 4705246126666481771
+    second: Overlay_Cartoonish@2x_57
+  - first:
+      213: 169559625535108207
+    second: Overlay_Cartoonish@2x_58
+  - first:
+      213: 961554465588733121
+    second: Overlay_Cartoonish@2x_59
+  - first:
+      213: -1852155553978250914
+    second: Overlay_Cartoonish@2x_60
+  - first:
+      213: 2618462096314718816
+    second: Overlay_Cartoonish@2x_61
+  - first:
+      213: 3488857741059819214
+    second: Overlay_Cartoonish@2x_62
+  - first:
+      213: 3136915426095289991
+    second: Overlay_Cartoonish@2x_63
+  - first:
+      213: 9091507374021348803
+    second: Overlay_Cartoonish@2x_64
+  - first:
+      213: -3312967142189741490
+    second: Overlay_Cartoonish@2x_65
+  - first:
+      213: -5259392542659707191
+    second: Overlay_Cartoonish@2x_66
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1479
+        width: 1123
+        height: 722
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f86dcf404aa2b87d0800000000000000
+      internalID: -2915189449845582193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_1
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 1484
+        width: 1013
+        height: 717
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f45bedb72f12f260800000000000000
+      internalID: 7129795415631418616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_2
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 1483
+        width: 777
+        height: 718
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9395ca8ed8a5e07a0800000000000000
+      internalID: -6409085654161139399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_3
+      rect:
+        serializedVersion: 2
+        x: 830
+        y: 1475
+        width: 686
+        height: 726
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83fb39f15653f9630800000000000000
+      internalID: 3935923307782848312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_4
+      rect:
+        serializedVersion: 2
+        x: 1164
+        y: 1658
+        width: 355
+        height: 543
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af5e27a9db463ec50800000000000000
+      internalID: 6693304236705506810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_5
+      rect:
+        serializedVersion: 2
+        x: 1330
+        y: 1543
+        width: 343
+        height: 658
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 767a4e66bebff4ea0800000000000000
+      internalID: -5886209199487801497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_6
+      rect:
+        serializedVersion: 2
+        x: 1645
+        y: 1836
+        width: 79
+        height: 365
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97135958011663810800000000000000
+      internalID: 1744688629241164153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_7
+      rect:
+        serializedVersion: 2
+        x: 1676
+        y: 1730
+        width: 86
+        height: 471
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10d133c6b721a88a0800000000000000
+      internalID: -6302204407246021375
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_8
+      rect:
+        serializedVersion: 2
+        x: 1764
+        y: 1683
+        width: 69
+        height: 518
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 190faed8863faa090800000000000000
+      internalID: -8022332155823984495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_9
+      rect:
+        serializedVersion: 2
+        x: 1885
+        y: 1593
+        width: 96
+        height: 608
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8f408880e0cb2fa0800000000000000
+      internalID: -5824349622478286961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_10
+      rect:
+        serializedVersion: 2
+        x: 1948
+        y: 1588
+        width: 122
+        height: 613
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06823eabbf59723a0800000000000000
+      internalID: -6690213813030803360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_11
+      rect:
+        serializedVersion: 2
+        x: 1987
+        y: 1564
+        width: 189
+        height: 637
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa83e9eff2cac6ab0800000000000000
+      internalID: -5013442963034982230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_12
+      rect:
+        serializedVersion: 2
+        x: 2061
+        y: 1619
+        width: 234
+        height: 582
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae65d2481e2fcf4d0800000000000000
+      internalID: -3099335393138616598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_13
+      rect:
+        serializedVersion: 2
+        x: 2199
+        y: 1609
+        width: 420
+        height: 592
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 580a12ba08cc942d0800000000000000
+      internalID: -3293876799445819259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_14
+      rect:
+        serializedVersion: 2
+        x: 2298
+        y: 1651
+        width: 440
+        height: 550
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a9b830c31d4eb2a0800000000000000
+      internalID: -6719848846765540958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_15
+      rect:
+        serializedVersion: 2
+        x: 2317
+        y: 1474
+        width: 917
+        height: 727
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f00b1e44f522b8c70800000000000000
+      internalID: 8974304475038724111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_16
+      rect:
+        serializedVersion: 2
+        x: 2463
+        y: 1482
+        width: 1150
+        height: 719
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a19a1427781255c0800000000000000
+      internalID: -4228290200161578586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_17
+      rect:
+        serializedVersion: 2
+        x: 2493
+        y: 1315
+        width: 1358
+        height: 544
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d31571dbe4124370800000000000000
+      internalID: 8305223665888596946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_18
+      rect:
+        serializedVersion: 2
+        x: 2627
+        y: 1389
+        width: 1224
+        height: 523
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67c4deb7e8b5e4450800000000000000
+      internalID: 6074893614892010614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_19
+      rect:
+        serializedVersion: 2
+        x: 2705
+        y: 1525
+        width: 1146
+        height: 635
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9bc72d2e9c64e250800000000000000
+      internalID: 5973018432418335644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_20
+      rect:
+        serializedVersion: 2
+        x: 2832
+        y: 1635
+        width: 1019
+        height: 566
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bae6b9ae2a8ac66a0800000000000000
+      internalID: -6454598748254540117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_21
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1297
+        width: 1182
+        height: 427
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7be1c56b9be19670800000000000000
+      internalID: 8543869020758207358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_22
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1273
+        width: 437
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88fcf0865b8ff6cb0800000000000000
+      internalID: -4868399214145581176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1244
+        width: 523
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa52692eb7980c450800000000000000
+      internalID: 6107032259889866159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_24
+      rect:
+        serializedVersion: 2
+        x: 2549
+        y: 1204
+        width: 1302
+        height: 308
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5aee12bf1d5836010800000000000000
+      internalID: 1180934664209165989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_25
+      rect:
+        serializedVersion: 2
+        x: 2649
+        y: 1300
+        width: 1202
+        height: 380
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85ad88e66ac557760800000000000000
+      internalID: 7454966628070513240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_26
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1184
+        width: 786
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a67f12d00978a2d40800000000000000
+      internalID: 5560405742707668842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_27
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1114
+        width: 1256
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce7a69df4ef9d1600800000000000000
+      internalID: 440684144408045548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_28
+      rect:
+        serializedVersion: 2
+        x: 2661
+        y: 1136
+        width: 1190
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4444f0c912da5fd0800000000000000
+      internalID: -2352336847294413749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_29
+      rect:
+        serializedVersion: 2
+        x: 2837
+        y: 1126
+        width: 1014
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 082d9ce88f1b73350800000000000000
+      internalID: 5996457109972701824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_30
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1092
+        width: 1126
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04c8ce18a4cc48920800000000000000
+      internalID: 2991740672860261440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_31
+      rect:
+        serializedVersion: 2
+        x: 2445
+        y: 1057
+        width: 1406
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 987a71af93fc32790800000000000000
+      internalID: -7555967901881620599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1001
+        width: 790
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 467ec2dea8008ba10800000000000000
+      internalID: 1925289437385516900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_33
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 964
+        width: 580
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d09e8c54e88fd2f80800000000000000
+      internalID: -8129568462394038003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_34
+      rect:
+        serializedVersion: 2
+        x: 2537
+        y: 786
+        width: 1314
+        height: 218
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f436a883e6252cb20800000000000000
+      internalID: 3153173322461242191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_35
+      rect:
+        serializedVersion: 2
+        x: 2620
+        y: 1003
+        width: 1231
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b03491defe1f267c0800000000000000
+      internalID: -4079432299666914549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_36
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 808
+        width: 1277
+        height: 194
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b470982961c08140800000000000000
+      internalID: 4719985066880562355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_37
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 715
+        width: 926
+        height: 198
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f92bafa4891156d0800000000000000
+      internalID: -3003591418805802509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_38
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 653
+        width: 995
+        height: 250
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 899f6e38f6c2bf680800000000000000
+      internalID: -8720327396006889064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_39
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 612
+        width: 1106
+        height: 287
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a6d4c7005ff5ff20800000000000000
+      internalID: 3455949008269530784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_40
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 345
+        width: 1290
+        height: 519
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7a2562b70ffdd460800000000000000
+      internalID: 7268245782168676988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_41
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 136
+        width: 1323
+        height: 692
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c31d2487c59ab59e0800000000000000
+      internalID: -1631524225371942596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_42
+      rect:
+        serializedVersion: 2
+        x: 2477
+        y: 529
+        width: 1374
+        height: 388
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0748c8640625050b0800000000000000
+      internalID: -5741998951443430288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_43
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 93
+        width: 637
+        height: 348
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cae78c42c6cb56fb0800000000000000
+      internalID: -4655107467157930324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_44
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 0
+        width: 1103
+        height: 656
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 751ddf8406214c330800000000000000
+      internalID: 3730126596120367447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_45
+      rect:
+        serializedVersion: 2
+        x: 217
+        y: 0
+        width: 1126
+        height: 727
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66106a365f62fc960800000000000000
+      internalID: 7624355529542205798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_46
+      rect:
+        serializedVersion: 2
+        x: 641
+        y: 0
+        width: 715
+        height: 622
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a94e32f0c407b7600800000000000000
+      internalID: 467090458336814234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_47
+      rect:
+        serializedVersion: 2
+        x: 819
+        y: 0
+        width: 601
+        height: 611
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8e938b420caf6e80800000000000000
+      internalID: -8183132872052072821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_48
+      rect:
+        serializedVersion: 2
+        x: 1194
+        y: 0
+        width: 404
+        height: 639
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f31a0b4cf61fd2090800000000000000
+      internalID: -8057518695952375489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_49
+      rect:
+        serializedVersion: 2
+        x: 1330
+        y: 0
+        width: 290
+        height: 555
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c66169f6189666e0800000000000000
+      internalID: -1844619772921026874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_50
+      rect:
+        serializedVersion: 2
+        x: 1610
+        y: 0
+        width: 126
+        height: 504
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33ed28e9578ed3770800000000000000
+      internalID: 8592279255960968755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_51
+      rect:
+        serializedVersion: 2
+        x: 1637
+        y: 0
+        width: 106
+        height: 466
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 618e073acb4af63e0800000000000000
+      internalID: -2058245374582134762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_52
+      rect:
+        serializedVersion: 2
+        x: 1813
+        y: 0
+        width: 29
+        height: 408
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf0b128cf889f5790800000000000000
+      internalID: -7539139507889524485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_53
+      rect:
+        serializedVersion: 2
+        x: 2035
+        y: 0
+        width: 215
+        height: 486
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97b1031a8c435d5c0800000000000000
+      internalID: -4191385841895990407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_54
+      rect:
+        serializedVersion: 2
+        x: 2072
+        y: 0
+        width: 244
+        height: 558
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f97cd04f7d32f1890800000000000000
+      internalID: -7485224645246990433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_55
+      rect:
+        serializedVersion: 2
+        x: 2162
+        y: 0
+        width: 511
+        height: 665
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72c79374150302f40800000000000000
+      internalID: 5701610253896481831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_56
+      rect:
+        serializedVersion: 2
+        x: 2419
+        y: 0
+        width: 619
+        height: 557
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d347fdf5e0f4de3f0800000000000000
+      internalID: -869952229856021443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_57
+      rect:
+        serializedVersion: 2
+        x: 2497
+        y: 79
+        width: 1354
+        height: 692
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b600db83c646c4140800000000000000
+      internalID: 4705246126666481771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_58
+      rect:
+        serializedVersion: 2
+        x: 2602
+        y: 19
+        width: 1249
+        height: 677
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f64b440c4956a5200800000000000000
+      internalID: 169559625535108207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_59
+      rect:
+        serializedVersion: 2
+        x: 2629
+        y: 340
+        width: 1222
+        height: 465
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c46b9121b0285d00800000000000000
+      internalID: 961554465588733121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_60
+      rect:
+        serializedVersion: 2
+        x: 2654
+        y: 0
+        width: 578
+        height: 442
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e590c583652db46e0800000000000000
+      internalID: -1852155553978250914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_61
+      rect:
+        serializedVersion: 2
+        x: 2740
+        y: 0
+        width: 562
+        height: 411
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06ad9a44765a65420800000000000000
+      internalID: 2618462096314718816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_62
+      rect:
+        serializedVersion: 2
+        x: 2863
+        y: 0
+        width: 734
+        height: 446
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec60eb771a9ea6030800000000000000
+      internalID: 3488857741059819214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_63
+      rect:
+        serializedVersion: 2
+        x: 1738
+        y: 0
+        width: 16
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7865adeb5ff888b20800000000000000
+      internalID: 3136915426095289991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_64
+      rect:
+        serializedVersion: 2
+        x: 1750
+        y: 0
+        width: 51
+        height: 335
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3cd036da9c58b2e70800000000000000
+      internalID: 9091507374021348803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_65
+      rect:
+        serializedVersion: 2
+        x: 1844
+        y: 0
+        width: 16
+        height: 286
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4a4d31efe9f502d0800000000000000
+      internalID: -3312967142189741490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Cartoonish@2x_66
+      rect:
+        serializedVersion: 2
+        x: 1913
+        y: 0
+        width: 12
+        height: 113
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cefd601952e207b0800000000000000
+      internalID: -5259392542659707191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Overlay_Cartoonish@2x_0: -2915189449845582193
+      Overlay_Cartoonish@2x_1: 7129795415631418616
+      Overlay_Cartoonish@2x_10: -6690213813030803360
+      Overlay_Cartoonish@2x_11: -5013442963034982230
+      Overlay_Cartoonish@2x_12: -3099335393138616598
+      Overlay_Cartoonish@2x_13: -3293876799445819259
+      Overlay_Cartoonish@2x_14: -6719848846765540958
+      Overlay_Cartoonish@2x_15: 8974304475038724111
+      Overlay_Cartoonish@2x_16: -4228290200161578586
+      Overlay_Cartoonish@2x_17: 8305223665888596946
+      Overlay_Cartoonish@2x_18: 6074893614892010614
+      Overlay_Cartoonish@2x_19: 5973018432418335644
+      Overlay_Cartoonish@2x_2: -6409085654161139399
+      Overlay_Cartoonish@2x_20: -6454598748254540117
+      Overlay_Cartoonish@2x_21: 8543869020758207358
+      Overlay_Cartoonish@2x_22: -4868399214145581176
+      Overlay_Cartoonish@2x_23: 6107032259889866159
+      Overlay_Cartoonish@2x_24: 1180934664209165989
+      Overlay_Cartoonish@2x_25: 7454966628070513240
+      Overlay_Cartoonish@2x_26: 5560405742707668842
+      Overlay_Cartoonish@2x_27: 440684144408045548
+      Overlay_Cartoonish@2x_28: -2352336847294413749
+      Overlay_Cartoonish@2x_29: 5996457109972701824
+      Overlay_Cartoonish@2x_3: 3935923307782848312
+      Overlay_Cartoonish@2x_30: 2991740672860261440
+      Overlay_Cartoonish@2x_31: -7555967901881620599
+      Overlay_Cartoonish@2x_32: 1925289437385516900
+      Overlay_Cartoonish@2x_33: -8129568462394038003
+      Overlay_Cartoonish@2x_34: 3153173322461242191
+      Overlay_Cartoonish@2x_35: -4079432299666914549
+      Overlay_Cartoonish@2x_36: 4719985066880562355
+      Overlay_Cartoonish@2x_37: -3003591418805802509
+      Overlay_Cartoonish@2x_38: -8720327396006889064
+      Overlay_Cartoonish@2x_39: 3455949008269530784
+      Overlay_Cartoonish@2x_4: 6693304236705506810
+      Overlay_Cartoonish@2x_40: 7268245782168676988
+      Overlay_Cartoonish@2x_41: -1631524225371942596
+      Overlay_Cartoonish@2x_42: -5741998951443430288
+      Overlay_Cartoonish@2x_43: -4655107467157930324
+      Overlay_Cartoonish@2x_44: 3730126596120367447
+      Overlay_Cartoonish@2x_45: 7624355529542205798
+      Overlay_Cartoonish@2x_46: 467090458336814234
+      Overlay_Cartoonish@2x_47: -8183132872052072821
+      Overlay_Cartoonish@2x_48: -8057518695952375489
+      Overlay_Cartoonish@2x_49: -1844619772921026874
+      Overlay_Cartoonish@2x_5: -5886209199487801497
+      Overlay_Cartoonish@2x_50: 8592279255960968755
+      Overlay_Cartoonish@2x_51: -2058245374582134762
+      Overlay_Cartoonish@2x_52: -7539139507889524485
+      Overlay_Cartoonish@2x_53: -4191385841895990407
+      Overlay_Cartoonish@2x_54: -7485224645246990433
+      Overlay_Cartoonish@2x_55: 5701610253896481831
+      Overlay_Cartoonish@2x_56: -869952229856021443
+      Overlay_Cartoonish@2x_57: 4705246126666481771
+      Overlay_Cartoonish@2x_58: 169559625535108207
+      Overlay_Cartoonish@2x_59: 961554465588733121
+      Overlay_Cartoonish@2x_6: 1744688629241164153
+      Overlay_Cartoonish@2x_60: -1852155553978250914
+      Overlay_Cartoonish@2x_61: 2618462096314718816
+      Overlay_Cartoonish@2x_62: 3488857741059819214
+      Overlay_Cartoonish@2x_63: 3136915426095289991
+      Overlay_Cartoonish@2x_64: 9091507374021348803
+      Overlay_Cartoonish@2x_65: -3312967142189741490
+      Overlay_Cartoonish@2x_66: -5259392542659707191
+      Overlay_Cartoonish@2x_7: -6302204407246021375
+      Overlay_Cartoonish@2x_8: -8022332155823984495
+      Overlay_Cartoonish@2x_9: -5824349622478286961
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

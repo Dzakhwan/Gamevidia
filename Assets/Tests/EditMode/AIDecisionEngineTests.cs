@@ -17,7 +17,7 @@ namespace RPSClash.Tests.EditMode
             engine.ObservePlayerAction(ActionType.Rock);
             engine.ObservePlayerAction(ActionType.Rock);
 
-            foreach (AIDifficulty diff in new[] { AIDifficulty.Easy, AIDifficulty.Medium, AIDifficulty.Hard })
+            foreach (AIDifficulty diff in new[] { AIDifficulty.Easy, AIDifficulty.Medium, AIDifficulty.Hard, AIDifficulty.Boss })
             {
                 for (int i = 0; i < 20; i++)
                 {
@@ -173,6 +173,89 @@ namespace RPSClash.Tests.EditMode
                 engineMix.ObserveRoundResult(playerAction, ai, outcome, aiActions.GetLevel(ai) - 1);
             }
             Assert.GreaterOrEqual(paperPicks, 14);
+        }
+
+        [Test]
+        public void ClashAiSimulator_EasyNeverTriggersCounterSurgesAgainstLeadingPlayer()
+        {
+            var sim = new ClashAiSimulator();
+            var rng = new SystemRandomProvider(42);
+            sim.Begin(AIDifficulty.Easy, durationSeconds: 5f, baseTargetInputs: 12, maxValidInputs: 0, rng);
+
+            int total = RunSimulation(sim, duration: 5f, playerScoreProvider: _ => 50, rng);
+
+            Assert.AreEqual(12, total);
+            Assert.IsFalse(sim.IsCounterBursting);
+        }
+
+        [Test]
+        public void ClashAiSimulator_MediumOpensFastAndFiresMildSurgeWhenBehind()
+        {
+            var sim = new ClashAiSimulator();
+            var rng = new SystemRandomProvider(42);
+            sim.Begin(AIDifficulty.Medium, durationSeconds: 5f, baseTargetInputs: 18, maxValidInputs: 0, rng);
+
+            int openingTaps = RunSimulationRange(sim, startTime: 0f, endTime: 1.0f, playerScoreProvider: _ => 5, rng);
+            int restTaps = RunSimulationRange(sim, startTime: 1.0f, endTime: 5.0f, playerScoreProvider: _ => 45, rng);
+            int total = openingTaps + restTaps;
+
+            Assert.GreaterOrEqual(openingTaps, 4, "Medium should pressure early with its opening flurry.");
+            Assert.Greater(total, 18);
+            Assert.LessOrEqual(total, 20);
+        }
+
+        [Test]
+        public void ClashAiSimulator_HardCounterSurgesOnlyWhenTrailing()
+        {
+            var trailingSim = new ClashAiSimulator();
+            trailingSim.Begin(AIDifficulty.Hard, durationSeconds: 5f, baseTargetInputs: 22, maxValidInputs: 0, new SystemRandomProvider(7));
+            int trailingTotal = RunSimulation(trailingSim, duration: 5f, playerScoreProvider: t => t >= 1f ? 60 : 0, new SystemRandomProvider(7));
+
+            var leadingSim = new ClashAiSimulator();
+            leadingSim.Begin(AIDifficulty.Hard, durationSeconds: 5f, baseTargetInputs: 22, maxValidInputs: 0, new SystemRandomProvider(7));
+            int leadingTotal = RunSimulation(leadingSim, duration: 5f, playerScoreProvider: _ => 0, new SystemRandomProvider(7));
+
+            Assert.Greater(trailingTotal, 22);
+            Assert.LessOrEqual(trailingTotal, 27);
+            Assert.AreEqual(22, leadingTotal);
+        }
+
+        [Test]
+        public void ClashAiSimulator_BossUnleashesOverdriveAndFinalRushAndRespectsCap()
+        {
+            var bossSim = new ClashAiSimulator();
+            var rng = new SystemRandomProvider(99);
+            bossSim.Begin(AIDifficulty.Boss, durationSeconds: 5f, baseTargetInputs: 26, maxValidInputs: 0, rng);
+
+            int beforeRush = RunSimulationRange(bossSim, 0f, 3.6f, playerScoreProvider: t => t >= 1f ? 80 : 0, rng);
+            int finalRush = RunSimulationRange(bossSim, 3.6f, 5.0f, playerScoreProvider: _ => 80, rng);
+
+            Assert.GreaterOrEqual(finalRush, 6, "Boss Final Rush should pressure aggressively in the closing 1.4s.");
+            Assert.GreaterOrEqual(beforeRush + finalRush, 31);
+            Assert.LessOrEqual(beforeRush + finalRush, 33);
+
+            var cappedSim = new ClashAiSimulator();
+            var capRng = new SystemRandomProvider(99);
+            cappedSim.Begin(AIDifficulty.Boss, durationSeconds: 5f, baseTargetInputs: 26, maxValidInputs: 20, capRng);
+            int cappedTotal = RunSimulation(cappedSim, duration: 5f, playerScoreProvider: _ => 80, capRng);
+            Assert.AreEqual(20, cappedTotal);
+        }
+
+        private static int RunSimulation(ClashAiSimulator sim, float duration, System.Func<float, int> playerScoreProvider, IRandomProvider rng)
+        {
+            return RunSimulationRange(sim, 0f, duration, playerScoreProvider, rng);
+        }
+
+        private static int RunSimulationRange(ClashAiSimulator sim, float startTime, float endTime, System.Func<float, int> playerScoreProvider, IRandomProvider rng)
+        {
+            int total = 0;
+            const float step = 0.016f;
+            for (float t = startTime + step; t <= endTime + 0.0001f; t += step)
+            {
+                float elapsed = System.Math.Min(t, endTime);
+                total += sim.Advance(elapsed, playerScoreProvider(elapsed), sim.EmittedInputs, rng);
+            }
+            return total;
         }
     }
 }
