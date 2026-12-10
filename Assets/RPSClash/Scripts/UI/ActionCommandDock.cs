@@ -435,6 +435,7 @@ namespace RPSClash.UI
                 _hoveredSlotIndex = -1;
             }
 
+            bool hasUnlockedAlternative = HasAlternativeBasicCard(payload.Hand, payload.LockedPlayerAction);
             for (int i = 0; i < cardSlots.Count; i++)
             {
                 CardSlotUI slot = cardSlots[i];
@@ -451,10 +452,20 @@ namespace RPSClash.UI
                 CardInstance card = payload.Hand[i];
                 ApplyCardSlotVisual(slot, i, card, LevelOf(card), payload.ActionVisualSet);
 
-                bool canPlayCard = payload.InputEnabled;
+                bool isLockedByEnemy = hasUnlockedAlternative
+                    && payload.LockedPlayerAction.HasValue
+                    && card.IsBasic
+                    && card.BasicAction == payload.LockedPlayerAction.Value;
+
+                bool canPlayCard = payload.InputEnabled && !isLockedByEnemy;
                 if (canPlayCard && !card.IsBasic && payload.MaxPowerUpsPerRound > 0)
                 {
                     canPlayCard = payload.PowerUpsRemaining > 0;
+                }
+
+                if (isLockedByEnemy && slot.outerCardImage != null)
+                {
+                    slot.outerCardImage.color = new Color(0.45f, 0.36f, 0.48f, 0.82f);
                 }
 
                 if (slot.playButton != null)
@@ -1286,6 +1297,20 @@ namespace RPSClash.UI
                     if (filler.cg != null) filler.cg.alpha = fillerFade;
                 }
             }
+        }
+
+        private static bool HasAlternativeBasicCard(IReadOnlyList<CardInstance> hand, ActionType? lockedAction)
+        {
+            if (hand == null || !lockedAction.HasValue) return false;
+            for (int i = 0; i < hand.Count; i++)
+            {
+                CardInstance c = hand[i];
+                if (c != null && c.IsBasic && c.BasicAction != lockedAction.Value)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private bool IsHighlightCard(int slotIndex)

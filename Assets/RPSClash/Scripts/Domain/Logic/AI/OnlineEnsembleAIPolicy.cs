@@ -125,6 +125,14 @@ namespace RPSClash.Domain.Logic.AI
                     break;
             }
 
+            if (context.EndlessIntensity > 0f && context.Difficulty != AIDifficulty.Easy)
+            {
+                // As Endless progresses, AI exploits learned player habits more aggressively.
+                temperature *= (1.0 - (0.35 * context.EndlessIntensity));
+                qWeight += 0.14 * context.EndlessIntensity;
+                strategyName = $"{strategyName}+Endless";
+            }
+
             Span<double> qValues = stackalloc double[3];
             _qLearning.GetQValues(qValues);
 

@@ -161,6 +161,16 @@ namespace RPSClash.Domain.Logic
 
             if (card.IsBasic)
             {
+                if (Effects.LockedPlayerAction.HasValue && card.BasicAction == Effects.LockedPlayerAction.Value)
+                {
+                    // Only enforce Lockdown if the player still holds at least one other unlocked basic attack card.
+                    int otherMask = PlayerDeck.GetAvailableBasicActionsMask(Effects.LockedPlayerAction);
+                    if (otherMask != 0)
+                    {
+                        return CardPlayResult.Rejected;
+                    }
+                }
+
                 PlayerDeck.PlayCardAt(slotIndex, _rng, refillSlotImmediately: false);
                 _playedThisStage.Add(CardTypeKey.Basic(card.BasicAction));
                 return CardPlayResult.Attack(card.BasicAction);
@@ -246,6 +256,124 @@ namespace RPSClash.Domain.Logic
                 ? EnemyDeck.GetAvailableBasicActionsMask(Effects.LockedEnemyAction)
                 : AIDecisionContext.AllActionsMask;
             CommittedEnemyAction = _chooseEnemyAction(allowedMask, Effects.IsReversed);
+        }
+
+        /// <summary>
+        /// Allows the AI opponent to activate up to one tactical Skill Card at the start of a round,
+        /// scaled by stage progression (Guard, Lockdown, Exchange, or Peek).
+        /// </summary>
+        public PowerUpType? TryExecuteEnemySkillCard(
+            float useChance,
+            ActionType predictedPlayerAction,
+            int enemyRemainingHp,
+            int enemyMaxHp)
+        {
+            if (useChance <= 0f || PlayerDeck == null || EnemyDeck == null)
+            {
+                return null;
+            }
+
+            if (_rng.NextDouble() >= useChance)
+            {
+                return null;
+            }
+
+            bool lowEnemyHp = enemyRemainingHp <= 2 || (enemyMaxHp > 2 && enemyRemainingHp * 2 <= enemyMaxHp);
+            if (lowEnemyHp && _rng.NextDouble() < 0.50)
+            {
+                Effects.EnemyGuardActive = true;
+                Effects.EnemyUsedPowerUpThisRound = PowerUpType.Guard;
+                Effects.LastStatusNote = "ENEMY GUARD ON!";
+                return PowerUpType.Guard;
+            }
+
+            bool canLockdown = PlayerDeck.GetAvailableBasicActionsMask(predictedPlayerAction) != 0
+                && HasActionInHand(PlayerDeck, predictedPlayerAction);
+
+            int roll = _rng.NextInt(0, 4);
+            PowerUpType chosen = roll switch
+            {
+                0 => PowerUpType.Guard,
+                1 => canLockdown ? PowerUpType.Lockdown : PowerUpType.Peek,
+                2 => PowerUpType.Exchange,
+                _ => PowerUpType.Peek
+            };
+
+            switch (chosen)
+            {
+                case PowerUpType.Guard:
+                    Effects.EnemyGuardActive = true;
+                    Effects.EnemyUsedPowerUpThisRound = PowerUpType.Guard;
+                    Effects.LastStatusNote = "ENEMY GUARD ON!";
+                    return PowerUpType.Guard;
+
+                case PowerUpType.Lockdown:
+                    Effects.LockedPlayerAction = predictedPlayerAction;
+                    Effects.EnemyUsedPowerUpThisRound = PowerUpType.Lockdown;
+                    Effects.LastStatusNote = $"ENEMY LOCKDOWN! {predictedPlayerAction.ToString().ToUpperInvariant()} BANNED!";
+                    return PowerUpType.Lockdown;
+
+                case PowerUpType.Exchange:
+                    EnemyDeck.SwapRandomCardWith(PlayerDeck, _rng, basicOnly: true);
+                    EnemyDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
+                    PlayerDeck.DrawToHandSize(_rules.HandSize, _rng, ensurePlayableAttackCard: true);
+                    RevalidateCommittedEnemyAction();
+                    Effects.EnemyUsedPowerUpThisRound = PowerUpType.Exchange;
+                    Effects.LastStatusNote = "ENEMY EXCHANGE! Hand swapped!";
+                    return PowerUpType.Exchange;
+
+                case PowerUpType.Peek:
+                    OverrideEnemyActionFromPeek();
+                    Effects.EnemyUsedPowerUpThisRound = PowerUpType.Peek;
+                    Effects.LastStatusNote = "ENEMY PEEK! Opponent read your hand!";
+                    return PowerUpType.Peek;
+            }
+
+            return null;
+        }
+
+        private static bool HasActionInHand(CardDeckModel deck, ActionType action)
+        {
+            if (deck == null) return false;
+            for (int i = 0; i < deck.Hand.Count; i++)
+            {
+                CardInstance c = deck.Hand[i];
+                if (c != null && c.IsBasic && c.BasicAction == action) return true;
+            }
+            return false;
+        }
+
+        private void OverrideEnemyActionFromPeek()
+        {
+            if (PlayerDeck == null || EnemyDeck == null) return;
+
+            int[] counts = new int[3];
+            for (int i = 0; i < PlayerDeck.Hand.Count; i++)
+            {
+                CardInstance c = PlayerDeck.Hand[i];
+                if (c != null && c.IsBasic) counts[(int)c.BasicAction]++;
+            }
+
+            int bestPlayerIdx = 0;
+            for (int a = 1; a < 3; a++)
+            {
+                if (counts[a] > counts[bestPlayerIdx]) bestPlayerIdx = a;
+            }
+
+            if (counts[bestPlayerIdx] <= 0) return;
+
+            ActionType likelyPlayerMove = (ActionType)bestPlayerIdx;
+            int allowedMask = EnemyDeck.GetAvailableBasicActionsMask(Effects.LockedEnemyAction);
+            for (int a = 0; a < 3; a++)
+            {
+                if ((allowedMask & (1 << a)) == 0) continue;
+                ActionType candidate = (ActionType)a;
+                if (RPSResolver.DoesBeat(candidate, likelyPlayerMove, Effects.IsReversed))
+                {
+                    CommittedEnemyAction = candidate;
+                    return;
+                }
+            }
         }
 
         private void RevalidateCommittedEnemyAction()

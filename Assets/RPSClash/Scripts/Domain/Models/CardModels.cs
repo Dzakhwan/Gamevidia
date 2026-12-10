@@ -110,14 +110,20 @@ namespace RPSClash.Domain.Models
     {
         public bool IsReversed { get; set; }
         public bool PlayerGuardActive { get; set; }
+        public bool EnemyGuardActive { get; set; }
         public ActionType? LockedEnemyAction { get; set; }
+        public ActionType? LockedPlayerAction { get; set; }
+        public PowerUpType? EnemyUsedPowerUpThisRound { get; set; }
         public IReadOnlyList<CardInstance> PeekedEnemyHand { get; set; }
         public string LastStatusNote { get; set; } = string.Empty;
 
         public bool HasAnyActiveInfo =>
             IsReversed
             || PlayerGuardActive
+            || EnemyGuardActive
             || LockedEnemyAction.HasValue
+            || LockedPlayerAction.HasValue
+            || EnemyUsedPowerUpThisRound.HasValue
             || (PeekedEnemyHand != null && PeekedEnemyHand.Count > 0)
             || !string.IsNullOrEmpty(LastStatusNote);
 
@@ -125,18 +131,23 @@ namespace RPSClash.Domain.Models
         {
             IsReversed = false;
             PlayerGuardActive = false;
+            EnemyGuardActive = false;
             LockedEnemyAction = null;
+            LockedPlayerAction = null;
+            EnemyUsedPowerUpThisRound = null;
             PeekedEnemyHand = null;
             LastStatusNote = string.Empty;
         }
 
         public string FormatIntelSummary()
         {
-            var parts = new List<string>(5);
+            var parts = new List<string>(6);
 
             if (IsReversed) parts.Add("REVERSE!");
             if (PlayerGuardActive) parts.Add("GUARD ON");
+            if (EnemyGuardActive) parts.Add("ENEMY GUARD!");
             if (LockedEnemyAction.HasValue) parts.Add($"LOCKED: {LockedEnemyAction.Value.ToString().ToUpperInvariant()}");
+            if (LockedPlayerAction.HasValue) parts.Add($"YOU LOCKED: {LockedPlayerAction.Value.ToString().ToUpperInvariant()}");
             if (PeekedEnemyHand != null && PeekedEnemyHand.Count > 0)
             {
                 var cardNames = new List<string>(PeekedEnemyHand.Count);

@@ -122,7 +122,8 @@ namespace RPSClash.Runtime
                 attack.IsReversed,
                 _actionVisualSet,
                 _cards.Effects.PlayerGuardActive,
-                _cards.Effects.LockedEnemyAction));
+                _cards.Effects.LockedEnemyAction,
+                _cards.Effects.EnemyUsedPowerUpThisRound));
 
             RaiseReaction(ReactionCinematicPhase.SemanticAction, attack, outcome, false, _balance.semanticActionReactionDuration);
             await Awaitable.WaitForSecondsAsync(_balance.semanticActionReactionDuration, ct);
@@ -137,14 +138,8 @@ namespace RPSClash.Runtime
             // The exchange plays as a cinematic too: HUD and hand slide away like the Clash branch.
             await SetHudVisibleAsync(false, ct);
 
-            bool guardTriggered = outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
-            MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : outcome;
-            if (guardTriggered)
-            {
-                _cards.Effects.PlayerGuardActive = false;
-                _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Loss negated!";
-                _host.PublishIntelBanner();
-            }
+            MatchOutcome effectiveOutcome = outcome;
+            bool guardTriggered = ApplyGuardIfTriggered(ref effectiveOutcome, fromClash: false);
 
             RaiseAudioCue(effectiveOutcome == MatchOutcome.PlayerWin
                 ? AudioCueType.RoundWin
@@ -197,14 +192,8 @@ namespace RPSClash.Runtime
             await Awaitable.WaitForSecondsAsync(0.75f, ct);
             _channels.onHideClashOverlayChannel?.Raise();
 
-            bool guardTriggered = finished.Outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive;
-            MatchOutcome effectiveOutcome = guardTriggered ? MatchOutcome.Draw : finished.Outcome;
-            if (guardTriggered)
-            {
-                _cards.Effects.PlayerGuardActive = false;
-                _cards.Effects.LastStatusNote = "GUARD SAVED YOU! Clash loss negated!";
-                _host.PublishIntelBanner();
-            }
+            MatchOutcome effectiveOutcome = finished.Outcome;
+            bool guardTriggered = ApplyGuardIfTriggered(ref effectiveOutcome, fromClash: true);
 
             bool reversed = _cards.Effects.IsReversed;
             if (effectiveOutcome == MatchOutcome.PlayerWin || effectiveOutcome == MatchOutcome.AIWin)
@@ -245,6 +234,33 @@ namespace RPSClash.Runtime
         {
             _channels.onHudVisibilityChannel?.Raise(new HudVisibilityPayload(visible, _balance.hudFadeDuration));
             await Awaitable.WaitForSecondsAsync(_balance.hudFadeDuration, ct);
+        }
+
+        private bool ApplyGuardIfTriggered(ref MatchOutcome outcome, bool fromClash)
+        {
+            if (outcome == MatchOutcome.AIWin && _cards.Effects.PlayerGuardActive)
+            {
+                _cards.Effects.PlayerGuardActive = false;
+                outcome = MatchOutcome.Draw;
+                _cards.Effects.LastStatusNote = fromClash
+                    ? "GUARD SAVED YOU! Clash loss negated!"
+                    : "GUARD SAVED YOU! Loss negated!";
+                _host.PublishIntelBanner();
+                return true;
+            }
+
+            if (outcome == MatchOutcome.PlayerWin && _cards.Effects.EnemyGuardActive)
+            {
+                _cards.Effects.EnemyGuardActive = false;
+                outcome = MatchOutcome.Draw;
+                _cards.Effects.LastStatusNote = fromClash
+                    ? "ENEMY GUARD! Clash win blocked!"
+                    : "ENEMY GUARD! Attack blocked!";
+                _host.PublishIntelBanner();
+                return true;
+            }
+
+            return false;
         }
 
         private async Awaitable<ClashFinishedPayload> RunClashDuelAsync(RoundAttack attack, CancellationToken ct)

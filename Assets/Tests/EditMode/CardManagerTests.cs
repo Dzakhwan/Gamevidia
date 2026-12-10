@@ -249,5 +249,59 @@ namespace RPSClash.Tests.EditMode
                 Assert.AreNotEqual(0, manager.EnemyDeck.GetAvailableBasicActionsMask());
             }
         }
+
+        [Test]
+        public void TryExecuteEnemySkillCard_ZeroChance_DoesNothing()
+        {
+            CardManager manager = CreateStartedManager(DefaultRules, seed: 12);
+            PowerUpType? used = manager.TryExecuteEnemySkillCard(0f, ActionType.Rock, 5, 5);
+            Assert.IsNull(used);
+            Assert.IsFalse(manager.Effects.EnemyGuardActive);
+            Assert.IsNull(manager.Effects.LockedPlayerAction);
+            Assert.IsNull(manager.Effects.EnemyUsedPowerUpThisRound);
+        }
+
+        [Test]
+        public void TryExecuteEnemySkillCard_AppliesSkillAndNeverSoftlocksPlayer()
+        {
+            bool sawGuard = false, sawLockdown = false, sawExchange = false, sawPeek = false;
+
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                CardManager manager = CreateStartedManager(DefaultRules, seed);
+                PowerUpType? used = manager.TryExecuteEnemySkillCard(1.0f, ActionType.Rock, 2, 5);
+                Assert.IsNotNull(used);
+                Assert.AreEqual(used, manager.Effects.EnemyUsedPowerUpThisRound);
+
+                switch (used.Value)
+                {
+                    case PowerUpType.Guard: sawGuard = true; Assert.IsTrue(manager.Effects.EnemyGuardActive); break;
+                    case PowerUpType.Lockdown: sawLockdown = true; Assert.AreEqual(ActionType.Rock, manager.Effects.LockedPlayerAction); break;
+                    case PowerUpType.Exchange: sawExchange = true; break;
+                    case PowerUpType.Peek: sawPeek = true; break;
+                }
+
+                // Verify player always has at least 1 playable basic card (no softlock).
+                int otherMask = manager.PlayerDeck.GetAvailableBasicActionsMask(manager.Effects.LockedPlayerAction);
+                Assert.AreNotEqual(0, otherMask);
+            }
+
+            Assert.IsTrue(sawGuard, "Expected Enemy Guard to activate across seeds.");
+            Assert.IsTrue(sawLockdown || sawExchange || sawPeek, "Expected offensive enemy skill cards to activate.");
+        }
+
+        [Test]
+        public void LockedPlayerAction_RejectsBannedActionWhenAlternativeExists()
+        {
+            CardManager manager = CreateStartedManager(DefaultRules, seed: 7);
+            int rockSlot = PutInHand(manager, CardInstance.CreateBasic(990, ActionType.Rock));
+            int paperSlot = rockSlot == 0 ? 1 : 0;
+            manager.PlayerDeck.InsertCardIntoHandAt(paperSlot, CardInstance.CreateBasic(991, ActionType.Paper));
+
+            manager.Effects.LockedPlayerAction = ActionType.Rock;
+
+            Assert.AreEqual(CardPlayResultKind.Rejected, manager.TryPlayCard(rockSlot).Kind);
+            Assert.AreEqual(CardPlayResultKind.AttackLocked, manager.TryPlayCard(paperSlot).Kind);
+        }
     }
 }

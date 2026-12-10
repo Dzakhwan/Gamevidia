@@ -136,6 +136,7 @@ namespace RPSClash.Events
         public bool IsReversed;
         public bool GuardActive;
         public ActionType? LockedEnemyAction;
+        public PowerUpType? EnemySkillUsed;
         public ActionVisualSetSO ActionVisualSet;
 
         public AttackRevealPayload(
@@ -148,7 +149,8 @@ namespace RPSClash.Events
             bool isReversed = false,
             ActionVisualSetSO actionVisualSet = null,
             bool guardActive = false,
-            ActionType? lockedEnemyAction = null)
+            ActionType? lockedEnemyAction = null,
+            PowerUpType? enemySkillUsed = null)
         {
             PlayerAction = playerAction;
             PlayerLevel = playerLevel;
@@ -160,6 +162,7 @@ namespace RPSClash.Events
             ActionVisualSet = actionVisualSet;
             GuardActive = guardActive;
             LockedEnemyAction = lockedEnemyAction;
+            EnemySkillUsed = enemySkillUsed;
         }
     }
 
@@ -216,6 +219,7 @@ namespace RPSClash.Events
         public int DrawPileCount;
         public int DiscardPileCount;
         public bool InputEnabled;
+        public ActionType? LockedPlayerAction;
 
         /// <summary>Card-type levels (basic and power-up) for the level shown on each card.</summary>
         public CardProgression CardLevels;
@@ -231,9 +235,11 @@ namespace RPSClash.Events
             int drawPileCount,
             int discardPileCount,
             bool inputEnabled,
-            CardProgression cardLevels = null)
+            CardProgression cardLevels = null,
+            ActionType? lockedPlayerAction = null)
         {
             CardLevels = cardLevels;
+            LockedPlayerAction = lockedPlayerAction;
             Hand = hand;
             PlayerActions = playerActions;
             ActionVisualSet = actionVisualSet;

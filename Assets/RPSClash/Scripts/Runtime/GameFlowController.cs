@@ -40,9 +40,10 @@ namespace RPSClash.Runtime
         [SerializeField] private ClashController clashController;
         [SerializeField] private AudioManager audioManager;
 
-        [Header("Story Cutscenes")]
+        [Header("Story Cutscenes & Matchup Intro")]
         [SerializeField] private StoryCutsceneSO storyCutscenes;
         [SerializeField] private StoryCutsceneView storyCutsceneView;
+        [SerializeField] private StageMatchupIntroOverlay stageMatchupIntroOverlay;
 
         [Header("Scene Flow")]
         [SerializeField] private bool startTournamentOnStart = true;
@@ -238,7 +239,10 @@ namespace RPSClash.Runtime
                 EnterMainMenu();
                 return;
             }
-            _aiDecisionEngine.ResetHistory();
+            if (tournamentState.ActiveGameMode != GameMode.Endless || stageIndex == 0)
+            {
+                _aiDecisionEngine.ResetHistory();
+            }
             _hasPendingRoundForAI = false;
 
             _cards.StartStage(BuildCardRules());
@@ -282,10 +286,15 @@ namespace RPSClash.Runtime
                 ? storyCutscenes.GetSequenceForStage(stageIndex)
                 : null;
 
-            _ = PrepareMatchAsync(cutscene, introDuration, ct);
+            _ = PrepareMatchAsync(cutscene, opponent, stageIndex + 1, introDuration, ct);
         }
 
-        private async Awaitable PrepareMatchAsync(StorySequenceData cutscene, float durationSeconds, CancellationToken ct)
+        private async Awaitable PrepareMatchAsync(
+            StorySequenceData cutscene,
+            OpponentProfileSO opponent,
+            int stageNumber,
+            float durationSeconds,
+            CancellationToken ct)
         {
             try
             {
@@ -299,6 +308,20 @@ namespace RPSClash.Runtime
                     {
                         await storyCutsceneView.PlaySequenceAsync(cutscene, ct);
                     }
+                }
+
+                if (stageMatchupIntroOverlay == null)
+                {
+                    stageMatchupIntroOverlay = FindFirstObjectByType<StageMatchupIntroOverlay>(FindObjectsInactive.Include);
+                }
+                if (stageMatchupIntroOverlay != null && opponent != null)
+                {
+                    await stageMatchupIntroOverlay.PlayIntroAsync(
+                        opponent,
+                        tournamentState.PlayerActions,
+                        stageNumber,
+                        tournamentState.ActiveGameMode,
+                        ct);
                 }
 
                 DeckSpinWheelNotifier.Raise(durationSeconds);
@@ -319,6 +342,17 @@ namespace RPSClash.Runtime
             HideAllOverlays();
 
             _cards.BeginRound();
+
+            OpponentProfileSO opponent = _stage.CurrentOpponent;
+            MatchStateModel match = tournamentState != null ? tournamentState.CurrentMatch : null;
+            if (opponent != null && match != null && opponent.skillCardUseChance > 0f)
+            {
+                _cards.TryExecuteEnemySkillCard(
+                    opponent.skillCardUseChance,
+                    _aiDecisionEngine.LastTelemetry.PredictedPlayerAction,
+                    match.EnemyRemainingHp,
+                    match.TargetWins);
+            }
 
             RefreshArenaAndDock();
             eventChannels.onPlayerSelectingChannel?.Raise();
@@ -341,13 +375,22 @@ namespace RPSClash.Runtime
 
         private ActionType ChooseEnemyAction(int allowedActionsMask, bool isReversed)
         {
-            AIDifficulty difficulty = _stage.CurrentOpponent != null ? _stage.CurrentOpponent.difficulty : AIDifficulty.Easy;
+            OpponentProfileSO opponent = _stage.CurrentOpponent;
+            AIDifficulty difficulty = opponent != null ? opponent.difficulty : AIDifficulty.Easy;
+            float endlessIntensity = tournamentState != null
+                && tournamentState.ActiveGameMode == GameMode.Endless
+                && opponent != null
+                && opponent.endlessStageNumber > 1
+                ? Mathf.Clamp01((opponent.endlessStageNumber - 1) / 7f)
+                : 0f;
+
             var aiContext = new AIDecisionContext(
                 difficulty,
                 tournamentState.PlayerActions,
                 _stage.CurrentEnemyActions,
                 allowedActionsMask,
-                isReversed);
+                isReversed,
+                endlessIntensity);
 
             return _aiDecisionEngine.ChooseAction(in aiContext, _rng);
         }
@@ -808,7 +851,8 @@ namespace RPSClash.Runtime
                 _cards.PlayerDeck.DrawPileCount,
                 _cards.PlayerDeck.DiscardPileCount,
                 inputEnabled,
-                tournamentState.CardProgression));
+                tournamentState.CardProgression,
+                _cards.Effects.LockedPlayerAction));
         }
 
         private void PublishIntelBanner()
@@ -846,6 +890,8 @@ namespace RPSClash.Runtime
         private void HideAllOverlays()
         {
             eventChannels.onHideOverlaysChannel?.Raise();
+            storyCutsceneView?.HideImmediate();
+            stageMatchupIntroOverlay?.HideImmediate();
         }
 
         private CancellationToken ResetFlowCancellationToken()

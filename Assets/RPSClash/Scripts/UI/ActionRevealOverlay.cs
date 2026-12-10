@@ -42,11 +42,15 @@ namespace RPSClash.UI
         [SerializeField] private Sprite revealScissorsSprite;
         [SerializeField] private Sprite skillGuardSprite;
         [SerializeField] private Sprite skillLockdownSprite;
+        [SerializeField] private Sprite skillPeekSprite;
+        [SerializeField] private Sprite skillExchangeSprite;
 
         private Coroutine _animRoutine;
         private Coroutine _peekRoutine;
         private GameObject _skillBadgePanel;
         private Text _skillBadgeText;
+        private GameObject _enemySkillBadgePanel;
+        private Text _enemySkillBadgeText;
         private GameObject _peekPanel;
         private Text _peekHeaderText;
         private readonly List<(GameObject root, Image bg, Image icon, Text label)> _peekSlots = new List<(GameObject, Image, Image, Text)>();
@@ -69,11 +73,12 @@ namespace RPSClash.UI
             MatchOutcome outcome,
             bool isReversed = false,
             bool guardActive = false,
-            ActionType? lockedEnemyAction = null)
+            ActionType? lockedEnemyAction = null,
+            PowerUpType? enemySkillUsed = null)
         {
             HidePeekPreviewImmediate();
             SetVisualActive(true);
-            UpdateCenterSkillBadge(guardActive, lockedEnemyAction, isReversed);
+            UpdateSkillBadges(guardActive, lockedEnemyAction, isReversed, enemySkillUsed);
 
             Sprite playerRevealArt = ResolveRevealCardSprite(playerAction);
             Sprite aiRevealArt = ResolveRevealCardSprite(aiAction);
@@ -167,6 +172,7 @@ namespace RPSClash.UI
             }
             HidePeekPreviewImmediate();
             if (_skillBadgePanel != null) _skillBadgePanel.SetActive(false);
+            if (_enemySkillBadgePanel != null) _enemySkillBadgePanel.SetActive(false);
             SetVisualActive(false);
         }
 
@@ -235,7 +241,8 @@ namespace RPSClash.UI
                 payload.Outcome,
                 payload.IsReversed,
                 payload.GuardActive,
-                payload.LockedEnemyAction);
+                payload.LockedEnemyAction,
+                payload.EnemySkillUsed);
         }
 
         private void HandlePeekPreviewRequested(PeekPreviewPayload payload)
@@ -318,97 +325,145 @@ namespace RPSClash.UI
             };
         }
 
-        private void UpdateCenterSkillBadge(bool guardActive, ActionType? lockedEnemyAction, bool isReversed)
+        private void UpdateSkillBadges(
+            bool guardActive,
+            ActionType? lockedEnemyAction,
+            bool isReversed,
+            PowerUpType? enemySkillUsed)
         {
             var activeSkills = new List<string>(3);
             if (guardActive) activeSkills.Add("GUARD\nNegate Loss");
             if (lockedEnemyAction.HasValue) activeSkills.Add($"LOCKDOWN\nBan {lockedEnemyAction.Value.ToString().ToUpperInvariant()}");
             if (isReversed) activeSkills.Add("REVERSE\nRules Flipped");
 
-            if (activeSkills.Count == 0)
+            Sprite playerSkillArt = guardActive ? skillGuardSprite : (lockedEnemyAction.HasValue ? skillLockdownSprite : null);
+            Transform playerParent = playerCardRect != null
+                ? playerCardRect.transform
+                : (visualRoot != null ? visualRoot.transform : transform);
+            Vector2 playerOffset = playerCardRect != null ? new Vector2(-230f, 0f) : new Vector2(-430f, -24f);
+            UpdateSideSkillBadge(
+                ref _skillBadgePanel,
+                ref _skillBadgeText,
+                playerParent,
+                playerOffset,
+                "PlayerSkillBadge",
+                activeSkills.Count > 0 ? $"SKILL\n{string.Join("\n", activeSkills)}" : null,
+                playerSkillArt,
+                new Color(0.98f, 0.84f, 0.24f, 1f));
+
+            string enemySkillText = enemySkillUsed switch
             {
-                if (_skillBadgePanel != null) _skillBadgePanel.SetActive(false);
+                PowerUpType.Guard => "ENEMY\nGUARD ON",
+                PowerUpType.Lockdown => "ENEMY\nLOCKDOWN",
+                PowerUpType.Exchange => "ENEMY\nEXCHANGE",
+                PowerUpType.Peek => "ENEMY\nPEEK",
+                _ => null
+            };
+            Sprite enemySkillArt = enemySkillUsed switch
+            {
+                PowerUpType.Guard => skillGuardSprite,
+                PowerUpType.Lockdown => skillLockdownSprite,
+                PowerUpType.Peek => skillPeekSprite,
+                PowerUpType.Exchange => skillExchangeSprite,
+                _ => null
+            };
+            Transform enemyParent = aiCardRect != null
+                ? aiCardRect.transform
+                : (visualRoot != null ? visualRoot.transform : transform);
+            Vector2 enemyOffset = aiCardRect != null ? new Vector2(230f, 0f) : new Vector2(430f, 24f);
+            UpdateSideSkillBadge(
+                ref _enemySkillBadgePanel,
+                ref _enemySkillBadgeText,
+                enemyParent,
+                enemyOffset,
+                "EnemySkillBadge",
+                enemySkillText,
+                enemySkillArt,
+                new Color(0.96f, 0.34f, 0.56f, 1f));
+        }
+
+        private void UpdateSideSkillBadge(
+            ref GameObject panel,
+            ref Text label,
+            Transform parent,
+            Vector2 offset,
+            string badgeName,
+            string fallbackText,
+            Sprite skillArt,
+            Color accentColor)
+        {
+            if (string.IsNullOrEmpty(fallbackText))
+            {
+                if (panel != null) panel.SetActive(false);
                 return;
             }
 
-            EnsureSkillBadgePanel();
-            if (_skillBadgePanel != null)
+            if (panel == null)
             {
-                _skillBadgePanel.SetActive(true);
-                Sprite skillArt = guardActive ? skillGuardSprite : (lockedEnemyAction.HasValue ? skillLockdownSprite : null);
-                var bg = _skillBadgePanel.GetComponent<Image>();
-                var ol = _skillBadgePanel.GetComponent<Outline>();
-                if (skillArt != null && bg != null)
+                var panelObj = new GameObject(badgeName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                panelObj.transform.SetParent(parent, false);
+
+                var rect = panelObj.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = offset;
+                rect.sizeDelta = new Vector2(180f, 150f);
+
+                var createdBg = panelObj.GetComponent<Image>();
+                createdBg.raycastTarget = false;
+
+                var createdOl = panelObj.AddComponent<Outline>();
+                createdOl.effectColor = accentColor;
+                createdOl.effectDistance = new Vector2(3f, -3f);
+
+                var txtObj = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                txtObj.transform.SetParent(panelObj.transform, false);
+                var txtRect = txtObj.GetComponent<RectTransform>();
+                txtRect.anchorMin = Vector2.zero;
+                txtRect.anchorMax = Vector2.one;
+                txtRect.offsetMin = new Vector2(12f, 10f);
+                txtRect.offsetMax = new Vector2(-12f, -10f);
+
+                var txt = txtObj.GetComponent<Text>();
+                txt.font = ResolveOverlayFont();
+                txt.fontSize = 22;
+                txt.alignment = TextAnchor.MiddleCenter;
+                txt.color = accentColor;
+                txt.raycastTarget = false;
+                EnsureTextFx(txt, new Color(0.04f, 0.02f, 0.06f, 1f));
+
+                panel = panelObj;
+                label = txt;
+            }
+
+            panel.SetActive(true);
+            var bg = panel.GetComponent<Image>();
+            var ol = panel.GetComponent<Outline>();
+            if (skillArt != null && bg != null)
+            {
+                bg.sprite = skillArt;
+                bg.type = Image.Type.Simple;
+                bg.preserveAspect = true;
+                bg.color = Color.white;
+                if (ol != null) ol.enabled = false;
+                if (label != null) label.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (bg != null)
                 {
-                    bg.sprite = skillArt;
+                    bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
                     bg.type = Image.Type.Simple;
-                    bg.preserveAspect = true;
-                    bg.color = Color.white;
-                    if (ol != null) ol.enabled = false;
-                    if (_skillBadgeText != null) _skillBadgeText.gameObject.SetActive(false);
+                    bg.color = new Color(0.14f, 0.06f, 0.24f, 0.96f);
                 }
-                else
+                if (ol != null) ol.enabled = true;
+                if (label != null)
                 {
-                    if (bg != null)
-                    {
-                        bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
-                        bg.color = new Color(0.14f, 0.06f, 0.24f, 0.96f);
-                    }
-                    if (ol != null) ol.enabled = true;
-                    if (_skillBadgeText != null)
-                    {
-                        _skillBadgeText.gameObject.SetActive(true);
-                        _skillBadgeText.text = $"SKILL\n{string.Join("\n", activeSkills)}";
-                    }
+                    label.gameObject.SetActive(true);
+                    label.text = fallbackText;
                 }
             }
-        }
-
-        private void EnsureSkillBadgePanel()
-        {
-            if (_skillBadgePanel != null) return;
-
-            Transform parent = playerCardRect != null
-                ? playerCardRect.transform
-                : (visualRoot != null ? visualRoot.transform : transform);
-            var panelObj = new GameObject("PlayerSkillBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            panelObj.transform.SetParent(parent, false);
-
-            var rect = panelObj.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = playerCardRect != null ? new Vector2(-230f, 0f) : new Vector2(-430f, -24f);
-            rect.sizeDelta = new Vector2(180f, 150f);
-
-            var bg = panelObj.GetComponent<Image>();
-            bg.sprite = UiFontHelper.GetJojoHudPlateSprite();
-            bg.type = Image.Type.Simple;
-            bg.color = new Color(0.14f, 0.06f, 0.24f, 0.96f);
-            bg.raycastTarget = false;
-
-            var ol = panelObj.AddComponent<Outline>();
-            ol.effectColor = new Color(0.98f, 0.84f, 0.24f, 1f);
-            ol.effectDistance = new Vector2(3f, -3f);
-
-            var txtObj = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            txtObj.transform.SetParent(panelObj.transform, false);
-            var txtRect = txtObj.GetComponent<RectTransform>();
-            txtRect.anchorMin = Vector2.zero;
-            txtRect.anchorMax = Vector2.one;
-            txtRect.offsetMin = new Vector2(12f, 10f);
-            txtRect.offsetMax = new Vector2(-12f, -10f);
-
-            var txt = txtObj.GetComponent<Text>();
-            txt.font = ResolveOverlayFont();
-            txt.fontSize = 22;
-            txt.alignment = TextAnchor.MiddleCenter;
-            txt.color = new Color(1f, 0.90f, 0.30f, 1f);
-            txt.raycastTarget = false;
-            EnsureTextFx(txt, new Color(0.04f, 0.02f, 0.06f, 1f));
-
-            _skillBadgePanel = panelObj;
-            _skillBadgeText = txt;
         }
 
         private void EnsurePeekPanel()

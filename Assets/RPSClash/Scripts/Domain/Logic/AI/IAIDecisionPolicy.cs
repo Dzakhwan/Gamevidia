@@ -58,19 +58,22 @@ namespace RPSClash.Domain.Logic.AI
         public ActionSet AiActions { get; }
         public int AllowedActionsMask { get; }
         public bool IsReversed { get; }
+        public float EndlessIntensity { get; }
 
         public AIDecisionContext(
             AIDifficulty difficulty,
             ActionSet playerActions = null,
             ActionSet aiActions = null,
             int allowedActionsMask = AllActionsMask,
-            bool isReversed = false)
+            bool isReversed = false,
+            float endlessIntensity = 0f)
         {
             Difficulty = difficulty;
             PlayerActions = playerActions;
             AiActions = aiActions;
             AllowedActionsMask = (allowedActionsMask & AllActionsMask) != 0 ? (allowedActionsMask & AllActionsMask) : AllActionsMask;
             IsReversed = isReversed;
+            EndlessIntensity = endlessIntensity < 0f ? 0f : (endlessIntensity > 1f ? 1f : endlessIntensity);
         }
 
         public bool IsActionAllowed(ActionType action) => (AllowedActionsMask & (1 << (int)action)) != 0;

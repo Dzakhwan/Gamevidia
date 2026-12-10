@@ -159,6 +159,17 @@ namespace RPSClash.Tests.EditMode
             }
             Assert.GreaterOrEqual(rockPicks, 7);
 
+            // With EndlessIntensity = 1f on an already-trained engine, Rock exploitation remains sharp.
+            int endlessRockPicks = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                if (engineCounter.ChooseAction(new AIDecisionContext(AIDifficulty.Boss, playerActions, aiActions, AIDecisionContext.AllActionsMask, false, 1.0f), rng1) == ActionType.Rock)
+                {
+                    endlessRockPicks++;
+                }
+            }
+            Assert.GreaterOrEqual(endlessRockPicks, 8);
+
             // 2) Against 50/50 Rock & Paper mix, AI with Paper Lv.3 strongly favors Paper (beats Rock + Lv.3 Clash vs Paper).
             var engineMix = new AIDecisionEngine();
             var rng2 = new SystemRandomProvider(77);
